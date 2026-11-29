@@ -122,5 +122,61 @@ def ensure_sqlite_schema(sync_conn) -> None:
             )
             sync_conn.execute(text("CREATE INDEX IF NOT EXISTS ix_caregiver_chat_caregiver_id ON caregiver_chat_messages (caregiver_id)"))
             sync_conn.execute(text("CREATE INDEX IF NOT EXISTS ix_caregiver_chat_mother_id ON caregiver_chat_messages (mother_id)"))
+
+        if "doctor_chat_messages" not in tables:
+            sync_conn.execute(
+                text(
+                    """
+                    CREATE TABLE IF NOT EXISTS doctor_chat_messages (
+                        id CHAR(36) PRIMARY KEY,
+                        doctor_id CHAR(36) NOT NULL,
+                        session_id CHAR(36) NULL,
+                        patient_id CHAR(36) NULL,
+                        message TEXT NOT NULL,
+                        response TEXT NOT NULL,
+                        sources TEXT NULL,
+                        language VARCHAR(16) NOT NULL DEFAULT 'en',
+                        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        deleted_at DATETIME NULL,
+                        FOREIGN KEY (doctor_id) REFERENCES users(id) ON DELETE CASCADE,
+                        FOREIGN KEY (patient_id) REFERENCES users(id) ON DELETE SET NULL
+                    )
+                    """
+                )
+            )
+            sync_conn.execute(text("CREATE INDEX IF NOT EXISTS ix_doctor_chat_doctor_id ON doctor_chat_messages (doctor_id)"))
+            sync_conn.execute(text("CREATE INDEX IF NOT EXISTS ix_doctor_chat_patient_id ON doctor_chat_messages (patient_id)"))
+
+        if "chat_sessions" not in tables:
+            sync_conn.execute(
+                text(
+                    """
+                    CREATE TABLE IF NOT EXISTS chat_sessions (
+                        id CHAR(36) PRIMARY KEY,
+                        user_id CHAR(36) NOT NULL,
+                        role VARCHAR(32) NOT NULL,
+                        title VARCHAR(160) NOT NULL DEFAULT 'New Chat',
+                        patient_id CHAR(36) NULL,
+                        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        deleted_at DATETIME NULL,
+                        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE,
+                        FOREIGN KEY (patient_id) REFERENCES users(id) ON DELETE SET NULL
+                    )
+                    """
+                )
+            )
+            sync_conn.execute(text("CREATE INDEX IF NOT EXISTS ix_chat_sessions_user_id ON chat_sessions (user_id)"))
+            sync_conn.execute(text("CREATE INDEX IF NOT EXISTS ix_chat_sessions_role ON chat_sessions (role)"))
+
+        for tbl_name in ("chat_messages", "caregiver_chat_messages", "doctor_chat_messages"):
+            if tbl_name in tables:
+                t_cols = [c[1] for c in sync_conn.execute(text(f"PRAGMA table_info({tbl_name})")).fetchall()]
+                if "session_id" not in t_cols:
+                    sync_conn.execute(text(f"ALTER TABLE {tbl_name} ADD COLUMN session_id CHAR(36) NULL"))
+                if tbl_name == "chat_messages" and "sources" not in t_cols:
+                    sync_conn.execute(text("ALTER TABLE chat_messages ADD COLUMN sources TEXT NULL"))
+                sync_conn.execute(text(f"CREATE INDEX IF NOT EXISTS ix_{tbl_name}_session_id ON {tbl_name} (session_id)"))
     except Exception:
         pass

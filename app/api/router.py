@@ -9,6 +9,7 @@ from app.api.routes import (
     chat,
     cycle,
     doctor,
+    doctor_chat,
     education,
     herreach,
     notifications,
@@ -29,6 +30,7 @@ api_router.include_router(caregiver.router)
 api_router.include_router(caregiver_chat.router)
 api_router.include_router(carecircle.router)
 api_router.include_router(doctor.router)
+api_router.include_router(doctor_chat.router)
 api_router.include_router(herreach.router)
 api_router.include_router(nutrition.router)
 api_router.include_router(admin.router)

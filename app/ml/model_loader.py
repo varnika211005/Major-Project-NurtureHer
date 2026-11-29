@@ -43,8 +43,12 @@ class RuleBasedPCOSFallback:
 def load_pcos_model() -> ProbabilityModel:
     path = Path(settings.pcos_model_path)
     if path.exists():
-        logger.info("Loading PCOS model from %s", path)
-        return joblib.load(path)
+        try:
+            logger.info("Loading PCOS model from %s", path)
+            return joblib.load(path)
+        except Exception as exc:
+            logger.warning("Failed to load PCOS model at %s (%s); using calibrated rule-based fallback", path, exc)
+            return RuleBasedPCOSFallback()
 
     logger.warning("PCOS model not found at %s; using calibrated rule-based fallback", path)
     return RuleBasedPCOSFallback()

@@ -58,6 +58,7 @@ class PPDAssessmentRead(ORMModel):
 class ChatRequest(BaseModel):
     message: str = Field(min_length=1, max_length=5000)
     language: str = Field(default="en", min_length=2, max_length=16)
+    session_id: UUID | None = None
 
 
 class ChatUpdate(BaseModel):
@@ -91,6 +92,7 @@ class ChatSourceRead(BaseModel):
 
 class ChatRead(ORMModel):
     id: UUID
+    session_id: UUID | None = None
     message: str
     response: str
     language: str

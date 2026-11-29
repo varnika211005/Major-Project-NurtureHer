@@ -1,3 +1,9 @@
+import re
+from typing import TYPE_CHECKING
+
+if TYPE_CHECKING:
+    from app.services.gemini_service import GeminiService
+
 SUPPORTED_LANGUAGES = {
     "en": "English",
     "kn": "Kannada",
@@ -15,9 +21,40 @@ LANGUAGE_KEYWORDS = {
     "ml": {"ഞാൻ", "ആരോഗ്യം", "വേദന", "ഗർഭം", "സ്ത്രീ"},
 }
 
+# Unambiguous Romanized (transliterated) tokens used when users type regional languages
+# in Latin characters (e.g. "nanage tale novu ide", "mujhe dard hai").
+ROMANIZED_LANGUAGE_TOKENS: dict[str, set[str]] = {
+    "kn": {
+        "namaskara", "nanage", "nanna", "nanu", "hegiddare", "hegiddale", "hege", "yake",
+        "beku", "illa", "maadi", "aagide", "tale novu", "novu", "sustagide", "avaru", "avalu",
+        "nimma", "hudge", "rakta", "jvara", "maga", "magu", "prasava", "garbha", "bengaluru",
+    },
+    "hi": {
+        "namaste", "mujhe", "mera", "meri", "kya", "kaise", "kaisi", "hai", "nahi",
+        "dard", "batao", "bukhar", "chakkar", "neend", "aati", "kuch", "samasya", "garbh",
+        "prasav", "pet", "sir", "thik", "theek",
+    },
+    "ta": {
+        "vanakkam", "enakku", "eppadi", "enna", "irukku", "illai", "vali", "thalaivali",
+        "kavalai", "thookam", "sapadu", "udal", "nalam", "aval",
+    },
+    "te": {
+        "namaskaram", "naaku", "ela", "enti", "undi", "ledu", "noppi", "talanoppi",
+        "jwaram", "aame", "garbham", "nidra", "arogyam",
+    },
+    "ml": {
+        "enikku", "engane", "enthu", "entha", "undu", "illa", "vedana", "thalavedana",
+        "aval", "urakkam", "garbham", "pani",
+    },
+}
+
 
 class TranslationService:
     def detect_language(self, text: str | None) -> str | None:
+        """Detect regional language from native scripts (Unicode ranges) and native keywords.
+
+        Returns None for ASCII/English text so English-by-default contracts remain deterministic.
+        """
         if not text:
             return None
         scores = {language: 0 for language in LANGUAGE_KEYWORDS}
@@ -37,6 +74,70 @@ class TranslationService:
                 scores["ml"] += 1
         detected, score = max(scores.items(), key=lambda item: item[1])
         return detected if score > 0 else None
+
+    def detect_transliterated_language(self, text: str | None) -> str | None:
+        """Detect clear Romanized Kannada/Hindi/Tamil/Telugu/Malayalam phrases."""
+        if not text:
+            return None
+        lowered = text.lower()
+        words = set(re.findall(r"[a-z]+", lowered))
+        scores: dict[str, int] = {}
+        for lang, tokens in ROMANIZED_LANGUAGE_TOKENS.items():
+            hits = sum(1 for tok in tokens if (" " in tok and tok in lowered) or (tok in words))
+            if hits > 0:
+                scores[lang] = hits
+        if not scores:
+            return None
+        best_lang, best_score = max(scores.items(), key=lambda item: item[1])
+        # Require at least 2 distinct tokens (or unambiguous 2-word phrase hit) to avoid false triggers on English
+        has_multi_word = any(" " in tok and tok in lowered for tok in ROMANIZED_LANGUAGE_TOKENS[best_lang])
+        if best_score >= 2 or has_multi_word:
+            return best_lang
+        return None
+
+    async def detect_message_language(
+        self,
+        text: str | None,
+        fallback: str = "en",
+        gemini: "GeminiService | None" = None,
+    ) -> str:
+        """Auto-detect the language of a message across en/kn/hi/ta/te/ml.
+
+        Message language always overrides saved profile or UI language preferences
+        when a clear signal is found.
+        """
+        native = self.detect_language(text)
+        if native:
+            return native
+
+        romanized = self.detect_transliterated_language(text)
+        if romanized:
+            return romanized
+
+        # Fast-path clear English sentences without spending an LLM roundtrip
+        if text and re.search(r"[a-zA-Z]{2,}", text):
+            common_en = {
+                "what", "how", "when", "where", "why", "who", "is", "are", "was", "were",
+                "my", "her", "she", "patient", "mother", "baby", "pcos", "ppd", "epds",
+                "feeling", "symptoms", "bleeding", "pain", "help", "can", "should", "doctor",
+                "diet", "nutrition", "hello", "hi", "thanks", "pregnant", "postpartum",
+                "tired", "today", "sleep", "plan", "meals", "meal", "write", "code", "capital",
+            }
+            tokens = set(re.findall(r"[a-z]+", text.lower()))
+            if len(tokens & common_en) >= 1:
+                return "en"
+
+        # For ambiguous ASCII text when Gemini is configured, detect if the user actually
+        # wrote transliterated regional language (e.g., "hegiddare", "nanna mood hege ide")
+        if text and gemini is not None and getattr(gemini, "api_key", "") and gemini.api_key != "change-me":
+            try:
+                detected_code = await gemini.detect_language_code(text)
+                if detected_code in SUPPORTED_LANGUAGES:
+                    return detected_code
+            except Exception:
+                pass
+
+        return self.normalize_language(fallback)
 
     def normalize_language(self, language: str | None, fallback: str = "en") -> str:
         if language and language in SUPPORTED_LANGUAGES:

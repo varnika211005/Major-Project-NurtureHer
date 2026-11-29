@@ -3,8 +3,9 @@ from app.models.alert import Alert, HighRiskCase
 from app.models.caregiver import CaregiverContent
 from app.models.caregiver_chat import CaregiverChatMessage
 from app.models.carecircle import CareCircleAccess, CareCircleQR
-from app.models.chat import ChatMessage
+from app.models.chat import ChatMessage, ChatSession
 from app.models.doctor import DoctorNote, DoctorPatient
+from app.models.doctor_chat import DoctorChatMessage
 from app.models.education import EducationalResource
 from app.models.nutrition import HydrationLog, NutritionCarePlan, NutritionInteraction, NutritionPlan, NutritionProfile
 from app.models.pcos import PCOSPrediction
@@ -20,7 +21,9 @@ __all__ = [
     "CaregiverChatMessage",
     "CaregiverContent",
     "ChatMessage",
+    "ChatSession",
     "Cycle",
+    "DoctorChatMessage",
     "DoctorNote",
     "DoctorPatient",
     "EducationalResource",

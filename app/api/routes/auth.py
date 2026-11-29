@@ -4,9 +4,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.api.deps import get_current_user
 from app.core.database import get_db
 from app.models.user import User
+from app.core.config import settings
 from app.schemas.auth import (
     ChangePasswordRequest,
     ForgotPasswordRequest,
+    ForgotPasswordResponse,
     LoginRequest,
     LogoutRequest,
     RefreshRequest,
@@ -55,10 +57,13 @@ async def logout(payload: LogoutRequest, db: AsyncSession = Depends(get_db)):
     return MessageResponse(message="Logged out successfully.")
 
 
-@router.post("/forgot-password", response_model=MessageResponse)
+@router.post("/forgot-password", response_model=ForgotPasswordResponse)
 async def forgot_password(payload: ForgotPasswordRequest, db: AsyncSession = Depends(get_db)):
-    await AuthService(db).forgot_password(payload.email)
-    return MessageResponse(message="If the email exists, password reset instructions will be sent.")
+    token = await AuthService(db).forgot_password(payload.email)
+    return ForgotPasswordResponse(
+        message="If the email exists, password reset instructions will be sent.",
+        reset_token=token if settings.environment != "production" else None,
+    )
 
 
 @router.post("/reset-password", response_model=MessageResponse)

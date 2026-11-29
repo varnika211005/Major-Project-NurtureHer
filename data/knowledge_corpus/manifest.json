@@ -1,0 +1,39 @@
+{
+  "version": "nurtureher-unified-corpus-v1",
+  "created_utc": "2026-11-29T11:25:54.586048+00:00",
+  "total_chunks": 1376,
+  "bibliography_dropped": 12,
+  "curated_entries": 4,
+  "documents": [
+    {
+      "doc_id": "who-pnc-2022",
+      "title": "WHO Recommendations on Maternal and Newborn Care for a Positive Postnatal Experience",
+      "chunks": 930
+    },
+    {
+      "doc_id": "who-pmh-2022",
+      "title": "Guide for Integration of Perinatal Mental Health in Maternal and Child Health Services",
+      "chunks": 190
+    },
+    {
+      "doc_id": "mohfw-stg-og",
+      "title": "Standard Treatment Guidelines \u2013 Obstetrics and Gynaecology",
+      "chunks": 193
+    },
+    {
+      "doc_id": "mohfw-hrp",
+      "title": "High Risk Factors of Pregnancy and Their Management at an ANC Clinic (PMSMA)",
+      "chunks": 30
+    },
+    {
+      "doc_id": "mohfw-cho",
+      "title": "Maternal Health Guidance Booklet for Community Health Officers",
+      "chunks": 20
+    },
+    {
+      "doc_id": "mohfw-pnc",
+      "title": "Guidance Note on Optimizing Postnatal Care",
+      "chunks": 9
+    }
+  ]
+}

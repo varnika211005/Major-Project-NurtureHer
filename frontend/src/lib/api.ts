@@ -68,37 +68,59 @@ export type PPDAssessment = { id: string; epds_score: number; sentiment: string;
 export type ChatSource = {
   id: string;
   title: string;
-  kind: "medical_corpus" | "internal_knowledge";
-  page?: string | null;
+  kind?: "medical_corpus" | "internal_knowledge" | string;
+  page?: string | number | null;
   section?: string | null;
   publisher?: string | null;
   publication_date?: string | null;
   source?: string | null;
+  excerpt?: string | null;
+};
+export type ChatSessionSummary = {
+  id: string;
+  role: "mother" | "caregiver" | "doctor" | string;
+  title: string;
+  patient_id?: string | null;
+  created_at: string;
+  last_message_at?: string | null;
+  message_count: number;
+  preview: string;
 };
 export type ChatMessage = {
   id: string;
+  session_id?: string | null;
   message: string;
   response: string;
   language: string;
   created_at: string;
   sources?: ChatSource[];
 };
-export type CaregiverChatSource = {
-  id: string;
-  title: string;
-  publisher: string;
-  page: number;
-  excerpt: string;
-};
+export type CaregiverChatSource = ChatSource;
 export type CaregiverChatResponse = {
   id: string;
+  session_id?: string | null;
   message: string;
   response: string;
   language: string;
-  sources: CaregiverChatSource[];
+  sources: ChatSource[];
   clinical_disclaimer: string;
   has_maternal_data: boolean;
   maternal_consent_status?: string | null;
+  created_at: string;
+};
+export type DoctorChatSource = ChatSource;
+export type DoctorChatResponse = {
+  id: string;
+  session_id?: string | null;
+  message: string;
+  response: string;
+  language: string;
+  patient_id?: string | null;
+  patient_name?: string | null;
+  patient_scope_applied?: boolean;
+  has_patient_data?: boolean;
+  sources: ChatSource[];
+  clinical_disclaimer: string;
   created_at: string;
 };
 export type CaregiverContent = { id: string; title: string; description: string; video_url: string | null; category: string; created_at: string };
@@ -525,16 +547,41 @@ export const api = {
   ppdHistory: () => request<PPDAssessment[]>("/ppd/history"),
   assessPPD: (answers: number[], journal_text: string | null) => request<PPDAssessment>("/ppd/assessment", { method: "POST", body: JSON.stringify({ answers, journal_text }) }),
 
-  // Chat & AI Coach
+  // Chat & AI Coach (Mother)
   chatHistory: () => request<ChatMessage[]>("/chat/history"),
-  sendChat: (message: string, language: string) => request<ChatMessage>("/chat/message", { method: "POST", body: JSON.stringify({ message, language }) }),
+  sendChat: (message: string, language: string, session_id?: string | null) =>
+    request<ChatMessage>("/chat/message", {
+      method: "POST",
+      body: JSON.stringify(session_id ? { message, language, session_id } : { message, language }),
+    }),
+  chatVoice: (file: File, language: string, session_id?: string | null) => {
+    const sp = new URLSearchParams({ language });
+    if (session_id) sp.set("session_id", session_id);
+    return uploadMultipart<ChatMessage>(`/chat/voice?${sp.toString()}`, file, "Voice message failed");
+  },
+  chatSessions: () => request<ChatSessionSummary[]>("/chat/sessions"),
+  chatSessionMessages: (sessionId: string) => request<ChatMessage[]>(`/chat/sessions/${sessionId}`),
+  deleteChatSession: (sessionId: string) =>
+    request<{ message: string; deleted_count: number }>(`/chat/sessions/${sessionId}`, { method: "DELETE" }),
+  clearChatHistory: () =>
+    request<{ message: string; deleted_count: number }>("/chat/history", { method: "DELETE" }),
 
-  // Caregiver Isolated RAG Chatbot
-  caregiverChat: (message: string, language: string) =>
+  // Caregiver AI Companion Chatbot
+  caregiverChat: (message: string, language: string, session_id?: string | null) =>
     request<CaregiverChatResponse>("/caregiver/chat/message", {
       method: "POST",
-      body: JSON.stringify({ message, language }),
+      body: JSON.stringify(session_id ? { message, language, session_id } : { message, language }),
     }),
+  caregiverVoiceChat: (file: File, language: string, session_id?: string | null) => {
+    const sp = new URLSearchParams({ language });
+    if (session_id) sp.set("session_id", session_id);
+    return uploadMultipart<CaregiverChatResponse>(`/caregiver/chat/voice?${sp.toString()}`, file, "Voice message failed");
+  },
+  caregiverChatSessions: () => request<ChatSessionSummary[]>("/caregiver/chat/sessions"),
+  caregiverChatSessionMessages: (sessionId: string) =>
+    request<CaregiverChatResponse[]>(`/caregiver/chat/sessions/${sessionId}`),
+  deleteCaregiverChatSession: (sessionId: string) =>
+    request<{ message: string; deleted_count: number }>(`/caregiver/chat/sessions/${sessionId}`, { method: "DELETE" }),
   caregiverChatHistory: () => request<CaregiverChatResponse[]>("/caregiver/chat/history"),
   clearCaregiverChatHistory: () =>
     request<{ message: string; deleted_count: number }>("/caregiver/chat/history", {
@@ -593,6 +640,32 @@ export const api = {
   doctorPatientChatHistory: (patientId: string) => request<ChatMessage[]>(`/doctor/patients/${patientId}/chat-history`),
   doctorEscalations: () => request<{ case_id: string; mother_id: string; mother_name: string; severity: string; risk_type: string; status: string; created_at: string }[]>("/doctor/escalations"),
   doctorAddNote: (patientId: string, payload: { clinical_observations: string; follow_up_recommendation?: string; prescribed_advice?: string }) => request<Record<string, unknown>>(`/doctor/patients/${patientId}/notes`, { method: "POST", body: JSON.stringify(payload) }),
+  doctorChat: (message: string, language: string, patient_id?: string | null, session_id?: string | null) =>
+    request<DoctorChatResponse>("/doctor/chat/message", {
+      method: "POST",
+      body: JSON.stringify({
+        message,
+        language,
+        ...(patient_id ? { patient_id } : {}),
+        ...(session_id ? { session_id } : {}),
+      }),
+    }),
+  doctorVoiceChat: (file: File, language: string, patient_id?: string | null, session_id?: string | null) => {
+    const sp = new URLSearchParams({ language });
+    if (patient_id) sp.set("patient_id", patient_id);
+    if (session_id) sp.set("session_id", session_id);
+    return uploadMultipart<DoctorChatResponse>(`/doctor/chat/voice?${sp.toString()}`, file, "Voice message failed");
+  },
+  doctorChatSessions: () => request<ChatSessionSummary[]>("/doctor/chat/sessions"),
+  doctorChatSessionMessages: (sessionId: string) =>
+    request<DoctorChatResponse[]>(`/doctor/chat/sessions/${sessionId}`),
+  deleteDoctorChatSession: (sessionId: string) =>
+    request<{ message: string; deleted_count: number }>(`/doctor/chat/sessions/${sessionId}`, { method: "DELETE" }),
+  doctorChatHistory: () => request<DoctorChatResponse[]>("/doctor/chat/history"),
+  clearDoctorChatHistory: () =>
+    request<{ message: string; deleted_count: number }>("/doctor/chat/history", {
+      method: "DELETE",
+    }),
 
   // Admin
   adminUsers: () => request<User[]>("/admin/users"),
@@ -651,14 +724,49 @@ export const api = {
   educationResource: (id: string) => request<EducationalResource>(`/education/resources/${id}`),
 };
 
-export async function uploadVoice(file: File, language: string) {
+async function uploadMultipart<T>(path: string, file: File, fallbackErr: string, retry = true): Promise<T> {
   const form = new FormData();
   form.append("file", file);
-  const response = await fetch(`${API_BASE}/chat/voice?language=${encodeURIComponent(language)}`, {
+  const token = accessToken || (typeof sessionStorage !== "undefined" ? sessionStorage.getItem("nurtureher_access_token") : null);
+  const response = await fetch(`${API_BASE}${path}`, {
     method: "POST",
-    headers: accessToken ? { Authorization: `Bearer ${accessToken}` } : undefined,
+    headers: token ? { Authorization: `Bearer ${token}` } : undefined,
     body: form,
   });
-  if (!response.ok) throw new Error("Voice message failed");
-  return response.json() as Promise<ChatMessage>;
+  if (response.status === 401 && retry && refreshToken) {
+    try {
+      const tokens = await request<TokenPair>("/auth/refresh", { method: "POST", body: JSON.stringify({ refresh_token: refreshToken }) }, false);
+      setTokens(tokens);
+      return uploadMultipart<T>(path, file, fallbackErr, false);
+    } catch {
+      setTokens(null);
+    }
+  }
+  if (!response.ok) {
+    const errBody = await response.json().catch(() => null);
+    throw new Error(parseApiErrorMessage(errBody?.detail, response.statusText || fallbackErr));
+  }
+  return response.json() as Promise<T>;
+}
+
+export async function uploadVoice(file: File, language: string) {
+  return uploadMultipart<ChatMessage>(`/chat/voice?language=${encodeURIComponent(language)}`, file, "Voice message failed");
+}
+
+export async function uploadCaregiverVoice(file: File, language: string) {
+  return uploadMultipart<CaregiverChatResponse>(
+    `/caregiver/chat/voice?language=${encodeURIComponent(language)}`,
+    file,
+    "Caregiver voice message failed",
+  );
+}
+
+export async function uploadDoctorVoice(file: File, language: string, patientId?: string | null) {
+  const params = new URLSearchParams({ language });
+  if (patientId) params.set("patient_id", patientId);
+  return uploadMultipart<DoctorChatResponse>(
+    `/doctor/chat/voice?${params.toString()}`,
+    file,
+    "Doctor voice message failed",
+  );
 }

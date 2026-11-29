@@ -8,8 +8,8 @@ from app.ml.prediction_service import PCOSPredictionService
 from app.models.caregiver import CaregiverContent
 from app.models.user import User
 from app.repositories.health import CaregiverContentRepository, PCOSRepository, PPDRepository
-from app.schemas.health import CaregiverContentCreate, CaregiverContentUpdate, PCOSPredictRequest, PPDAssessmentRequest
-from app.services.chat_service import ChatbotService
+from app.schemas.health import CaregiverContentCreate, CaregiverContentUpdate, ChatRequest, PCOSPredictRequest, PPDAssessmentRequest
+from app.services.ai_chat_engine import AIChatEngine
 from app.services.ppd_service import PPDRiskDetectionService
 from app.services.risk import RiskService
 
@@ -56,7 +56,36 @@ class PPDService:
         return await PPDRepository(self.db).for_user(user.id, limit, offset)
 
 
-ChatService = ChatbotService
+class ChatService:
+    """Mother AI Health Coach facade backed by unified AIChatEngine."""
+
+    def __init__(self, db: AsyncSession) -> None:
+        self.db = db
+        self.engine = AIChatEngine(db)
+
+    async def message(self, user: User, payload: ChatRequest, *, forced_audio_lang: str | None = None):
+        return await self.engine.send_mother_message(
+            user=user,
+            message=payload.message,
+            language=payload.language,
+            session_id=payload.session_id,
+            forced_audio_lang=forced_audio_lang,
+        )
+
+    async def history(self, user: User, limit: int = 50, offset: int = 0):
+        return await self.engine.list_recent_messages(user=user, role="mother", limit=limit, offset=offset)
+
+    async def list_sessions(self, user: User):
+        return await self.engine.list_sessions(user=user, role="mother")
+
+    async def get_session_messages(self, user: User, session_id: UUID):
+        return await self.engine.get_session_messages(user=user, role="mother", session_id=session_id)
+
+    async def delete_session(self, user: User, session_id: UUID) -> int:
+        return await self.engine.delete_session(user=user, role="mother", session_id=session_id)
+
+    async def clear_history(self, user: User) -> int:
+        return await self.engine.clear_all_messages(user=user, role="mother")
 
 
 class CaregiverService:

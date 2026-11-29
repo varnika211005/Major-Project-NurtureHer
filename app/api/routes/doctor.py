@@ -311,6 +311,7 @@ async def list_escalations(
             CareCircleAccess.requester_id == doctor.id,
             CareCircleAccess.status == "approved",
             CareCircleAccess.revoked_at.is_(None),
+            CareCircleAccess.share_risk_category.is_(True),
         )
         authorized = assigned_patients.union(consented_patients)
         stmt = stmt.where(HighRiskCase.user_id.in_(authorized))

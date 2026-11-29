@@ -1,13 +1,22 @@
+import logging
 import secrets
-from datetime import datetime, timezone
-from uuid import UUID
+from datetime import datetime, timedelta, timezone
+from uuid import UUID, uuid4
 
 from fastapi import status
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppError
-from app.core.security import UserRole, decode_token, hash_password, is_legacy_role_lookup_error, verify_password
+from app.core.redis import redis_client
+from app.core.security import (
+    UserRole,
+    create_token,
+    decode_token,
+    hash_password,
+    is_legacy_role_lookup_error,
+    verify_password,
+)
 from app.models.carecircle import CareCircleAccess
 from app.models.doctor import DoctorPatient
 from app.models.user import MotherProfile, User
@@ -15,6 +24,10 @@ from app.repositories.users import UserRepository
 from app.schemas.auth import TokenPair, UserCreate
 from app.services.token_service import TokenService
 from app.utils.passwords import validate_password_policy
+
+
+logger = logging.getLogger(__name__)
+_CONSUMED_RESET_JTIS: set[str] = set()
 
 
 class AuthService:
@@ -315,14 +328,22 @@ class AuthService:
         await self.db.commit()
         return tokens
 
-    async def forgot_password(self, email: str) -> None:
+    async def forgot_password(self, email: str) -> str | None:
         try:
-            await self.users.get_by_email(email)
+            user = await self.users.get_by_email(email.lower())
         except LookupError as exc:
             if not is_legacy_role_lookup_error(exc):
                 raise
             # Legacy-role row: respond exactly as for an unknown email.
-            return
+            return None
+        if not user or not user.is_active:
+            return None
+
+        jti = str(uuid4())
+        reset_token = create_token(user.id, "reset", timedelta(minutes=15), jti=jti)
+        await redis_client.setex(f"password-reset:{jti}", 900, str(user.id))
+        logger.info("Issued password reset token for user=%s", user.id)
+        return reset_token
 
     async def logout(self, refresh_token: str) -> None:
         try:
@@ -345,15 +366,27 @@ class AuthService:
             subject = UUID(payload["sub"])
         except (ValueError, KeyError) as exc:
             raise AppError("Invalid reset token", status.HTTP_401_UNAUTHORIZED) from exc
+
+        jti = payload.get("jti")
+        if jti:
+            if jti in _CONSUMED_RESET_JTIS:
+                raise AppError("Reset token already used", status.HTTP_401_UNAUTHORIZED)
+            used = await redis_client.get(f"password-reset-used:{jti}")
+            if used:
+                raise AppError("Reset token already used", status.HTTP_401_UNAUTHORIZED)
+
         try:
             user = await self.users.get(subject)
         except LookupError as exc:
             if not is_legacy_role_lookup_error(exc):
                 raise
             raise AppError("User not found", status.HTTP_404_NOT_FOUND) from exc
-        if not user:
+        if not user or not user.is_active:
             raise AppError("User not found", status.HTTP_404_NOT_FOUND)
         validate_password_policy(new_password)
         user.password_hash = hash_password(new_password)
         await TokenService(self.db).revoke_all_for_user(user.id)
         await self.db.commit()
+        if jti:
+            _CONSUMED_RESET_JTIS.add(jti)
+            await redis_client.setex(f"password-reset-used:{jti}", 900, "1")

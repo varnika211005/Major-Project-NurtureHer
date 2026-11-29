@@ -1,6 +1,8 @@
 import { useEffect, useState, useMemo } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   Activity,
+  Bot,
   CheckCircle,
   Clock,
   Compass,
@@ -22,6 +24,7 @@ import {
   X,
 } from "lucide-react";
 import { api, ChatMessage, DoctorPatientItem, FacilityItem, OfficialHelpline } from "@/lib/api";
+import { ChatWorkspace } from "@/components/chat/ChatWorkspace";
 import { formatDate, formatDateTime } from "@/lib/locale";
 import { generatePrintableReportWindow } from "@/lib/reportPdf";
 import { Page } from "@/components/common/Page";
@@ -57,7 +60,20 @@ export function DoctorDashboard() {
   const [error, setError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [riskFilter, setRiskFilter] = useState<"all" | "high" | "moderate" | "low">("all");
-  const [portalTab, setPortalTab] = useState<"patients" | "herreach">("patients");
+  const [searchParams] = useSearchParams();
+  const [portalTab, setPortalTab] = useState<"patients" | "assistant" | "herreach">(
+    searchParams.get("tab") === "assistant"
+      ? "assistant"
+      : searchParams.get("tab") === "herreach"
+        ? "herreach"
+        : "patients",
+  );
+
+  useEffect(() => {
+    const tab = searchParams.get("tab");
+    if (tab === "assistant") setPortalTab("assistant");
+    else if (tab === "herreach") setPortalTab("herreach");
+  }, [searchParams]);
 
   // Selected patient for detail inspection drawer/modal
   const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
@@ -224,6 +240,18 @@ export function DoctorDashboard() {
           <Users className="h-4 w-4" /> Patient Roster & Telemetry
         </button>
         <button
+          id="doctor-assistant-tab"
+          type="button"
+          onClick={() => setPortalTab("assistant")}
+          className={`flex items-center gap-2 rounded-2xl px-5 py-2.5 text-sm font-black transition ${
+            portalTab === "assistant"
+                ? "bg-primary text-onbrand shadow-glow"
+                : "bg-surface text-ink hover:bg-lavender-50"
+          }`}
+        >
+          <Bot className="h-4 w-4" /> Clinical AI Assistant (RAG)
+        </button>
+        <button
           id="doctor-herreach-tab"
           type="button"
           onClick={() => setPortalTab("herreach")}
@@ -239,6 +267,8 @@ export function DoctorDashboard() {
 
       {portalTab === "herreach" ? (
         <DoctorHerReachView />
+      ) : portalTab === "assistant" ? (
+        <ChatWorkspace role="doctor" patients={patients} />
       ) : (
         <>
           {/* Clinical Triage Summary Metrics */}

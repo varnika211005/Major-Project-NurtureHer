@@ -1,16 +1,47 @@
 import base64
 import logging
 
+from app.services.gemini_service import GeminiService
 from app.services.translation_service import TranslationService
 
 logger = logging.getLogger(__name__)
 
 
 class SpeechToTextService:
+    async def transcribe_with_language(
+        self,
+        content: bytes,
+        language: str = "en",
+        mime_type: str = "audio/webm",
+    ) -> tuple[str, str]:
+        """Transcribe spoken audio and auto-detect its language (en/kn/hi/ta/te/ml).
+
+        Uses Gemini multimodal audio understanding when GEMINI_API_KEY is configured so
+        speaking Kannada even while the UI language is set to English transcribes and responds
+        in Kannada automatically. Falls back deterministically offline.
+        """
+        translator = TranslationService()
+        normalized_language = translator.normalize_language(language)
+        logger.info("Received voice input for STT: bytes=%s hint_language=%s", len(content), normalized_language)
+
+        gemini = GeminiService()
+        if gemini.is_configured:
+            if not content:
+                raise ValueError("Audio recording was empty. Please speak clearly and try again.")
+            transcript, detected = await gemini.transcribe_audio(content, mime_type=mime_type)
+            if transcript:
+                resolved_lang = translator.normalize_language(
+                    detected or translator.detect_language(transcript),
+                    normalized_language,
+                )
+                return transcript, resolved_lang
+            raise ValueError("Could not clearly hear speech in the audio clip. Please try again.")
+
+        return f"Voice message transcribed in {normalized_language}. Audio size: {len(content)} bytes.", normalized_language
+
     async def transcribe(self, content: bytes, language: str) -> str:
-        normalized_language = TranslationService().normalize_language(language)
-        logger.info("Received voice input for STT: bytes=%s language=%s", len(content), normalized_language)
-        return f"Voice message transcribed in {normalized_language}. Audio size: {len(content)} bytes."
+        transcript, _ = await self.transcribe_with_language(content, language)
+        return transcript
 
 
 class TextToSpeechService:
@@ -27,6 +58,14 @@ class VoiceService:
 
     async def transcribe(self, content: bytes, language: str) -> str:
         return await self.stt.transcribe(content, language)
+
+    async def transcribe_with_language(
+        self,
+        content: bytes,
+        language: str = "en",
+        mime_type: str = "audio/webm",
+    ) -> tuple[str, str]:
+        return await self.stt.transcribe_with_language(content, language, mime_type=mime_type)
 
     async def synthesize(self, text: str, language: str) -> str:
         return await self.tts.synthesize(text, language)

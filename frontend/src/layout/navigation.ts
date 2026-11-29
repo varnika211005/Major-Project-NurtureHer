@@ -48,7 +48,7 @@ export function getNavigationSections(t: TranslationSchema, role = "mother"): Na
           { key: "herreach", label: t.nav.herreachFinder, path: "/herreach", icon: Compass },
           { key: "reports", label: t.nav.reportsZone, path: "/reports", icon: BarChart3 },
           { key: "district-analytics", label: t.nav.districtAnalytics, path: "/district-analytics", icon: MapPin },
-          { key: "coach", label: t.nav.clinicalAssistant, path: "/coach", icon: Bot },
+          { key: "coach", label: t.nav.clinicalAssistant, path: "/doctor?tab=assistant", icon: Bot },
         ],
       },
       {

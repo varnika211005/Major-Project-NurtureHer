@@ -108,7 +108,15 @@ export default function App() {
             />
             <Route
               path="/coach"
-              element={user.role === "caregiver" ? <Navigate to="/caregiver?tab=coach" replace /> : <Coach />}
+              element={
+                user.role === "caregiver" ? (
+                  <Navigate to="/caregiver?tab=coach" replace />
+                ) : user.role === "doctor" ? (
+                  <Navigate to="/doctor?tab=assistant" replace />
+                ) : (
+                  <Coach />
+                )
+              }
             />
             <Route path="/chat-history" element={<ChatHistoryPage />} />
             <Route

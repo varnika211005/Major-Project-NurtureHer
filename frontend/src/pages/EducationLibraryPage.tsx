@@ -2,38 +2,28 @@ import {
   AlertCircle,
   AlertTriangle,
   BookOpen,
-  Calendar,
   CheckCircle2,
   Clock,
   Download,
-  ExternalLink,
-  Globe,
   HardDrive,
   Info,
   Languages,
-  Layers,
-  Pause,
   Play,
   PlayCircle,
-  RefreshCw,
-  RotateCcw,
   Search,
-  Share2,
   Trash2,
   Video,
   Wifi,
   WifiOff,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Page } from "@/components/common/Page";
 import { EmptyState, ErrorState, LoadingSkeleton } from "@/components/common/States";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
-import { useLanguage } from "@/context/useLanguage";
 import {
   api,
   EducationalResource,
@@ -49,13 +39,13 @@ import {
   saveArticleForOffline,
 } from "@/lib/offlineLibraryStore";
 
-export interface LibraryLanguageOption {
+interface LibraryLanguageOption {
   code: string;
   name: string;
   nativeName: string;
 }
 
-export const SUPPORTED_LIBRARY_LANGUAGES: LibraryLanguageOption[] = [
+const SUPPORTED_LIBRARY_LANGUAGES: LibraryLanguageOption[] = [
   { code: "all", name: "All Languages", nativeName: "All" },
   { code: "en", name: "English", nativeName: "English" },
   { code: "hi", name: "Hindi", nativeName: "हिन्दी" },
@@ -65,7 +55,7 @@ export const SUPPORTED_LIBRARY_LANGUAGES: LibraryLanguageOption[] = [
   { code: "ml", name: "Malayalam", nativeName: "മലയാളം" },
 ];
 
-export function getLanguageDisplay(langCode?: string | null): { code: string; label: string; verified: boolean } {
+function getLanguageDisplay(langCode?: string | null): { code: string; label: string; verified: boolean } {
   if (!langCode || !langCode.trim()) {
     return { code: "unknown", label: "Unknown Language", verified: false };
   }
@@ -87,8 +77,7 @@ export function getLanguageDisplay(langCode?: string | null): { code: string; la
 export function EducationLibraryPage() {
   const location = useLocation();
   const navigate = useNavigate();
-  const [searchParams, setSearchParams] = useSearchParams();
-  const { language: userAppLanguage } = useLanguage();
+  const [searchParams] = useSearchParams();
 
   const isOfflineRoute = location.pathname.includes("offline-library");
   const initialTab = (isOfflineRoute || searchParams.get("tab") === "offline")
@@ -159,7 +148,7 @@ export function EducationLibraryPage() {
       setResources(Array.isArray(allRes) ? allRes : []);
       setOfflineRecords(savedLocal);
       setStorageUsage(quota);
-    } catch (err: unknown) {
+    } catch {
       const savedLocal = await getAllOfflineRecords().catch(() => []);
       setOfflineRecords(savedLocal);
       const quota = await getStorageQuota().catch(() => ({ usedBytes: 0, quotaBytes: 0, percent: 0 }));

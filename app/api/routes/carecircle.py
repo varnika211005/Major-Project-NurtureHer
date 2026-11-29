@@ -28,9 +28,9 @@ class AccessRequestPayload(BaseModel):
 
 class AccessResponsePayload(BaseModel):
     action: str  # approve or reject
-    share_emergency: bool = True
-    share_risk_category: bool = True
-    share_wellness_summary: bool = True
+    share_emergency: bool = False
+    share_risk_category: bool = False
+    share_wellness_summary: bool = False
     share_doctor_notes: bool = False
     share_nutrition: bool = False
     share_chat_history: bool = False

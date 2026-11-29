@@ -2,7 +2,7 @@ import { AlertTriangle, Baby, BookOpen, Bot, CheckCircle2, Clock, Compass, Downl
 import { useEffect, useRef, useState, useContext } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { CareCircleConnect } from "@/components/CareCircleConnect";
-import { CaregiverChat } from "@/components/caregiver/CaregiverChat";
+import { ChatWorkspace } from "@/components/chat/ChatWorkspace";
 import { api, ChatMessage, EducationalResource, FacilityItem, OfficialHelpline } from "@/lib/api";
 import {
   OfflineResourceRecord,
@@ -13,7 +13,7 @@ import {
 } from "@/lib/offlineLibraryStore";
 import { Page } from "@/components/common/Page";
 import { SectionHeader } from "@/components/common/Premium";
-import { EmptyState, ErrorState, LoadingSkeleton } from "@/components/common/States";
+import { EmptyState, LoadingSkeleton } from "@/components/common/States";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -103,6 +103,7 @@ export function CaregiverPage() {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const language = useCurrentLanguageSafe();
+  const initialLangRef = useRef(language);
   const [availableVideos, setAvailableVideos] = useState<EducationalResource[]>([]);
   const [availableArticles, setAvailableArticles] = useState<EducationalResource[]>([]);
   const [educationalVideo, setEducationalVideo] = useState<EducationalResource | null>(null);
@@ -185,7 +186,7 @@ export function CaregiverPage() {
         setAvailableArticles(publishedArticles);
 
         // Card A: Caregiver Educational Video matching active language
-        const activeLang = (language || "en").toLowerCase();
+        const activeLang = (initialLangRef.current || "en").toLowerCase();
         let video =
           publishedVideos.find((v) => v.language && v.language.toLowerCase() === activeLang) ||
           (activeLang === "en"
@@ -1315,8 +1316,8 @@ export function CaregiverPage() {
           {/* TAB 5: HERREACH SIMPLE HEALTHCARE FACILITY SEARCH */}
           {activeTab === "herreach" && <CaregiverHerReachView />}
 
-          {/* TAB 6: CAREGIVER-ONLY RAG CHATBOT */}
-          {activeTab === "coach" && <CaregiverChat />}
+          {/* TAB 6: CAREGIVER AI CHATBOT */}
+          {activeTab === "coach" && <ChatWorkspace role="caregiver" />}
         </>
       )}
       {/* VIDEO PLAYER MODAL */}

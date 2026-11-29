@@ -1,10 +1,8 @@
 import {
   Activity,
   AlertCircle,
-  Building2,
   CheckCircle2,
   FileText,
-  HeartHandshake,
   Save,
   Settings as SettingsIcon,
   ShieldCheck,
@@ -225,6 +223,11 @@ export function ProfilePage() {
   if (user?.role?.toLowerCase() === "caregiver") {
     return <CaregiverProfile />;
   }
+  return <StandardProfilePage />;
+}
+
+function StandardProfilePage() {
+  const { user } = useAuth();
   const { t, currentLanguage } = useLanguage();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -253,9 +256,6 @@ export function ProfilePage() {
   const [experienceYears, setExperienceYears] = useState<number | "">("");
   const [hospitalClinic, setHospitalClinic] = useState("");
 
-  // Caregiver-specific editable fields
-  const [relationshipLabel, setRelationshipLabel] = useState("Caregiver");
-
   const loadProfile = useCallback(() => {
     setLoading(true);
     api.profile()
@@ -281,9 +281,6 @@ export function ProfilePage() {
         if (p.qualifications) setQualifications(p.qualifications);
         if (p.experience_years !== undefined && p.experience_years !== null) setExperienceYears(p.experience_years);
         if (p.hospital_clinic) setHospitalClinic(p.hospital_clinic);
-
-        // Caregiver fields
-        if (p.relationship_label) setRelationshipLabel(p.relationship_label);
       })
       .catch((err) => setError(err instanceof Error ? err.message : "Failed to load profile"))
       .finally(() => setLoading(false));
@@ -309,7 +306,7 @@ export function ProfilePage() {
         payload.age = age === "" ? null : Number(age);
         payload.weight = weight === "" ? null : Number(weight);
         payload.height = height === "" ? null : Number(height);
-        payload.blood_group = bloodGroup || null,
+        payload.blood_group = bloodGroup || null;
         payload.pregnancy_status = pregnancyStatus || null;
         payload.delivery_date = deliveryDate || null;
         payload.emergency_contact = emergencyContact || null;
@@ -768,14 +765,32 @@ export function ChatHistoryPage() {
   useEffect(() => {
     api.chatHistory().then(setItems).catch(() => undefined);
   }, []);
+
+  async function handleClear() {
+    await api.clearChatHistory().catch(() => undefined);
+    setItems([]);
+  }
+
   return (
     <Page title={t.chatHistory.title} subtitle={t.chatHistory.subtitle}>
+      <div className="mb-4 flex justify-end">
+        {items.length > 0 && (
+          <Button variant="ghost" onClick={() => void handleClear()}>
+            Clear all history
+          </Button>
+        )}
+      </div>
       <div className="space-y-4">
         {items.length ? (
           items.map((item) => (
             <Card key={item.id} className="p-5">
-              <h2 className="text-sm font-black text-ink dark:text-white">{item.message}</h2>
-              <p className="mt-2 text-xs leading-relaxed text-muted dark:text-white/60">{item.response}</p>
+              <div className="flex items-center justify-between gap-2">
+                <h2 className="text-sm font-black text-ink dark:text-white">{item.message}</h2>
+                <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold uppercase text-rose-700 dark:bg-rose-900/40 dark:text-rose-200">
+                  {item.language}
+                </span>
+              </div>
+              <p className="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-muted dark:text-white/70">{item.response}</p>
             </Card>
           ))
         ) : (

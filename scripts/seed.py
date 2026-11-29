@@ -1,19 +1,25 @@
 import asyncio
 import os
+import sys
 from datetime import date, timedelta
+from pathlib import Path
 
-from sqlalchemy import select
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
 
-from app.core.database import AsyncSessionLocal, Base, engine, ensure_sqlite_schema
-from app.core.security import UserRole, hash_password
-from app.models.carecircle import CareCircleQR
-from app.models.caregiver import CaregiverContent
-from app.models.enums import MoodOption, RiskLevel
-from app.models.nutrition import HydrationLog, NutritionPlan
-from app.models.pcos import PCOSPrediction
-from app.models.ppd import PPDAssessment
-from app.models.user import MotherProfile, User
-from app.models.wellness import Cycle, Journal, Mood, Symptom
+from sqlalchemy import select  # noqa: E402
+
+from app.core.database import AsyncSessionLocal, Base, engine, ensure_sqlite_schema  # noqa: E402
+from app.core.security import UserRole, hash_password  # noqa: E402
+from app.models.carecircle import CareCircleQR  # noqa: E402
+from app.models.caregiver import CaregiverContent  # noqa: E402
+from app.models.enums import MoodOption, RiskLevel  # noqa: E402
+from app.models.nutrition import HydrationLog, NutritionPlan  # noqa: E402
+from app.models.pcos import PCOSPrediction  # noqa: E402
+from app.models.ppd import PPDAssessment  # noqa: E402
+from app.models.user import MotherProfile, User  # noqa: E402
+from app.models.wellness import Cycle, Journal, Mood, Symptom  # noqa: E402
 
 
 async def ensure_user(db, email: str, name: str, password: str, role: UserRole) -> User:
