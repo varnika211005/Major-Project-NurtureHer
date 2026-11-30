@@ -3,8 +3,8 @@ import {
   AlertCircle,
   CheckCircle2,
   FileText,
+  LogOut,
   Save,
-  Settings as SettingsIcon,
   ShieldCheck,
   Stethoscope,
   UserRound,
@@ -742,6 +742,14 @@ function StandardProfilePage() {
 
 export function SettingsPage() {
   const { t } = useLanguage();
+  const { signOut } = useAuth();
+  const navigate = useNavigate();
+
+  async function handleSignOut() {
+    await signOut();
+    navigate("/login", { replace: true });
+  }
+
   return (
     <Page title={t.settings.title} subtitle={t.settings.subtitle}>
       <div className="space-y-6">
@@ -752,7 +760,14 @@ export function SettingsPage() {
           </div>
         </Card>
         <Card className="p-6">
-          <IconNote icon={SettingsIcon} title={t.settings.controlsTitle} text={t.settings.unavailableDesc} />
+          <SectionHeader title="Account Session" subtitle="Sign out of your active NurtureHer account on this device" />
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
+            <p className="text-xs text-muted">Ending your session clears access tokens from this browser.</p>
+            <Button type="button" variant="secondary" onClick={() => void handleSignOut()} className="gap-2">
+              <LogOut className="h-4 w-4" />
+              Log Out
+            </Button>
+          </div>
         </Card>
       </div>
     </Page>

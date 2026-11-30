@@ -517,6 +517,16 @@ export const api = {
     request<TokenPair>("/auth/admin/login", { method: "POST", body: JSON.stringify({ email, password }) }),
   register: (payload: RegisterPayload) =>
     request<User>("/auth/register", { method: "POST", body: JSON.stringify(payload) }),
+  forgotPassword: (email: string) =>
+    request<{ message: string; reset_token?: string | null }>("/auth/forgot-password", {
+      method: "POST",
+      body: JSON.stringify({ email }),
+    }),
+  resetPassword: (token: string, new_password: string) =>
+    request<{ message: string }>("/auth/reset-password", {
+      method: "POST",
+      body: JSON.stringify({ token, new_password }),
+    }),
   me: () => request<User>("/auth/me"),
   logout: () => request<void>("/auth/logout", { method: "POST", body: JSON.stringify({ refresh_token: refreshToken }) }),
 

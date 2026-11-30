@@ -1,13 +1,17 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   AlertTriangle,
+  Calculator,
   CalendarDays,
+  ChevronLeft,
+  ChevronRight,
   Download,
   HeartPulse,
   Info,
   PhoneCall,
   ShieldAlert,
   Sparkles,
+  X,
 } from "lucide-react";
 import { useEffect, useId, useState } from "react";
 import { useForm } from "react-hook-form";
@@ -34,16 +38,34 @@ export function PCOSPage() {
   const [lastFormValues, setLastFormValues] = useState<PCOSForm | null>(null);
   const [history, setHistory] = useState<PCOSPrediction[]>([]);
   const [error, setError] = useState("");
+  const [showBmiCalc, setShowBmiCalc] = useState(false);
+  const [calcWeightKg, setCalcWeightKg] = useState("");
+  const [calcHeightCm, setCalcHeightCm] = useState("");
   const cycleSelectId = useId();
+  const bmiCalcWeightId = useId();
+  const bmiCalcHeightId = useId();
   const {
     register,
     handleSubmit,
     reset,
+    setValue,
+    watch,
     formState: { errors, isSubmitting },
   } = useForm<PCOSForm>({
     resolver: zodResolver(pcosSchema),
     defaultValues: { ...pcosBlankDefaults },
   });
+
+  const bmiValue = watch("bmi");
+  const parsedWeight = Number.parseFloat(calcWeightKg);
+  const parsedHeightCm = Number.parseFloat(calcHeightCm);
+  const calculatedBmi =
+    Number.isFinite(parsedWeight) &&
+    parsedWeight > 0 &&
+    Number.isFinite(parsedHeightCm) &&
+    parsedHeightCm > 40
+      ? Number((parsedWeight / (parsedHeightCm / 100) ** 2).toFixed(1))
+      : null;
 
   useEffect(() => {
     api.pcosHistory().then(setHistory).catch(() => undefined);
@@ -72,6 +94,9 @@ export function PCOSPage() {
       // reset() restores the native form defaults (empty inputs, placeholder
       // option, unchecked boxes) and RHF state together.
       reset();
+      setShowBmiCalc(false);
+      setCalcWeightKg("");
+      setCalcHeightCm("");
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Prediction failed");
     }
@@ -129,17 +154,123 @@ export function PCOSPage() {
             <SectionHeader title={t.pcos.formTitle} subtitle={t.pcos.formSubtitle} />
             <div className="mt-4 space-y-3.5">
               {fields.map(([label, name]) => (
-                <FormField
-                  key={name}
-                  label={label}
-                  type="number"
-                  // step="any" is required: without it, browsers (and jsdom)
-                  // natively reject decimal entries such as BMI 24.5 and the
-                  // form never submits.
-                  step="any"
-                  error={errors[name]?.message}
-                  {...register(name)}
-                />
+                <div key={name} className="space-y-2">
+                  <FormField
+                    label={label}
+                    type="number"
+                    // step="any" is required: without it, browsers (and jsdom)
+                    // natively reject decimal entries such as BMI 24.5 and the
+                    // form never submits.
+                    step="any"
+                    onClick={
+                      name === "bmi"
+                        ? () => {
+                            if (bmiValue === undefined || bmiValue === null || Number.isNaN(bmiValue)) {
+                              setShowBmiCalc(true);
+                            }
+                          }
+                        : undefined
+                    }
+                    trailingAction={
+                      name === "bmi" ? (
+                        <button
+                          type="button"
+                          onClick={(event) => {
+                            event.preventDefault();
+                            event.stopPropagation();
+                            setShowBmiCalc((open) => !open);
+                          }}
+                          aria-label="Open BMI calculator"
+                          title="Calculate BMI from weight & height"
+                          className="inline-flex items-center gap-1 rounded-lg bg-lavender-100/90 px-2 py-1 text-[11px] font-bold text-primary hover:bg-lavender-200/80 dark:bg-white/10"
+                        >
+                          <Calculator className="h-3.5 w-3.5" />
+                          <span>Calc</span>
+                        </button>
+                      ) : undefined
+                    }
+                    error={errors[name]?.message}
+                    {...register(name)}
+                  />
+
+                  {name === "bmi" && showBmiCalc ? (
+                    <div
+                      role="region"
+                      aria-label="BMI Calculator"
+                      className="rounded-2xl border border-primary/25 bg-lavender-50/90 p-3.5 shadow-soft dark:border-primary/30 dark:bg-white/5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <div className="flex items-center gap-1.5 text-xs font-black text-ink dark:text-white">
+                          <Calculator className="h-3.5 w-3.5 text-primary" />
+                          <span>Quick BMI Calculator</span>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => setShowBmiCalc(false)}
+                          aria-label="Close BMI calculator"
+                          className="rounded-lg p-1 text-muted hover:text-ink dark:hover:text-white"
+                        >
+                          <X className="h-3.5 w-3.5" />
+                        </button>
+                      </div>
+                      <p className="mt-1 text-[11px] text-muted">
+                        Not sure of your BMI? Enter your weight and height to auto-fill it.
+                      </p>
+                      <div className="mt-2.5 grid grid-cols-2 gap-2.5">
+                        <div>
+                          <label htmlFor={bmiCalcWeightId} className="block text-[11px] font-bold text-muted">
+                            Weight (kg)
+                          </label>
+                          <input
+                            id={bmiCalcWeightId}
+                            type="number"
+                            step="any"
+                            min={20}
+                            max={300}
+                            value={calcWeightKg}
+                            onChange={(event) => setCalcWeightKg(event.target.value)}
+                            placeholder="e.g. 62"
+                            className="mt-1 h-9 w-full rounded-xl border border-lavender-200 bg-surface px-2.5 text-xs font-semibold text-ink outline-none focus:border-primary"
+                          />
+                        </div>
+                        <div>
+                          <label htmlFor={bmiCalcHeightId} className="block text-[11px] font-bold text-muted">
+                            Height (cm)
+                          </label>
+                          <input
+                            id={bmiCalcHeightId}
+                            type="number"
+                            step="any"
+                            min={80}
+                            max={250}
+                            value={calcHeightCm}
+                            onChange={(event) => setCalcHeightCm(event.target.value)}
+                            placeholder="e.g. 165"
+                            className="mt-1 h-9 w-full rounded-xl border border-lavender-200 bg-surface px-2.5 text-xs font-semibold text-ink outline-none focus:border-primary"
+                          />
+                        </div>
+                      </div>
+                      <div className="mt-3 flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold text-ink dark:text-white">
+                          {calculatedBmi !== null ? `Calculated: ${calculatedBmi} kg/m²` : "Enter valid weight & height"}
+                        </span>
+                        <Button
+                          type="button"
+                          size="sm"
+                          disabled={calculatedBmi === null}
+                          onClick={() => {
+                            if (calculatedBmi !== null) {
+                              setValue("bmi", calculatedBmi, { shouldValidate: true, shouldDirty: true });
+                              setShowBmiCalc(false);
+                            }
+                          }}
+                        >
+                          Apply BMI
+                        </Button>
+                      </div>
+                    </div>
+                  ) : null}
+                </div>
               ))}
 
               <div className="space-y-2">
@@ -158,9 +289,13 @@ export function PCOSPage() {
                   <option value="" disabled>
                     Select a category
                   </option>
-                  <option value={2}>Category 2</option>
-                  <option value={4}>Category 4</option>
+                  <option value={2}>Category 2 — Regular cycle (every 21–35 days)</option>
+                  <option value={4}>Category 4 — Irregular / infrequent cycle (&gt;35 days or missed)</option>
                 </select>
+                <p className="rounded-xl border border-lavender-100 bg-lavender-50/50 px-3 py-2 text-[11px] leading-relaxed text-muted">
+                  <strong className="text-ink">Category 2 (Regular):</strong> Predictable periods every 21–35 days.{" "}
+                  <strong className="text-ink">Category 4 (Irregular):</strong> Infrequent, delayed, or skipped cycles (&gt;35 days apart).
+                </p>
                 {errors.cycle?.message ? (
                   <p className="text-xs font-bold text-danger">{errors.cycle.message}</p>
                 ) : null}
@@ -303,10 +438,20 @@ function PCOSResult({
   );
 }
 
+const EPDS_OPTION_LABELS: [number, string][] = [
+  [0, "Never / Not at all"],
+  [1, "Hardly ever / Occasionally"],
+  [2, "Yes, quite often"],
+  [3, "Yes, most of the time"],
+];
+
 export function PPDPage() {
   const { t } = useLanguage();
   const { user } = useAuth();
   const [answers, setAnswers] = useState<number[]>(Array(10).fill(0));
+  const [currentCard, setCurrentCard] = useState(0);
+  const [reviewedCards, setReviewedCards] = useState<boolean[]>(Array(10).fill(false));
+  const [showJournalBox, setShowJournalBox] = useState(false);
   const [result, setResult] = useState<PPDAssessment | null>(null);
   const [history, setHistory] = useState<PPDAssessment[]>([]);
   const [journal, setJournal] = useState("");
@@ -365,55 +510,147 @@ export function PPDPage() {
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
         <Card className="p-6">
           <SectionHeader title={t.ppd.formTitle} subtitle={t.ppd.formSubtitle} />
-          <div className="mt-6 space-y-4">
-            {t.ppd.epdsQuestions.map((question, index) => (
-              <div
-                key={index}
-                className="rounded-2xl border border-lavender-100 bg-lavender-50/40 p-4"
-              >
-                <p className="text-xs font-bold text-ink">
-                  {index + 1}. {question}
-                </p>
-                <div className="mt-3 grid grid-cols-4 gap-2">
-                  {[0, 1, 2, 3].map((value) => (
-                    <Button
-                      key={value}
-                      type="button"
-                      size="sm"
-                      variant={answers[index] === value ? "primary" : "secondary"}
-                      onClick={() =>
-                        setAnswers((items) =>
-                          items.map((item, itemIndex) => (itemIndex === index ? value : item)),
-                        )
-                      }
-                      className="text-xs font-bold"
-                    >
-                      {value}
-                    </Button>
-                  ))}
-                </div>
-                <div className="mt-1 flex justify-between text-[10px] text-muted">
-                  <span>0: Never / Rare</span>
-                  <span>3: Most of the time</span>
-                </div>
-              </div>
-            ))}
+
+          {/* Flashcard progress header */}
+          <div className="mt-5 space-y-3">
+            <div className="flex items-center justify-between text-xs font-bold text-muted">
+              <span>
+                Question {currentCard + 1} of {t.ppd.epdsQuestions.length}
+              </span>
+              <span>{reviewedCards.filter(Boolean).length} / 10 answered</span>
+            </div>
+            <Progress
+              value={((currentCard + 1) / t.ppd.epdsQuestions.length) * 100}
+              className="h-2"
+            />
+            <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="EPDS Questions">
+              {t.ppd.epdsQuestions.map((_, index) => {
+                const active = index === currentCard;
+                const answered = reviewedCards[index];
+                return (
+                  <button
+                    key={index}
+                    type="button"
+                    aria-label={`Question ${index + 1}`}
+                    aria-current={active ? "step" : undefined}
+                    onClick={() => setCurrentCard(index)}
+                    className={`h-7 min-w-[28px] rounded-full px-2 text-xs font-bold transition ${
+                      active
+                        ? "bg-primary text-white shadow-soft"
+                        : answered
+                        ? "border border-emerald-300 bg-emerald-50 text-emerald-800"
+                        : "border border-lavender-200 bg-white text-muted hover:border-primary/40"
+                    }`}
+                  >
+                    {index + 1}
+                  </button>
+                );
+              })}
+            </div>
           </div>
 
-          <div className="mt-5">
-            <TextAreaField
-              label={t.ppd.optionalJournal}
-              value={journal}
-              onChange={(event) => setJournal(event.target.value)}
-              placeholder={t.ppd.journalPlaceholder}
-            />
+          {/* Single interactive flashcard */}
+          <div className="mt-5 rounded-3xl border border-lavender-200 bg-lavender-50/50 p-5 shadow-sm">
+            <div className="flex items-center justify-between gap-2">
+              <Badge variant="outline">Card {currentCard + 1} of {t.ppd.epdsQuestions.length}</Badge>
+              <span className="text-[11px] font-bold text-primary">Score selected: {answers[currentCard]}</span>
+            </div>
+            <h3 className="mt-3 text-base font-black leading-snug text-ink">
+              {currentCard + 1}. {t.ppd.epdsQuestions[currentCard]}
+            </h3>
+
+            <div className="mt-4 grid gap-2.5">
+              {EPDS_OPTION_LABELS.map(([value, labelText]) => {
+                const selected = answers[currentCard] === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    aria-pressed={selected}
+                    onClick={() => {
+                      setAnswers((items) =>
+                        items.map((item, idx) => (idx === currentCard ? value : item)),
+                      );
+                      setReviewedCards((flags) =>
+                        flags.map((flag, idx) => (idx === currentCard ? true : flag)),
+                      );
+                    }}
+                    className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-left text-xs font-bold transition ${
+                      selected
+                        ? "border-primary bg-primary text-white shadow-soft"
+                        : "border-lavender-200 bg-white text-ink hover:border-primary/40 hover:bg-lavender-50"
+                    }`}
+                  >
+                    <span>{value} — {labelText}</span>
+                    {selected ? <span className="text-[11px] font-black uppercase">Selected</span> : null}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="mt-5 flex items-center justify-between gap-3">
+              <Button
+                type="button"
+                variant="secondary"
+                size="sm"
+                disabled={currentCard === 0}
+                onClick={() => setCurrentCard((step) => Math.max(0, step - 1))}
+              >
+                <ChevronLeft className="mr-1 h-4 w-4" /> Previous
+              </Button>
+              {currentCard < t.ppd.epdsQuestions.length - 1 ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() =>
+                    setCurrentCard((step) => Math.min(t.ppd.epdsQuestions.length - 1, step + 1))
+                  }
+                >
+                  Next <ChevronRight className="ml-1 h-4 w-4" />
+                </Button>
+              ) : (
+                <Badge className="bg-emerald-600 text-white">Final question</Badge>
+              )}
+            </div>
           </div>
+
+          {(currentCard === t.ppd.epdsQuestions.length - 1 || showJournalBox) ? (
+            <div className="mt-5">
+              <TextAreaField
+                label={t.ppd.optionalJournal}
+                value={journal}
+                onChange={(event) => setJournal(event.target.value)}
+                placeholder={t.ppd.journalPlaceholder}
+              />
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setShowJournalBox(true)}
+              className="mt-4 text-xs font-bold text-primary hover:underline"
+            >
+              + Add optional mood reflection note
+            </button>
+          )}
 
           {error ? <p className="mt-3 text-xs font-bold text-danger">{error}</p> : null}
 
-          <Button className="mt-5 w-full" onClick={() => void submit()}>
-            {t.ppd.submitAssessment}
-          </Button>
+          {currentCard === t.ppd.epdsQuestions.length - 1 ? (
+            <Button className="mt-5 w-full" onClick={() => void submit()}>
+              {t.ppd.submitAssessment}
+            </Button>
+          ) : (
+            <div className="mt-4 flex items-center justify-between text-[11px] text-muted">
+              <span>Step through all 10 flashcards to submit, or review your answers.</span>
+              <button
+                type="button"
+                onClick={() => setCurrentCard(t.ppd.epdsQuestions.length - 1)}
+                className="font-bold text-primary hover:underline"
+              >
+                Jump to submit
+              </button>
+            </div>
+          )}
         </Card>
 
         <div className="space-y-6">

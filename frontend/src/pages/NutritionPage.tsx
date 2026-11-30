@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
   Apple,
+  BookOpen,
   Check,
   ClipboardList,
   Droplets,
@@ -8,9 +9,11 @@ import {
   Plus,
   Save,
   ShieldCheck,
+  Sparkles,
   Utensils,
+  X,
 } from "lucide-react";
-import { api, CareCircleConnectionItem, CaregiverNutritionData, DoctorNutritionData, NutritionCarePlan, NutritionDraftPayload, NutritionMeal, NutritionPreferences, NutritionSuggestion } from "@/lib/api";
+import { api, CareCircleConnectionItem, CaregiverNutritionData, DoctorNutritionData, HealthMythItem, NutritionCarePlan, NutritionDraftPayload, NutritionMeal, NutritionPreferences, NutritionSuggestion } from "@/lib/api";
 import { formatDate, formatDateTime } from "@/lib/locale";
 import { useAuth } from "@/context/useAuth";
 import { useLanguage } from "@/context/useLanguage";
@@ -73,6 +76,43 @@ function sourceLabel(source: NutritionCarePlan["source"]) {
   return "General educational guidance";
 }
 
+function RecommendationBadge({ kind }: { kind: "doctor" | "ai" }) {
+  if (kind === "doctor") {
+    return (
+      <span
+        className="inline-flex shrink-0 items-center gap-1 rounded-full border border-emerald-300 bg-emerald-50 px-2.5 py-1 text-[11px] font-bold text-emerald-800 dark:border-emerald-700/40 dark:bg-emerald-950/40 dark:text-emerald-200"
+        title="Reviewed or authored by a clinician"
+      >
+        <ShieldCheck className="h-3.5 w-3.5" />
+        Doctor Recommended
+      </span>
+    );
+  }
+  return (
+    <span
+      className="inline-flex shrink-0 items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary dark:border-primary/40 dark:bg-primary/20 dark:text-lavender-100"
+      title="Personalized AI & context-tailored food idea"
+    >
+      <Sparkles className="h-3.5 w-3.5" />
+      AI Recommended
+    </span>
+  );
+}
+
+function formatContextTag(tag: string) {
+  const normalized = tag.trim().toLowerCase();
+  const labels: Record<string, string> = {
+    pcos: "PCOS friendly",
+    ppd: "Mood & recovery",
+    postpartum: "Postpartum",
+    breastfeeding: "Breastfeeding",
+    trimester_1: "1st Trimester",
+    trimester_2: "2nd Trimester",
+    trimester_3: "3rd Trimester",
+  };
+  return labels[normalized] ?? tag.replace(/_/g, " ");
+}
+
 export function NutritionPage() {
   const { user } = useAuth();
   const { t } = useLanguage();
@@ -101,6 +141,7 @@ function MotherNutritionPage() {
   const [showPreferences, setShowPreferences] = useState(false);
   const [preferences, setPreferences] = useState<NutritionPreferences>(EMPTY_PREFERENCES);
   const [activeTab, setActiveTab] = useState<"today" | "hydration" | "myths">("today");
+  const [selectedEducation, setSelectedEducation] = useState<HealthMythItem | null>(null);
 
   async function loadNutrition() {
     setLoading(true);
@@ -245,11 +286,31 @@ function MotherNutritionPage() {
             <Card className="border-emerald-200 bg-emerald-50/40 dark:border-emerald-900/30 dark:bg-emerald-950/10">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <h2 className="font-black text-ink dark:text-white">Your active nutrition plan: {data.active_plan.title}</h2>
-                <Badge>{sourceLabel(data.active_plan.source)}</Badge>
+                <div className="flex flex-wrap items-center gap-2">
+                  <RecommendationBadge
+                    kind={
+                      data.active_plan.source === "doctor_reviewed" || data.active_plan.source === "doctor_authored"
+                        ? "doctor"
+                        : "ai"
+                    }
+                  />
+                  <Badge>{sourceLabel(data.active_plan.source)}</Badge>
+                </div>
               </div>
               <p className="mt-1 text-xs text-muted">Version {data.active_plan.version}{data.active_plan.reviewed_at ? ` · Reviewed ${formatDate(data.active_plan.reviewed_at)}` : ""}</p>
               <div className="mt-4 grid gap-3 md:grid-cols-2">
-                {data.active_plan.meals.map((meal, index) => <MealCard key={`${meal.name}-${index}`} meal={meal} simple />)}
+                {data.active_plan.meals.map((meal, index) => (
+                  <MealCard
+                    key={`${meal.name}-${index}`}
+                    meal={meal}
+                    simple
+                    recommendationBadge={
+                      data.active_plan?.source === "doctor_reviewed" || data.active_plan?.source === "doctor_authored"
+                        ? "doctor"
+                        : "ai"
+                    }
+                  />
+                ))}
               </div>
               {data.active_plan.preparation_guidance && <p className="mt-3 text-sm text-muted">{data.active_plan.preparation_guidance}</p>}
               {data.active_plan.clinician_note && <p className="mt-3 rounded-xl bg-white/70 p-3 text-sm text-ink dark:bg-white/5 dark:text-white">{data.active_plan.clinician_note}</p>}
@@ -267,7 +328,16 @@ function MotherNutritionPage() {
                       <div className="flex items-start gap-3">
                         <span className="rounded-xl bg-lavender-100 p-2 text-primary dark:bg-white/10"><Apple className="h-5 w-5" /></span>
                         <div className="min-w-0 flex-1">
-                          <div className="flex flex-wrap items-center gap-2"><Badge>{suggestion.meal_type}</Badge>{interaction.completed && <Badge>Completed</Badge>}</div>
+                          <div className="flex flex-wrap items-start justify-between gap-2">
+                            <div className="flex flex-wrap items-center gap-1.5">
+                              <Badge>{suggestion.meal_type}</Badge>
+                              {suggestion.contexts.slice(0, 2).map((ctx) => (
+                                <Badge key={ctx} variant="outline">{formatContextTag(ctx)}</Badge>
+                              ))}
+                              {interaction.completed && <Badge>Completed</Badge>}
+                            </div>
+                            <RecommendationBadge kind="ai" />
+                          </div>
                           <h3 className="mt-2 font-black text-ink dark:text-white">{suggestion.name}</h3>
                           <p className="mt-1 text-sm text-muted">{suggestion.reason}</p>
                           <p className="mt-2 text-xs font-semibold text-primary">Suggested portion: {suggestion.portion}</p>
@@ -312,18 +382,122 @@ function MotherNutritionPage() {
       )}
 
       {activeTab === "myths" && (
-        <div className="grid gap-4 md:grid-cols-2">
-          {myths.map((myth) => <Card key={myth.id}><Badge>{myth.category}</Badge><h3 className="mt-2 font-black text-ink dark:text-white">{myth.myth}</h3><p className="mt-3 text-sm text-muted">{myth.fact}</p><p className="mt-3 text-xs font-bold text-primary">Source: {myth.verification_source}</p></Card>)}
+        <div className="space-y-4">
+          <div className="grid gap-4 md:grid-cols-2">
+            {myths.map((myth) => (
+              <Card
+                key={myth.id}
+                className="flex flex-col justify-between transition hover:border-primary/40 hover:shadow-card"
+              >
+                <div>
+                  <div className="flex items-center justify-between gap-2">
+                    <Badge>{myth.category}</Badge>
+                    <BookOpen className="h-4 w-4 text-primary" />
+                  </div>
+                  <h3 className="mt-2 font-black text-ink dark:text-white">{myth.myth}</h3>
+                  <p className="mt-2 line-clamp-3 text-sm text-muted">{myth.fact}</p>
+                </div>
+                <div className="mt-4 flex items-center justify-between gap-2 border-t border-lavender-100 pt-3 dark:border-white/10">
+                  <span className="text-[11px] font-bold text-muted">{myth.verification_source}</span>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="secondary"
+                    onClick={() => setSelectedEducation(myth)}
+                  >
+                    Read article
+                  </Button>
+                </div>
+              </Card>
+            ))}
+          </div>
+
+          {selectedEducation ? (
+            <div
+              role="dialog"
+              aria-modal="true"
+              aria-labelledby="nutrition-education-title"
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-4 backdrop-blur-sm"
+              onClick={() => setSelectedEducation(null)}
+            >
+              <div
+                className="max-h-[85vh] w-full max-w-2xl overflow-y-auto rounded-3xl border border-lavender-200 bg-white p-6 shadow-2xl dark:border-white/15 dark:bg-[#1e1526]"
+                onClick={(event) => event.stopPropagation()}
+              >
+                <div className="flex items-start justify-between gap-3">
+                  <div className="flex items-center gap-2">
+                    <Badge>{selectedEducation.category}</Badge>
+                    <span className="text-xs font-bold text-primary">Evidence-Based Guidance</span>
+                  </div>
+                  <button
+                    type="button"
+                    aria-label="Close article"
+                    onClick={() => setSelectedEducation(null)}
+                    className="rounded-xl p-1.5 text-muted hover:bg-lavender-100 hover:text-ink dark:hover:bg-white/10 dark:hover:text-white"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+
+                <h2
+                  id="nutrition-education-title"
+                  className="mt-3 text-xl font-black leading-snug text-ink dark:text-white"
+                >
+                  {selectedEducation.myth}
+                </h2>
+
+                <div className="mt-4 space-y-4 text-sm leading-relaxed text-ink/90 dark:text-white/85">
+                  <div className="rounded-2xl border border-lavender-200 bg-lavender-50/60 p-4 dark:border-white/10 dark:bg-white/5">
+                    <p className="text-xs font-black uppercase tracking-wider text-primary">
+                      Clinical Evidence &amp; Facts
+                    </p>
+                    <p className="mt-1.5">{selectedEducation.fact}</p>
+                  </div>
+
+                  <div>
+                    <p className="text-xs font-black uppercase tracking-wider text-muted">
+                      Practical Everyday Takeaways
+                    </p>
+                    <ul className="mt-2 list-inside list-disc space-y-1.5 text-muted dark:text-white/75">
+                      <li>Discuss dietary changes, iron or folate supplements, and fluid goals with your obstetrician or dietitian.</li>
+                      <li>Pair balanced complex carbohydrates, protein, healthy fats, and micronutrient-rich foods rather than relying on restrictive trends.</li>
+                      <li>Stop and check with a clinician before taking herbal remedies or unverified traditional supplements during pregnancy or lactation.</li>
+                    </ul>
+                  </div>
+
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-lavender-100 pt-4 dark:border-white/10">
+                    <p className="text-xs font-bold text-primary">
+                      Verified Source: {selectedEducation.verification_source}
+                    </p>
+                    <Button type="button" size="sm" onClick={() => setSelectedEducation(null)}>
+                      Close article
+                    </Button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          ) : null}
         </div>
       )}
     </Page>
   );
 }
 
-function MealCard({ meal, simple = false }: { meal: NutritionMeal; simple?: boolean }) {
+function MealCard({
+  meal,
+  simple = false,
+  recommendationBadge,
+}: {
+  meal: NutritionMeal;
+  simple?: boolean;
+  recommendationBadge?: "doctor" | "ai";
+}) {
   return (
     <Card className="border-lavender-200/70 dark:border-white/10">
-      <div className="flex flex-wrap items-center gap-2"><Badge>{meal.meal_type}</Badge><h3 className="font-black text-ink dark:text-white">{meal.name}</h3></div>
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-2"><Badge>{meal.meal_type}</Badge><h3 className="font-black text-ink dark:text-white">{meal.name}</h3></div>
+        {recommendationBadge ? <RecommendationBadge kind={recommendationBadge} /> : null}
+      </div>
       {meal.serving_size && <p className="mt-2 text-xs font-semibold text-primary">Serving: {meal.serving_size}</p>}
       <p className="mt-3 text-xs font-black uppercase text-muted">Ingredients</p>
       <ul className="mt-1 list-inside list-disc text-sm text-muted">{meal.ingredients.map((ingredient) => <li key={ingredient}>{ingredient}</li>)}</ul>

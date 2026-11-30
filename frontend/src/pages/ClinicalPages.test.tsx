@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthContext } from "@/context/auth-context";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { api } from "@/lib/api";
-import { PCOSPage } from "./ClinicalPages";
+import { PCOSPage, PPDPage } from "./ClinicalPages";
 import { pcosBlankDefaults, pcosSchema } from "./clinical-schemas";
 
 vi.mock("@/lib/api", async (importOriginal) => {
@@ -15,6 +15,8 @@ vi.mock("@/lib/api", async (importOriginal) => {
       ...original.api,
       pcosHistory: vi.fn(),
       predictPCOS: vi.fn(),
+      ppdHistory: vi.fn(),
+      assessPPD: vi.fn(),
     },
   };
 });
@@ -25,6 +27,8 @@ vi.mock("@/lib/reportPdf", () => ({
 
 const predictPCOS = vi.mocked(api.predictPCOS);
 const pcosHistory = vi.mocked(api.pcosHistory);
+const assessPPD = vi.mocked(api.assessPPD);
+const ppdHistory = vi.mocked(api.ppdHistory);
 
 const prediction = {
   id: "pred-1",
@@ -65,6 +69,14 @@ beforeEach(() => {
   vi.clearAllMocks();
   pcosHistory.mockResolvedValue([]);
   predictPCOS.mockResolvedValue({ ...prediction });
+  ppdHistory.mockResolvedValue([]);
+  assessPPD.mockResolvedValue({
+    id: "ppd-1",
+    epds_score: 4,
+    risk_level: "Low",
+    sentiment: "neutral",
+    created_at: new Date().toISOString(),
+  });
 });
 
 afterEach(() => {
@@ -235,5 +247,57 @@ describe("PCOSPage form", () => {
       hair_loss: false,
       pimples: false,
     });
+  });
+
+  it("opens quick BMI calculator popup, computes BMI, and explains cycle categories", async () => {
+    const user = userEvent.setup();
+    renderPage();
+
+    expect(screen.getByRole("option", { name: /category 2.*regular cycle/i })).toBeInTheDocument();
+    expect(screen.getByRole("option", { name: /category 4.*irregular/i })).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /open bmi calculator/i }));
+    expect(screen.getByRole("region", { name: /bmi calculator/i })).toBeInTheDocument();
+
+    await user.type(screen.getByLabelText(/weight \(kg\)/i), "62");
+    await user.type(screen.getByLabelText(/height \(cm\)/i), "165");
+    expect(screen.getByText(/calculated: 22\.8 kg\/m/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /apply bmi/i }));
+    expect(screen.getByLabelText("BMI")).toHaveValue(22.8);
+    expect(screen.queryByRole("region", { name: /bmi calculator/i })).not.toBeInTheDocument();
+  });
+});
+
+describe("PPDPage flashcards", () => {
+  it("steps through EPDS flashcards one question at a time and submits", async () => {
+    const user = userEvent.setup();
+    render(
+      <LanguageProvider>
+        <AuthContext.Provider
+          value={{
+            user: null,
+            loading: false,
+            signIn: async () => undefined,
+            signUp: async () => undefined,
+            signOut: async () => undefined,
+          }}
+        >
+          <PPDPage />
+        </AuthContext.Provider>
+      </LanguageProvider>,
+    );
+
+    expect(screen.getByText(/question 1 of 10/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /2 — yes, quite often/i }));
+    await user.click(screen.getByRole("button", { name: /^next/i }));
+
+    expect(screen.getByText(/question 2 of 10/i)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: /jump to submit/i }));
+    expect(screen.getByText(/question 10 of 10/i)).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: /submit epds assessment/i }));
+    await waitFor(() => expect(assessPPD).toHaveBeenCalledTimes(1));
+    expect(await screen.findByText(/assessment outcome/i)).toBeInTheDocument();
   });
 });

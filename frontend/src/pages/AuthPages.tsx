@@ -1,12 +1,14 @@
 import { FormEvent, useEffect, useState } from "react";
 import {
   AlertTriangle,
+  ArrowLeft,
   Baby,
   CheckCircle2,
   Clock,
   Eye,
   EyeOff,
   HeartPulse,
+  KeyRound,
   LogIn,
   Shield,
   Sparkles,
@@ -14,7 +16,7 @@ import {
   UserPlus,
 } from "lucide-react";
 import { Link } from "react-router-dom";
-import { User, UserRole } from "@/lib/api";
+import { api, User, UserRole } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/context/useAuth";
 import { useLanguage } from "@/context/useLanguage";
@@ -81,9 +83,91 @@ export function AuthPage({
   // Registration success state
   const [registeredUser, setRegisteredUser] = useState<User | null>(null);
 
+  // Forgot-password inline flow state
+  const [forgotStep, setForgotStep] = useState<"request" | "reset" | "done" | null>(null);
+  const [resetEmail, setResetEmail] = useState("");
+  const [resetToken, setResetToken] = useState("");
+  const [resetNewPassword, setResetNewPassword] = useState("");
+  const [resetConfirmPassword, setResetConfirmPassword] = useState("");
+  const [showResetPassword, setShowResetPassword] = useState(false);
+  const [forgotNotice, setForgotNotice] = useState("");
+
   // Feedback states
   const [error, setError] = useState("");
   const [submitting, setSubmitting] = useState(false);
+
+  function openForgotPassword() {
+    setForgotStep("request");
+    setResetEmail(email.trim());
+    setResetToken("");
+    setResetNewPassword("");
+    setResetConfirmPassword("");
+    setForgotNotice("");
+    setError("");
+  }
+
+  function exitForgotPassword() {
+    if (resetEmail.trim()) setEmail(resetEmail.trim());
+    setForgotStep(null);
+    setPassword("");
+    setForgotNotice("");
+    setError("");
+  }
+
+  async function submitForgotRequest(event: FormEvent) {
+    event.preventDefault();
+    setError("");
+    setForgotNotice("");
+    const targetEmail = resetEmail.trim();
+    if (!targetEmail) {
+      setError("Please enter your account email address.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const response = await api.forgotPassword(targetEmail);
+      if (response.reset_token) {
+        setResetToken(response.reset_token);
+        setForgotNotice(
+          `${response.message} A recovery token was generated and filled in below so you can set a new password right away.`,
+        );
+      } else {
+        setForgotNotice(response.message);
+      }
+      setForgotStep("reset");
+    } catch (reason) {
+      setError(authErrorMessage(reason));
+    } finally {
+      setSubmitting(false);
+    }
+  }
+
+  async function submitResetPassword(event: FormEvent) {
+    event.preventDefault();
+    setError("");
+    if (!resetToken.trim()) {
+      setError("Please enter the password reset token.");
+      return;
+    }
+    if (resetNewPassword.length < 8) {
+      setError(t.auth.passwordMinLength ?? "Password must be at least 8 characters.");
+      return;
+    }
+    if (resetNewPassword !== resetConfirmPassword) {
+      setError(t.auth.passwordsDoNotMatch ?? "Passwords do not match.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      const response = await api.resetPassword(resetToken.trim(), resetNewPassword);
+      setForgotNotice(response.message || "Your password has been updated. You can now sign in.");
+      setForgotStep("done");
+    } catch (reason) {
+      setError(authErrorMessage(reason));
+    } finally {
+      setSubmitting(false);
+    }
+  }
 
   // Paint the viewport background on <body> (which always spans at least the
   // visible viewport) so this section can stay content-height. Removed on
@@ -227,7 +311,110 @@ export function AuthPage({
           </div>
         </div>
 
-        {registeredUser ? (
+        {forgotStep ? (
+          <div className="space-y-4">
+            <div className="flex items-center gap-2.5">
+              <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary/10 text-primary">
+                <KeyRound className="h-4 w-4" />
+              </div>
+              <div>
+                <h1 className="nh-auth-title text-xl font-black text-ink dark:text-white">
+                  Reset your password
+                </h1>
+                <p className="text-xs text-muted dark:text-white/60">
+                  {forgotStep === "request"
+                    ? "Enter your account email to request a password reset token."
+                    : forgotStep === "reset"
+                    ? "Enter your reset token and choose a new password."
+                    : "Password updated successfully."}
+                </p>
+              </div>
+            </div>
+
+            {forgotNotice ? (
+              <div
+                role="status"
+                className="rounded-2xl border border-emerald-500/25 bg-emerald-500/10 p-3 text-xs leading-relaxed text-emerald-900 dark:border-emerald-400/20 dark:bg-emerald-500/15 dark:text-emerald-200"
+              >
+                {forgotNotice}
+              </div>
+            ) : null}
+
+            {forgotStep === "request" && (
+              <form className="space-y-3.5" onSubmit={submitForgotRequest}>
+                <FormField
+                  label="Account email"
+                  type="email"
+                  value={resetEmail}
+                  onChange={(event) => setResetEmail(event.target.value)}
+                  placeholder="you@example.com"
+                  required
+                  disabled={submitting}
+                />
+                {error ? <p role="alert" className="text-xs font-bold text-danger">{error}</p> : null}
+                <Button className="w-full" disabled={submitting}>
+                  <KeyRound className="h-4 w-4" />
+                  {submitting ? "Sending request..." : "Send reset instructions"}
+                </Button>
+              </form>
+            )}
+
+            {forgotStep === "reset" && (
+              <form className="space-y-3.5" onSubmit={submitResetPassword}>
+                <FormField
+                  label="Reset token"
+                  value={resetToken}
+                  onChange={(event) => setResetToken(event.target.value)}
+                  placeholder="Paste your reset token"
+                  required
+                  disabled={submitting}
+                />
+                <FormField
+                  label="New password"
+                  type={showResetPassword ? "text" : "password"}
+                  value={resetNewPassword}
+                  onChange={(event) => setResetNewPassword(event.target.value)}
+                  required
+                  minLength={8}
+                  disabled={submitting}
+                  trailingAction={renderPasswordToggle(showResetPassword, () => setShowResetPassword(!showResetPassword))}
+                />
+                <FormField
+                  label="Confirm new password"
+                  type={showResetPassword ? "text" : "password"}
+                  value={resetConfirmPassword}
+                  onChange={(event) => setResetConfirmPassword(event.target.value)}
+                  required
+                  minLength={8}
+                  disabled={submitting}
+                />
+                {error ? <p role="alert" className="text-xs font-bold text-danger">{error}</p> : null}
+                <Button className="w-full" disabled={submitting}>
+                  <CheckCircle2 className="h-4 w-4" />
+                  {submitting ? "Updating password..." : "Update password"}
+                </Button>
+              </form>
+            )}
+
+            {forgotStep === "done" && (
+              <Button className="w-full" onClick={exitForgotPassword}>
+                <LogIn className="h-4 w-4" />
+                Back to Sign In
+              </Button>
+            )}
+
+            {forgotStep !== "done" && (
+              <button
+                type="button"
+                onClick={exitForgotPassword}
+                className="flex w-full items-center justify-center gap-1.5 text-xs font-bold text-primary hover:underline"
+              >
+                <ArrowLeft className="h-3.5 w-3.5" />
+                Back to Sign In
+              </button>
+            )}
+          </div>
+        ) : registeredUser ? (
           /* Registration Success View */
           <div className="nh-auth-success space-y-4">
             <div className="flex items-center gap-3 rounded-2xl border border-emerald-500/20 bg-emerald-500/10 p-4 text-emerald-800 dark:border-emerald-400/20 dark:bg-emerald-500/15 dark:text-emerald-200">
@@ -459,6 +646,19 @@ export function AuthPage({
                 disabled={submitting}
                 trailingAction={renderPasswordToggle(showPassword, () => setShowPassword(!showPassword))}
               />
+
+              {!registering && !adminOnly && (
+                <div className="flex justify-end -mt-1.5">
+                  <button
+                    type="button"
+                    onClick={openForgotPassword}
+                    disabled={submitting}
+                    className="text-xs font-bold text-primary hover:underline focus:outline-none"
+                  >
+                    Forgot password?
+                  </button>
+                </div>
+              )}
 
               {registering ? (
                 <>

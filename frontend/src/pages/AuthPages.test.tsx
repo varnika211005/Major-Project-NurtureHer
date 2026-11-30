@@ -4,7 +4,7 @@ import userEvent from "@testing-library/user-event";
 import { BrowserRouter } from "react-router-dom";
 import { AuthPage } from "./AuthPages";
 import { LanguageProvider } from "@/context/LanguageContext";
-import type { User } from "@/lib/api";
+import { api, type User } from "@/lib/api";
 
 const mockSignIn = vi.fn();
 const mockSignUp = vi.fn();
@@ -323,6 +323,50 @@ describe("AuthPage Component", () => {
       await user.click(hideBtn);
 
       expect(passwordInput).toHaveAttribute("type", "password");
+    });
+  });
+
+  describe("Forgot password inline flow", () => {
+    it("requests reset token, auto-fills dev token, and submits new password", async () => {
+      const user = userEvent.setup();
+      const forgotSpy = vi
+        .spyOn(api, "forgotPassword")
+        .mockResolvedValueOnce({
+          message: "Reset instructions created.",
+          reset_token: "dev-reset-token-123",
+        });
+      const resetSpy = vi
+        .spyOn(api, "resetPassword")
+        .mockResolvedValueOnce({ message: "Password updated." });
+
+      renderAuthPage();
+
+      await user.click(screen.getByRole("button", { name: /forgot password\?/i }));
+      expect(screen.getByRole("heading", { name: /reset your password/i })).toBeInTheDocument();
+
+      await user.type(screen.getByLabelText(/account email/i), "mother@nurtureher.com");
+      await user.click(screen.getByRole("button", { name: /send reset instructions/i }));
+
+      await waitFor(() =>
+        expect(forgotSpy).toHaveBeenCalledWith("mother@nurtureher.com"),
+      );
+
+      const tokenInput = await screen.findByLabelText(/reset token/i);
+      expect(tokenInput).toHaveValue("dev-reset-token-123");
+
+      await user.type(screen.getByLabelText(/^new password$/i), "NewPassword123!");
+      await user.type(screen.getByLabelText(/confirm new password/i), "NewPassword123!");
+      await user.click(screen.getByRole("button", { name: /update password/i }));
+
+      await waitFor(() =>
+        expect(resetSpy).toHaveBeenCalledWith("dev-reset-token-123", "NewPassword123!"),
+      );
+
+      await user.click(screen.getByRole("button", { name: /back to sign in/i }));
+      expect(screen.getByRole("button", { name: /^sign in$/i })).toBeInTheDocument();
+
+      forgotSpy.mockRestore();
+      resetSpy.mockRestore();
     });
   });
 });
