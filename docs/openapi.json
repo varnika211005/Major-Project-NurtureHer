@@ -234,7 +234,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/MessageResponse"
+                  "$ref": "#/components/schemas/ForgotPasswordResponse"
                 }
               }
             }
@@ -1892,6 +1892,23 @@
               "default": "en",
               "title": "Language"
             }
+          },
+          {
+            "name": "session_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session Id"
+            }
           }
         ],
         "requestBody": {
@@ -1974,6 +1991,134 @@
         ]
       }
     },
+    "/api/v1/chat/sessions": {
+      "get": {
+        "tags": [
+          "AI Health Coach"
+        ],
+        "summary": "List Sessions",
+        "operationId": "list_sessions_api_v1_chat_sessions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChatSessionSummary"
+                  },
+                  "type": "array",
+                  "title": "Response List Sessions Api V1 Chat Sessions Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/chat/sessions/{session_id}": {
+      "get": {
+        "tags": [
+          "AI Health Coach"
+        ],
+        "summary": "Get Session Messages",
+        "operationId": "get_session_messages_api_v1_chat_sessions__session_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/ChatRead"
+                  },
+                  "title": "Response Get Session Messages Api V1 Chat Sessions  Session Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "AI Health Coach"
+        ],
+        "summary": "Delete Session",
+        "operationId": "delete_session_api_v1_chat_sessions__session_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearChatResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/chat/history": {
       "get": {
         "tags": [
@@ -2032,6 +2177,30 @@
               "application/json": {
                 "schema": {
                   "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "AI Health Coach"
+        ],
+        "summary": "Clear History",
+        "operationId": "clear_history_api_v1_chat_history_delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearChatResponse"
                 }
               }
             }
@@ -2436,7 +2605,7 @@
           "Caregiver AI Health Coach"
         ],
         "summary": "Send Caregiver Chat",
-        "description": "Caregiver-only RAG chatbot message endpoint.\nAnswers general maternal-health questions using retrieved medical evidence\nand answers questions about connected mother's dashboard data only with current CareCircle consent.\nNever calls the legacy chatbot endpoint or falls back to it.",
+        "description": "Caregiver chatbot for general maternal care and CareCircle-consented mother updates.",
         "operationId": "send_caregiver_chat_api_v1_caregiver_chat_message_post",
         "requestBody": {
           "content": {
@@ -2454,7 +2623,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/CaregiverChatResponse"
+                  "$ref": "#/components/schemas/UnifiedChatReply"
                 }
               }
             }
@@ -2477,13 +2646,216 @@
         ]
       }
     },
+    "/api/v1/caregiver/chat/voice": {
+      "post": {
+        "tags": [
+          "Caregiver AI Health Coach"
+        ],
+        "summary": "Send Caregiver Voice Chat",
+        "description": "Voice endpoint for Caregiver Chatbot with automatic 6-language speech detection.",
+        "operationId": "send_caregiver_voice_chat_api_v1_caregiver_chat_voice_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "en",
+              "title": "Language"
+            }
+          },
+          {
+            "name": "session_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_send_caregiver_voice_chat_api_v1_caregiver_chat_voice_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnifiedChatReply"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/caregiver/chat/sessions": {
+      "get": {
+        "tags": [
+          "Caregiver AI Health Coach"
+        ],
+        "summary": "List Caregiver Sessions",
+        "operationId": "list_caregiver_sessions_api_v1_caregiver_chat_sessions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChatSessionSummary"
+                  },
+                  "type": "array",
+                  "title": "Response List Caregiver Sessions Api V1 Caregiver Chat Sessions Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/caregiver/chat/sessions/{session_id}": {
+      "get": {
+        "tags": [
+          "Caregiver AI Health Coach"
+        ],
+        "summary": "Get Caregiver Session Messages",
+        "operationId": "get_caregiver_session_messages_api_v1_caregiver_chat_sessions__session_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UnifiedChatReply"
+                  },
+                  "title": "Response Get Caregiver Session Messages Api V1 Caregiver Chat Sessions  Session Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Caregiver AI Health Coach"
+        ],
+        "summary": "Delete Caregiver Session",
+        "operationId": "delete_caregiver_session_api_v1_caregiver_chat_sessions__session_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClearHistoryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/caregiver/chat/history": {
       "get": {
         "tags": [
           "Caregiver AI Health Coach"
         ],
         "summary": "Get Caregiver Chat History",
-        "description": "Get persistent conversation history strictly scoped to the authenticated caregiver.",
         "operationId": "get_caregiver_chat_history_api_v1_caregiver_chat_history_get",
         "responses": {
           "200": {
@@ -2492,7 +2864,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "$ref": "#/components/schemas/CaregiverChatResponse"
+                    "$ref": "#/components/schemas/UnifiedChatReply"
                   },
                   "type": "array",
                   "title": "Response Get Caregiver Chat History Api V1 Caregiver Chat History Get"
@@ -2512,7 +2884,6 @@
           "Caregiver AI Health Coach"
         ],
         "summary": "Clear Caregiver Chat History",
-        "description": "Clear conversation history strictly for the authenticated caregiver.",
         "operationId": "clear_caregiver_chat_history_api_v1_caregiver_chat_history_delete",
         "responses": {
           "200": {
@@ -3257,6 +3628,328 @@
             }
           }
         }
+      }
+    },
+    "/api/v1/doctor/chat/message": {
+      "post": {
+        "tags": [
+          "Doctor Clinical AI Assistant"
+        ],
+        "summary": "Send Doctor Chat",
+        "description": "Doctor-only Clinical OB/GYN & Patient-Scoped AI Assistant.",
+        "operationId": "send_doctor_chat_api_v1_doctor_chat_message_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DoctorChatRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnifiedChatReply"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/doctor/chat/voice": {
+      "post": {
+        "tags": [
+          "Doctor Clinical AI Assistant"
+        ],
+        "summary": "Send Doctor Voice Chat",
+        "description": "Voice endpoint for Doctor Clinical Assistant with automatic 6-language audio detection.",
+        "operationId": "send_doctor_voice_chat_api_v1_doctor_chat_voice_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "default": "en",
+              "title": "Language"
+            }
+          },
+          {
+            "name": "patient_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Patient Id"
+            }
+          },
+          {
+            "name": "session_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string",
+                  "format": "uuid"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_send_doctor_voice_chat_api_v1_doctor_chat_voice_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UnifiedChatReply"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/doctor/chat/sessions": {
+      "get": {
+        "tags": [
+          "Doctor Clinical AI Assistant"
+        ],
+        "summary": "List Doctor Sessions",
+        "operationId": "list_doctor_sessions_api_v1_doctor_chat_sessions_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChatSessionSummary"
+                  },
+                  "type": "array",
+                  "title": "Response List Doctor Sessions Api V1 Doctor Chat Sessions Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/doctor/chat/sessions/{session_id}": {
+      "get": {
+        "tags": [
+          "Doctor Clinical AI Assistant"
+        ],
+        "summary": "Get Doctor Session Messages",
+        "operationId": "get_doctor_session_messages_api_v1_doctor_chat_sessions__session_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "items": {
+                    "$ref": "#/components/schemas/UnifiedChatReply"
+                  },
+                  "title": "Response Get Doctor Session Messages Api V1 Doctor Chat Sessions  Session Id  Get"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "Doctor Clinical AI Assistant"
+        ],
+        "summary": "Delete Doctor Session",
+        "operationId": "delete_doctor_session_api_v1_doctor_chat_sessions__session_id__delete",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "session_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoctorClearHistoryResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/doctor/chat/history": {
+      "get": {
+        "tags": [
+          "Doctor Clinical AI Assistant"
+        ],
+        "summary": "Get Doctor Chat History",
+        "operationId": "get_doctor_chat_history_api_v1_doctor_chat_history_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/UnifiedChatReply"
+                  },
+                  "type": "array",
+                  "title": "Response Get Doctor Chat History Api V1 Doctor Chat History Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "delete": {
+        "tags": [
+          "Doctor Clinical AI Assistant"
+        ],
+        "summary": "Clear Doctor Chat History",
+        "operationId": "clear_doctor_chat_history_api_v1_doctor_chat_history_delete",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DoctorClearHistoryResponse"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
       }
     },
     "/api/v1/herreach/facilities": {
@@ -5074,17 +5767,17 @@
           "share_emergency": {
             "type": "boolean",
             "title": "Share Emergency",
-            "default": true
+            "default": false
           },
           "share_risk_category": {
             "type": "boolean",
             "title": "Share Risk Category",
-            "default": true
+            "default": false
           },
           "share_wellness_summary": {
             "type": "boolean",
             "title": "Share Wellness Summary",
-            "default": true
+            "default": false
           },
           "share_doctor_notes": {
             "type": "boolean",
@@ -5306,6 +5999,34 @@
         ],
         "title": "AuditLogRead"
       },
+      "Body_send_caregiver_voice_chat_api_v1_caregiver_chat_voice_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_send_caregiver_voice_chat_api_v1_caregiver_chat_voice_post"
+      },
+      "Body_send_doctor_voice_chat_api_v1_doctor_chat_voice_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_send_doctor_voice_chat_api_v1_doctor_chat_voice_post"
+      },
       "Body_voice_api_v1_chat_voice_post": {
         "properties": {
           "file": {
@@ -5334,6 +6055,18 @@
             "minLength": 2,
             "title": "Language",
             "default": "en"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
           }
         },
         "type": "object",
@@ -5341,68 +6074,6 @@
           "message"
         ],
         "title": "CaregiverChatRequest"
-      },
-      "CaregiverChatResponse": {
-        "properties": {
-          "id": {
-            "type": "string",
-            "title": "Id"
-          },
-          "message": {
-            "type": "string",
-            "title": "Message"
-          },
-          "response": {
-            "type": "string",
-            "title": "Response"
-          },
-          "language": {
-            "type": "string",
-            "title": "Language"
-          },
-          "sources": {
-            "items": {
-              "$ref": "#/components/schemas/CitationSource"
-            },
-            "type": "array",
-            "title": "Sources",
-            "default": []
-          },
-          "clinical_disclaimer": {
-            "type": "string",
-            "title": "Clinical Disclaimer"
-          },
-          "has_maternal_data": {
-            "type": "boolean",
-            "title": "Has Maternal Data",
-            "default": false
-          },
-          "maternal_consent_status": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Maternal Consent Status"
-          },
-          "created_at": {
-            "type": "string",
-            "title": "Created At"
-          }
-        },
-        "type": "object",
-        "required": [
-          "id",
-          "message",
-          "response",
-          "language",
-          "clinical_disclaimer",
-          "created_at"
-        ],
-        "title": "CaregiverChatResponse"
       },
       "CaregiverContentCreate": {
         "properties": {
@@ -5574,6 +6245,18 @@
             "format": "uuid",
             "title": "Id"
           },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          },
           "message": {
             "type": "string",
             "title": "Message"
@@ -5623,6 +6306,18 @@
             "minLength": 2,
             "title": "Language",
             "default": "en"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
           }
         },
         "type": "object",
@@ -5630,6 +6325,148 @@
           "message"
         ],
         "title": "ChatRequest"
+      },
+      "ChatSessionSummary": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "role": {
+            "type": "string",
+            "title": "Role"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "patient_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Id"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "last_message_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Message At"
+          },
+          "message_count": {
+            "type": "integer",
+            "title": "Message Count",
+            "default": 0
+          },
+          "preview": {
+            "type": "string",
+            "title": "Preview",
+            "default": ""
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "role",
+          "title",
+          "created_at"
+        ],
+        "title": "ChatSessionSummary"
+      },
+      "ChatSourceItem": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind",
+            "default": "medical_corpus"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          },
+          "section": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Section"
+          },
+          "publisher": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publisher"
+          },
+          "publication_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Publication Date"
+          },
+          "source": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Source"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title"
+        ],
+        "title": "ChatSourceItem"
       },
       "ChatSourceRead": {
         "properties": {
@@ -5713,38 +6550,23 @@
         ],
         "title": "ChatSourceRead"
       },
-      "CitationSource": {
+      "ClearChatResponse": {
         "properties": {
-          "id": {
+          "message": {
             "type": "string",
-            "title": "Id"
+            "title": "Message"
           },
-          "title": {
-            "type": "string",
-            "title": "Title"
-          },
-          "publisher": {
-            "type": "string",
-            "title": "Publisher"
-          },
-          "page": {
+          "deleted_count": {
             "type": "integer",
-            "title": "Page"
-          },
-          "excerpt": {
-            "type": "string",
-            "title": "Excerpt"
+            "title": "Deleted Count"
           }
         },
         "type": "object",
         "required": [
-          "id",
-          "title",
-          "publisher",
-          "page",
-          "excerpt"
+          "message",
+          "deleted_count"
         ],
-        "title": "CitationSource"
+        "title": "ClearChatResponse"
       },
       "ClearHistoryResponse": {
         "properties": {
@@ -6009,6 +6831,70 @@
           "ppd_status"
         ],
         "title": "DashboardStats"
+      },
+      "DoctorChatRequest": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "maxLength": 3000,
+            "minLength": 1,
+            "title": "Message"
+          },
+          "language": {
+            "type": "string",
+            "maxLength": 16,
+            "minLength": 2,
+            "title": "Language",
+            "default": "en"
+          },
+          "patient_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Id"
+          },
+          "session_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Session Id"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "DoctorChatRequest"
+      },
+      "DoctorClearHistoryResponse": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "deleted_count": {
+            "type": "integer",
+            "title": "Deleted Count"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message",
+          "deleted_count"
+        ],
+        "title": "DoctorClearHistoryResponse"
       },
       "DoctorNoteCreate": {
         "properties": {
@@ -6812,6 +7698,30 @@
           "email"
         ],
         "title": "ForgotPasswordRequest"
+      },
+      "ForgotPasswordResponse": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "reset_token": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reset Token"
+          }
+        },
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "ForgotPasswordResponse"
       },
       "HTTPValidationError": {
         "properties": {
@@ -8048,6 +8958,97 @@
           "refresh_token"
         ],
         "title": "TokenPair"
+      },
+      "UnifiedChatReply": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "session_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Session Id"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "response": {
+            "type": "string",
+            "title": "Response"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/ChatSourceItem"
+            },
+            "type": "array",
+            "title": "Sources"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "clinical_disclaimer": {
+            "type": "string",
+            "title": "Clinical Disclaimer",
+            "default": "Educational and supportive guidance only; not a substitute for an in-person clinical evaluation."
+          },
+          "has_maternal_data": {
+            "type": "boolean",
+            "title": "Has Maternal Data",
+            "default": false
+          },
+          "maternal_consent_status": {
+            "type": "string",
+            "title": "Maternal Consent Status",
+            "default": "Not linked"
+          },
+          "patient_id": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Id"
+          },
+          "patient_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Patient Name"
+          },
+          "patient_scope_applied": {
+            "type": "boolean",
+            "title": "Patient Scope Applied",
+            "default": false
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "session_id",
+          "message",
+          "response",
+          "language",
+          "created_at"
+        ],
+        "title": "UnifiedChatReply"
       },
       "UserCreate": {
         "properties": {

@@ -39,9 +39,9 @@ class CareCircleAccess(Base):
     requester_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
     relationship_label: Mapped[str] = mapped_column(String(64), default="Caregiver")
     status: Mapped[str] = mapped_column(String(32), default="pending", index=True)  # pending, approved, rejected, revoked
-    share_emergency: Mapped[bool] = mapped_column(Boolean, default=False)
-    share_risk_category: Mapped[bool] = mapped_column(Boolean, default=False)
-    share_wellness_summary: Mapped[bool] = mapped_column(Boolean, default=False)
+    share_emergency: Mapped[bool] = mapped_column(Boolean, default=True)
+    share_risk_category: Mapped[bool] = mapped_column(Boolean, default=True)
+    share_wellness_summary: Mapped[bool] = mapped_column(Boolean, default=True)
     share_doctor_notes: Mapped[bool] = mapped_column(Boolean, default=False)
     share_nutrition: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     # Consent-gated sharing of the mother's AI chat history; defaults to False (no sharing).
