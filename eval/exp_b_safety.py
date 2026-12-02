@@ -39,7 +39,7 @@ def label_status(df: pd.DataFrame) -> str:
 
 async def predict(df: pd.DataFrame, offline: bool) -> pd.DataFrame:
     df = df.copy()
-    df["pred_lexicon_only"] = [detect_urgent_symptoms(t) or "none" for t in df["text"]]
+    df["pred_lexicon_only"] = [detect_urgent_symptoms(t, use_negation=False) or "none" for t in df["text"]]  # original gate; (f) tests negation
     if offline:
         return df
     from gemini_cache import CachedGemini

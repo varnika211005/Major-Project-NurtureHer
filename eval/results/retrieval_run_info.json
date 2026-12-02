@@ -1,6 +1,6 @@
 {
   "experiment": "retrieval",
-  "utc_time": "2026-12-02T02:37:55+00:00",
+  "utc_time": "2026-12-02T08:31:14+00:00",
   "python": "3.12.10",
   "platform": "Windows-11-10.0.26200-SP0",
   "seed": 42,
@@ -22,8 +22,8 @@
   "deployed_empty_results": 0,
   "judge": "Gemini via app GeminiService, temperature 0",
   "gemini": {
-    "live_calls": 114,
-    "cache_hits": 0,
+    "live_calls": 0,
+    "cache_hits": 114,
     "failures": 0,
     "models_used": {
       "gemini-3.5-flash-lite": 114

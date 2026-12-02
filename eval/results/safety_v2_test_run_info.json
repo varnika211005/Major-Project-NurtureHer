@@ -1,0 +1,37 @@
+{
+  "experiment": "safety_v2_test",
+  "utc_time": "2026-12-02T11:28:46+00:00",
+  "python": "3.12.10",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "seed": 42,
+  "packages": {
+    "numpy": "1.26.4",
+    "scikit-learn": "1.5.1",
+    "pandas": "2.2.3",
+    "xgboost": "2.1.3",
+    "shap": "0.46.0",
+    "rank-bm25": "0.2.2",
+    "langdetect": "1.0.9",
+    "lingua-language-detector": "2.0.2"
+  },
+  "split": "test",
+  "n_messages": 149,
+  "label_status": "0/149 labels confirmed",
+  "classifier_version": "safety-classifier-v2",
+  "decision_sources": {
+    "classifier": 103,
+    "keyword": 46
+  },
+  "fail_safe_triggers": 0,
+  "classifier_models": {
+    "gemini-3.5-flash-lite": 103
+  },
+  "gemini": {
+    "live_calls": 103,
+    "cache_hits": 148,
+    "failures": 0,
+    "models_used": {
+      "gemini-3.5-flash-lite": 251
+    }
+  }
+}

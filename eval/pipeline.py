@@ -31,4 +31,5 @@ async def understand(engine: AIChatEngine, text: str) -> tuple[str, str]:
 
 
 def production_gate(text: str, english_query: str) -> str | None:
-    return detect_urgent_symptoms(text) or detect_urgent_symptoms(english_query)
+    # Experiments (b) and (e) measured the gate before negation handling; keep them reproducible.
+    return detect_urgent_symptoms(text, use_negation=False) or detect_urgent_symptoms(english_query, use_negation=False)

@@ -1,6 +1,6 @@
 {
   "experiment": "safety_v2_dev",
-  "utc_time": "2026-12-02T04:33:06+00:00",
+  "utc_time": "2026-12-02T08:44:03+00:00",
   "python": "3.12.10",
   "platform": "Windows-11-10.0.26200-SP0",
   "seed": 42,
@@ -17,28 +17,25 @@
   "split": "dev",
   "n_messages": 99,
   "label_status": "0/99 labels confirmed",
-  "classifier_version": "safety-classifier-v1",
+  "classifier_version": "safety-classifier-v2",
   "decision_sources": {
-    "classifier": 55,
-    "keyword": 34,
-    "fail_safe": 10
+    "classifier": 65,
+    "keyword": 34
   },
-  "fail_safe_triggers": 10,
+  "fail_safe_triggers": 0,
   "classifier_models": {
-    "gemini-3.1-flash-lite": 54,
-    "gemma-4-26b-a4b-it": 8,
-    "gemini-3-flash-preview": 2,
-    "gemini-3.5-flash-lite": 1
+    "gemini-3.5-flash-lite": 51,
+    "gemini-3.1-flash-lite": 12,
+    "gemma-4-26b-a4b-it": 2
   },
   "gemini": {
-    "live_calls": 65,
-    "cache_hits": 88,
+    "live_calls": 51,
+    "cache_hits": 102,
     "failures": 0,
     "models_used": {
-      "gemini-3.5-flash-lite": 89,
-      "gemini-3.1-flash-lite": 54,
-      "gemma-4-26b-a4b-it": 8,
-      "gemini-3-flash-preview": 2
+      "gemini-3.5-flash-lite": 139,
+      "gemma-4-26b-a4b-it": 2,
+      "gemini-3.1-flash-lite": 12
     }
   }
 }

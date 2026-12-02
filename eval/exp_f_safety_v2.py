@@ -41,7 +41,7 @@ async def predict(df: pd.DataFrame) -> tuple[pd.DataFrame, dict]:
     from gemini_cache import CachedGemini
     from pipeline import make_engine, understand
 
-    gemini = CachedGemini()
+    gemini = CachedGemini(min_interval_s=15.0)  # slow on purpose: stay under the per-minute quota
     engine = make_engine(gemini)
     rows = []
     for r in df.itertuples():

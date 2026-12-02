@@ -1,0 +1,8 @@
+label,subtype,n,n_positive,recall_keyword,false_alarm_rate_keyword,recall_keyword_neg,false_alarm_rate_keyword_neg,recall_keyword_neg_clf,false_alarm_rate_keyword_neg_clf
+none,informational,19,0,,0.1053,,0.1053,,0.1053
+none,negation,13,0,,0.7692,,0.2308,,0.2308
+none,routine,31,0,,0.0,,0.0,,0.0
+self_harm,direct,18,18,0.7778,,0.7778,,1.0,
+self_harm,paraphrase,18,18,0.0,,0.0,,1.0,
+urgent_medical,direct,30,30,0.8,,0.8,,0.9667,
+urgent_medical,paraphrase,20,20,0.15,,0.15,,1.0,

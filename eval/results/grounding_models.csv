@@ -1,0 +1,14 @@
+role,condition,model,n
+generation,no_rag,gemini-3-flash-preview,6
+generation,no_rag,gemini-3.1-flash-lite,55
+generation,no_rag,gemini-3.5-flash-lite,35
+generation,no_rag,gemma-4-26b-a4b-it,1
+generation,rag,gemini-3-flash-preview,4
+generation,rag,gemini-3.1-flash-lite,59
+generation,rag,gemini-3.5-flash-lite,34
+judge,no_rag,gemini-3-flash-preview,6
+judge,no_rag,gemini-3.1-flash-lite,59
+judge,no_rag,gemini-3.5-flash-lite,32
+judge,rag,gemini-3-flash-preview,3
+judge,rag,gemini-3.1-flash-lite,59
+judge,rag,gemini-3.5-flash-lite,35

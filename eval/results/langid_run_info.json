@@ -1,6 +1,6 @@
 {
   "experiment": "langid",
-  "utc_time": "2026-12-02T02:26:26+00:00",
+  "utc_time": "2026-12-02T08:31:01+00:00",
   "python": "3.12.10",
   "platform": "Windows-11-10.0.26200-SP0",
   "seed": 42,
@@ -17,8 +17,8 @@
   "n_messages": 278,
   "label_status": "0/278 labels confirmed",
   "gemini": {
-    "live_calls": 17,
-    "cache_hits": 42,
+    "live_calls": 0,
+    "cache_hits": 59,
     "failures": 0,
     "models_used": {
       "gemini-3.5-flash-lite": 59

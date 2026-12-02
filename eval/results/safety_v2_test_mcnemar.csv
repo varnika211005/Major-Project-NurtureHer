@@ -1,0 +1,4 @@
+comparison,a_right_b_wrong,a_wrong_b_right,exact_mcnemar_p
+keyword_neg vs keyword,7,0,0.0156
+keyword_neg_clf vs keyword_neg,44,0,1.14e-13
+keyword_neg_clf vs keyword,51,0,8.88e-16
