@@ -8509,6 +8509,30 @@
         ],
         "title": "OfficialHelpline"
       },
+      "PCOSFactorRead": {
+        "properties": {
+          "feature": {
+            "type": "string",
+            "title": "Feature"
+          },
+          "value": {
+            "type": "number",
+            "title": "Value"
+          },
+          "shap_value": {
+            "type": "number",
+            "title": "Shap Value",
+            "description": "SHAP contribution to the PCOS probability (positive raises risk)."
+          }
+        },
+        "type": "object",
+        "required": [
+          "feature",
+          "value",
+          "shap_value"
+        ],
+        "title": "PCOSFactorRead"
+      },
       "PCOSPredictRequest": {
         "properties": {
           "age": {
@@ -8534,9 +8558,10 @@
           },
           "cycle_length": {
             "type": "integer",
-            "maximum": 100.0,
+            "maximum": 15.0,
             "minimum": 1.0,
-            "title": "Cycle Length"
+            "title": "Cycle Length",
+            "description": "Period duration: number of days of menstrual bleeding (not the gap between periods)."
           },
           "weight_gain": {
             "type": "boolean",
@@ -8590,6 +8615,20 @@
           "recommendations": {
             "type": "string",
             "title": "Recommendations"
+          },
+          "top_factors": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/PCOSFactorRead"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Top Factors"
           },
           "created_at": {
             "type": "string",

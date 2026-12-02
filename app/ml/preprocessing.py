@@ -4,7 +4,7 @@ FEATURE_ORDER = [
     "Age",
     "BMI",
     "Cycle",
-    "Cycle length",
+    "Period duration",
     "Weight gain",
     "Hair growth",
     "Skin darkening",

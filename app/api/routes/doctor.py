@@ -19,6 +19,7 @@ from app.models.pcos import PCOSPrediction
 from app.models.ppd import PPDAssessment
 from app.models.user import MotherProfile, User
 from app.models.wellness import Mood, Symptom
+from app.schemas.health import parse_pcos_factors
 
 router = APIRouter(prefix="/doctor", tags=["Doctor Portal"])
 doctor_or_admin = Depends(require_roles(UserRole.DOCTOR, UserRole.ADMIN))
@@ -220,7 +221,17 @@ async def get_patient_timeline(
         },
         "moods": [{"id": str(m.id), "mood": m.mood, "note": None, "created_at": m.created_at.isoformat()} for m in moods],
         "symptoms": [{"id": str(s.id), "fatigue": s.fatigue, "sleep_issue": s.sleep_issue, "anxiety": s.anxiety, "created_at": s.created_at.isoformat()} for s in symptoms],
-        "pcos_screenings": [{"id": str(p.id), "risk_level": p.risk_level, "created_at": p.created_at.isoformat()} for p in pcos_list],
+        # Contributing factors reveal reported symptoms (e.g. hair growth), so they need the
+        # wellness-summary consent in addition to the risk-category consent that gates the screening.
+        "pcos_screenings": [
+            {
+                "id": str(p.id),
+                "risk_level": p.risk_level,
+                "top_factors": parse_pcos_factors(p.top_factors) if share_wellness_summary else None,
+                "created_at": p.created_at.isoformat(),
+            }
+            for p in pcos_list
+        ],
         "ppd_screenings": [{"id": str(d.id), "risk_level": d.risk_level, "created_at": d.created_at.isoformat()} for d in ppd_list],
         "cycles": [],
         "doctor_notes": [{"id": str(n.id), "clinical_observations": n.clinical_observations, "follow_up_recommendation": n.follow_up_recommendation, "prescribed_advice": n.prescribed_advice, "created_at": n.created_at.isoformat()} for n in notes],

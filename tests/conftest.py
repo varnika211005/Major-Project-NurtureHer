@@ -14,7 +14,7 @@ def high_pcos_payload() -> PCOSPredictRequest:
         age=29,
         bmi=34,
         cycle=4,
-        cycle_length=45,
+        cycle_length=7,
         weight_gain=True,
         hair_growth=True,
         skin_darkening=True,

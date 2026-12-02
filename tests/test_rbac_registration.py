@@ -206,6 +206,10 @@ async def test_caregiver_registration_flow_and_consent_pending(db_session):
     assert access is not None
     assert access.user_id == mother.id
     assert access.status == "pending"
+    # Nothing is shared until the mother approves and opts in to individual scopes.
+    for scope in ("share_emergency", "share_risk_category", "share_wellness_summary",
+                  "share_doctor_notes", "share_nutrition", "share_chat_history"):
+        assert getattr(access, scope) is False, scope
 
 
 @pytest.mark.asyncio

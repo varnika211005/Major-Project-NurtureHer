@@ -1,3 +1,4 @@
+import json
 from datetime import datetime
 from uuid import UUID
 
@@ -12,7 +13,13 @@ class PCOSPredictRequest(BaseModel):
     age: int = Field(ge=10, le=60)
     bmi: float = Field(gt=0, le=80)
     cycle: Literal[2, 4] = Field(description="Dataset encoding: 2 or 4 (kept neutral; no clinical label assigned)")
-    cycle_length: int = Field(ge=1, le=100)
+    # Field name kept for API compatibility, but this is PERIOD DURATION (days of bleeding):
+    # the model's training column "Cycle length(days)" holds 0-12 bleeding days.
+    cycle_length: int = Field(
+        ge=1,
+        le=15,
+        description="Period duration: number of days of menstrual bleeding (not the gap between periods).",
+    )
     weight_gain: bool
     hair_growth: bool
     skin_darkening: bool
@@ -23,12 +30,36 @@ class PCOSPredictionUpdate(BaseModel):
     recommendations: str | None = Field(default=None, max_length=5000)
 
 
+class PCOSFactorRead(BaseModel):
+    feature: str
+    value: float
+    shap_value: float = Field(description="SHAP contribution to the PCOS probability (positive raises risk).")
+
+
+def parse_pcos_factors(value: object) -> list[dict] | None:
+    """Stored as JSON text; older screenings have no factors (None)."""
+    if value is None or value == "":
+        return None
+    if isinstance(value, str):
+        try:
+            value = json.loads(value)
+        except ValueError:
+            return None
+    return value if isinstance(value, list) else None
+
+
 class PCOSPredictionRead(ORMModel):
     id: UUID
     risk_level: RiskLevel
     probability: float
     recommendations: str
+    top_factors: list[PCOSFactorRead] | None = None
     created_at: datetime
+
+    @field_validator("top_factors", mode="before")
+    @classmethod
+    def _parse_factors(cls, value: object) -> list[dict] | None:
+        return parse_pcos_factors(value)
 
 
 class PPDAssessmentRequest(BaseModel):

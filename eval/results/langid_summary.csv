@@ -1,0 +1,5 @@
+system,accuracy,accuracy_ci95,macro_f1,n,mcnemar_p_vs_nurtureher_production
+nurtureher_rules,0.8237,"[0.777, 0.867]",0.8453,278,3.64e-12
+nurtureher_production,0.964,"[0.939, 0.986]",0.9648,278,1.00e+00
+langdetect,0.7446,"[0.694, 0.795]",0.8469,278,8.67e-19
+lingua,0.518,"[0.457, 0.579]",0.5696,278,9.40e-38

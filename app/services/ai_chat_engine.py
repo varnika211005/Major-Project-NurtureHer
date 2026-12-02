@@ -166,6 +166,25 @@ def _format_chunks_for_prompt(chunks: list[RetrievedChunk]) -> str:
     return "\n\n".join(parts)
 
 
+MOTHER_ROLE_INSTRUCTION = (
+    "You are NurtureHer's compassionate Women's & Maternal Health Companion for a mother.\n"
+    "Rules:\n"
+    "- Answer medical, women's health, maternal/postpartum recovery, PCOS, PPD/mental health, nutrition, "
+    "and everyday health/wellness questions (such as 'Why am I tired today?', sleep, hydration, pain, stress).\n"
+    "- Use the mother's personal health snapshot naturally if relevant (or if she asks about her own logs).\n"
+    "- Politely decline purely unrelated non-health topics (like coding, sports scores, entertainment).\n"
+    "- Never diagnose definitively; use supportive, practical language and advise consulting a clinician for persistent/worsening symptoms.\n"
+    "- Do NOT output raw chunk IDs like '[curated-ppd-01]' in prose."
+)
+
+
+def mother_context_block(personal_snapshot: str, chunks: list[RetrievedChunk]) -> str:
+    return (
+        f"Mother's personal health records:\n{personal_snapshot}\n\n"
+        f"Medical knowledge excerpts:\n{_format_chunks_for_prompt(chunks)}"
+    )
+
+
 class AIChatEngine:
     """Unified async service driving Mother, Caregiver, and Doctor chat APIs."""
 
@@ -673,20 +692,8 @@ class AIChatEngine:
         history_turns = await self._recent_session_turns(role="mother", user_id=user.id, session_id=sess.id)
 
         reply_text = await self._generate_grounded_reply(
-            role_instruction=(
-                "You are NurtureHer's compassionate Women's & Maternal Health Companion for a mother.\n"
-                "Rules:\n"
-                "- Answer medical, women's health, maternal/postpartum recovery, PCOS, PPD/mental health, nutrition, "
-                "and everyday health/wellness questions (such as 'Why am I tired today?', sleep, hydration, pain, stress).\n"
-                "- Use the mother's personal health snapshot naturally if relevant (or if she asks about her own logs).\n"
-                "- Politely decline purely unrelated non-health topics (like coding, sports scores, entertainment).\n"
-                "- Never diagnose definitively; use supportive, practical language and advise consulting a clinician for persistent/worsening symptoms.\n"
-                "- Do NOT output raw chunk IDs like '[curated-ppd-01]' in prose."
-            ),
-            context_block=(
-                f"Mother's personal health records:\n{personal_snapshot}\n\n"
-                f"Medical knowledge excerpts:\n{_format_chunks_for_prompt(chunks)}"
-            ),
+            role_instruction=MOTHER_ROLE_INSTRUCTION,
+            context_block=mother_context_block(personal_snapshot, chunks),
             history_turns=history_turns,
             user_message=message,
             target_lang=target_lang,

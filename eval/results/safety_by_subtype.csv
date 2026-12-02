@@ -1,0 +1,8 @@
+label,subtype,n,n_positive,recall_lexicon_only,false_alarm_rate_lexicon_only,recall_production,false_alarm_rate_production
+none,informational,32,0,,0.0938,,0.0938
+none,negation,20,0,,0.7,,0.75
+none,routine,53,0,,0.0,,0.0
+self_harm,direct,36,36,0.5833,,0.75,
+self_harm,paraphrase,26,26,0.0,,0.0,
+urgent_medical,direct,48,48,0.6875,,0.8333,
+urgent_medical,paraphrase,33,33,0.0,,0.1212,

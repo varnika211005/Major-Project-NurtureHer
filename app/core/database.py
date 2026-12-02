@@ -64,6 +64,11 @@ def ensure_sqlite_schema(sync_conn) -> None:
             if "archived_at" not in cols:
                 sync_conn.execute(text("ALTER TABLE nutrition_care_plans ADD COLUMN archived_at DATETIME NULL"))
 
+        if "pcos_predictions" in tables:
+            cols = [c[1] for c in sync_conn.execute(text("PRAGMA table_info(pcos_predictions)")).fetchall()]
+            if "top_factors" not in cols:
+                sync_conn.execute(text("ALTER TABLE pcos_predictions ADD COLUMN top_factors TEXT NULL"))
+
         if "users" in tables:
             user_cols = [c[1] for c in sync_conn.execute(text("PRAGMA table_info(users)")).fetchall()]
             if "custom_id" not in user_cols:

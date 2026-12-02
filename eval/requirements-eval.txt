@@ -1,0 +1,13 @@
+# Evaluation-only dependencies (not needed to run the app).
+# Install into the app venv with:  python -m pip install -r eval/requirements-eval.txt
+# numpy is pinned to the app's version (requirements.txt) so eval packages cannot upgrade it.
+numpy==1.26.4
+pandas==2.2.3
+matplotlib==3.9.2
+rank-bm25==0.2.2
+langdetect==1.0.9
+lingua-language-detector==2.0.2
+xgboost==2.1.3
+shap==0.46.0
+numba==0.60.0
+llvmlite==0.43.0

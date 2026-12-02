@@ -34,6 +34,8 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { LoadingSkeleton, EmptyState, ErrorState } from "@/components/common/States";
+import { PcosFactorsPanel } from "@/components/doctor/PcosFactorsPanel";
+import type { PcosFactor } from "@/components/doctor/pcosFactors";
 
 interface PatientTimelineData {
   patient: {
@@ -48,7 +50,7 @@ interface PatientTimelineData {
   };
   moods: Array<{ id: string; mood: string; note: string | null; created_at: string }>;
   symptoms: Array<{ id: string; fatigue: boolean; headache?: boolean; sleep_issue: boolean; anxiety: boolean; cramps?: boolean; created_at: string }>;
-  pcos_screenings: Array<{ id: string; risk_level: string; probability?: number; recommendations?: string; created_at: string }>;
+  pcos_screenings: Array<{ id: string; risk_level: string; probability?: number; recommendations?: string; top_factors?: PcosFactor[] | null; created_at: string }>;
   ppd_screenings: Array<{ id: string; risk_level: string; epds_score?: number; sentiment?: string; created_at: string }>;
   cycles: Array<{ id: string; last_period_date: string; cycle_length: number; next_period_prediction: string }>;
   doctor_notes: Array<{ id: string; clinical_observations: string; follow_up_recommendation: string | null; prescribed_advice: string | null; created_at: string }>;
@@ -567,6 +569,7 @@ export function DoctorDashboard() {
                                 {p.recommendations}
                               </p>
                             )}
+                            <PcosFactorsPanel factors={p.top_factors} />
                           </div>
                         ))
                       ) : (

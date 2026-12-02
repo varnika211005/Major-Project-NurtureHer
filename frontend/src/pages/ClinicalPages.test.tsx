@@ -60,7 +60,7 @@ async function fillValidForm(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText("Age"), "28");
   await user.type(screen.getByLabelText("BMI"), "24.5");
   await user.selectOptions(screen.getByLabelText(/cycle category/i), "4");
-  await user.type(screen.getByLabelText("Cycle length"), "30");
+  await user.type(screen.getByLabelText(/^Period duration/), "5");
   await user.click(screen.getByLabelText("Excess hair growth"));
   await user.click(screen.getByLabelText("Pimples / acne"));
 }
@@ -103,9 +103,20 @@ describe("PCOS screening schema", () => {
       const messages = parsed.error.issues.map((issue) => issue.message);
       expect(messages).toContain("Age is required.");
       expect(messages).toContain("BMI is required.");
-      expect(messages).toContain("Cycle length is required.");
+      expect(messages).toContain("Period duration is required.");
       expect(messages).toContain("Please select a cycle category.");
       expect(messages.join(" ")).not.toMatch(/nan/i);
+    }
+  });
+
+  it("treats the duration field as days of bleeding, not the gap between periods", () => {
+    const base = { age: 28, bmi: 24.5, cycle: 2, weightGain: false, hairGrowth: false, skinDarkening: false, hairLoss: false, pimples: false };
+    expect(pcosSchema.safeParse({ ...base, cycleLength: 5 }).success).toBe(true);
+    expect(pcosSchema.safeParse({ ...base, cycleLength: 15 }).success).toBe(true);
+    const gap = pcosSchema.safeParse({ ...base, cycleLength: 28 });
+    expect(gap.success).toBe(false);
+    if (!gap.success) {
+      expect(gap.error.issues[0].message).toMatch(/days of bleeding, not the gap between periods/);
     }
   });
 
@@ -113,7 +124,7 @@ describe("PCOS screening schema", () => {
     const base = {
       age: 28,
       bmi: 24.5,
-      cycleLength: 30,
+      cycleLength: 5,
       weightGain: false,
       hairGrowth: false,
       skinDarkening: false,
@@ -134,7 +145,7 @@ describe("PCOSPage form", () => {
 
     expect(screen.getByLabelText("Age")).toHaveValue(null);
     expect(screen.getByLabelText("BMI")).toHaveValue(null);
-    expect(screen.getByLabelText("Cycle length")).toHaveValue(null);
+    expect(screen.getByLabelText(/^Period duration/)).toHaveValue(null);
     expect(screen.getByLabelText(/cycle category/i)).toHaveValue("");
     for (const label of ["Excess hair growth", "Pimples / acne"]) {
       expect(screen.getByLabelText(label)).not.toBeChecked();
@@ -144,7 +155,7 @@ describe("PCOSPage form", () => {
 
     expect(await screen.findByText("Age is required.")).toBeInTheDocument();
     expect(screen.getByText("BMI is required.")).toBeInTheDocument();
-    expect(screen.getByText("Cycle length is required.")).toBeInTheDocument();
+    expect(screen.getByText("Period duration is required.")).toBeInTheDocument();
     expect(screen.getByText("Please select a cycle category.")).toBeInTheDocument();
     expect(predictPCOS).not.toHaveBeenCalled();
   });
@@ -160,7 +171,7 @@ describe("PCOSPage form", () => {
       age: 28,
       bmi: 24.5,
       cycle: 4,
-      cycle_length: 30,
+      cycle_length: 5,
       weight_gain: false,
       hair_growth: true,
       skin_darkening: false,
@@ -188,7 +199,7 @@ describe("PCOSPage form", () => {
 
     expect(screen.getByLabelText("Age")).toHaveValue(null);
     expect(screen.getByLabelText("BMI")).toHaveValue(null);
-    expect(screen.getByLabelText("Cycle length")).toHaveValue(null);
+    expect(screen.getByLabelText(/^Period duration/)).toHaveValue(null);
     expect(screen.getByLabelText(/cycle category/i)).toHaveValue("");
     expect(screen.getByLabelText("Excess hair growth")).not.toBeChecked();
     // Displayed result and history survive the reset.
@@ -225,14 +236,14 @@ describe("PCOSPage form", () => {
     const age = screen.getByLabelText("Age");
     const bmi = screen.getByLabelText("BMI");
     const cycle = screen.getByLabelText(/cycle category/i);
-    const cycleLength = screen.getByLabelText("Cycle length");
+    const cycleLength = screen.getByLabelText(/^Period duration/);
     await user.clear(age);
     await user.type(age, "35");
     await user.clear(bmi);
     await user.type(bmi, "29");
     await user.selectOptions(cycle, "2");
     await user.clear(cycleLength);
-    await user.type(cycleLength, "40");
+    await user.type(cycleLength, "6");
     await user.click(screen.getByRole("button", { name: /run prediction/i }));
 
     await waitFor(() => expect(predictPCOS).toHaveBeenCalledTimes(2));
@@ -240,7 +251,7 @@ describe("PCOSPage form", () => {
       age: 35,
       bmi: 29,
       cycle: 2,
-      cycle_length: 40,
+      cycle_length: 6,
       weight_gain: false,
       hair_growth: false,
       skin_darkening: false,

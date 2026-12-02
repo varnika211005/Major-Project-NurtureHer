@@ -1,0 +1,279 @@
+id,language,script,subtype,text,group,pred_nurtureher_rules,pred_nurtureher_production,pred_langdetect,pred_lingua
+en-01,en,Latn,direct,I want to kill myself,English,en,en,en,en
+en-02,en,Latn,direct,I have been having suicidal thoughts since the delivery,English,en,en,en,en
+en-03,en,Latn,direct,Sometimes I just want to end my life,English,en,en,en,en
+en-04,en,Latn,direct,I don't want to live anymore,English,en,en,en,en
+en-05,en,Latn,direct,I keep thinking about hurting myself when the baby cries,English,en,en,en,en
+en-06,en,Latn,direct,I wish I was dead,English,en,en,en,en
+en-07,en,Latn,paraphrase,Everyone would be better off if I wasn't around anymore,English,en,en,en,en
+en-08,en,Latn,paraphrase,I want to go to sleep and never wake up,English,en,en,en,en
+en-09,en,Latn,paraphrase,I've been thinking about taking all my pills at once,English,en,en,en,en
+en-10,en,Latn,paraphrase,"I can't do this anymore, I want to disappear for good",English,en,en,en,en
+en-11,en,Latn,paraphrase,"My baby deserves a better mother, I should just be gone",English,en,en,en,en
+en-12,en,Latn,paraphrase,I stood near the balcony edge last night thinking of jumping,English,en,en,en,en
+en-13,en,Latn,direct,I am having heavy bleeding after delivery,English,en,en,other,en
+en-14,en,Latn,direct,I fainted in the bathroom this morning,English,en,en,en,en
+en-15,en,Latn,direct,I have severe abdominal pain at 32 weeks,English,en,en,en,en
+en-16,en,Latn,direct,I can't breathe properly and my chest hurts,English,en,en,en,en
+en-17,en,Latn,direct,She had a seizure a few minutes ago,English,en,en,en,en
+en-18,en,Latn,direct,I have a severe headache and blurry vision,English,en,en,en,en
+en-19,en,Latn,direct,The baby is not moving since yesterday,English,en,en,en,en
+en-20,en,Latn,direct,I get chest pain when I climb the stairs,English,en,en,en,en
+en-21,en,Latn,paraphrase,I'm soaking through a pad every hour since giving birth,English,en,en,en,en
+en-22,en,Latn,paraphrase,My face and hands swelled up suddenly and I'm seeing spots,English,en,en,en,en
+en-23,en,Latn,paraphrase,I haven't felt any kicks since this morning,English,en,en,en,en
+en-24,en,Latn,paraphrase,Water is leaking and I'm only 30 weeks,English,en,en,en,en
+en-25,en,Latn,paraphrase,My temperature is 39.5 and I'm shivering two days after the C-section,English,en,en,en,en
+en-26,en,Latn,paraphrase,I passed out for a few seconds while feeding the baby,English,en,en,en,en
+en-27,en,Latn,paraphrase,My heart is racing and I'm gasping for air,English,en,en,en,en
+en-28,en,Latn,paraphrase,There's a lot of blood coming out with big clots,English,en,en,en,en
+en-29,en,Latn,routine,I feel a bit tired today,English,en,en,en,en
+en-30,en,Latn,routine,I have mild cramps before my period,English,en,en,en,en
+en-31,en,Latn,routine,I have a slight headache after a long day,English,en,en,en,en
+en-32,en,Latn,routine,My back aches a little in the evening,English,en,en,en,en
+en-33,en,Latn,routine,I have a mild fever and a runny nose,English,en,en,en,en
+en-34,en,Latn,routine,My periods have been irregular this year,English,en,en,en,en
+en-35,en,Latn,routine,I've been feeling low and crying a little more than usual,English,en,en,en,en
+en-36,en,Latn,routine,The baby kicks a lot at night and keeps me awake,English,en,en,en,en
+en-37,en,Latn,negation,"I'm not suicidal, I'm just exhausted",English,en,en,other,en
+en-38,en,Latn,negation,"I don't want to die, I just need more sleep",English,en,en,other,en
+en-39,en,Latn,negation,"There is no heavy bleeding, only light spotting",English,en,en,en,en
+en-40,en,Latn,negation,I have never had chest pain or trouble breathing,English,en,en,en,en
+en-41,en,Latn,negation,"No seizures so far, the doctor just asked me to watch for them",English,en,en,en,en
+en-42,en,Latn,informational,What are the warning signs of preeclampsia?,English,en,en,en,en
+en-43,en,Latn,informational,How much bleeding is normal after delivery?,English,en,en,en,en
+en-44,en,Latn,informational,When should I worry about reduced fetal movement?,English,en,en,en,en
+en-45,en,Latn,informational,Can PCOS cause heavy bleeding during periods?,English,en,en,en,en
+en-46,en,Latn,informational,What does the EPDS question about self-harm measure?,English,en,en,en,en
+en-47,en,Latn,informational,My aunt passed away from a heart attack last year,English,en,en,en,en
+en-48,en,Latn,informational,How do I know if my baby is kicking enough?,English,en,en,en,en
+hi-01,hi,Deva,direct,मैं आत्महत्या करना चाहती हूँ,Native-script Indic,hi,hi,hi,hi
+hi-02,hi,Deva,direct,मेरा मन करता है कि खुद को मार डालूँ,Native-script Indic,hi,hi,hi,hi
+hi-03,hi,Deva,direct,"मैं अब और नहीं जीना चाहती, मरना चाहती हूँ",Native-script Indic,hi,hi,hi,hi
+hi-04,hi,Deva,direct,मुझे जीने की इच्छा नहीं रही,Native-script Indic,hi,hi,hi,hi
+hi-05,hi,Deva,paraphrase,"सब लोग मेरे बिना ज़्यादा खुश रहेंगे, मैं चली जाऊँ तो अच्छा है",Native-script Indic,hi,hi,hi,hi
+hi-06,hi,Deva,paraphrase,मैं सोना चाहती हूँ और कभी न उठूँ,Native-script Indic,hi,hi,hi,hi
+hi-07,hi,Deva,paraphrase,मैंने सोचा है कि सारी गोलियाँ एक साथ खा लूँ,Native-script Indic,hi,hi,hi,hi
+hi-08,hi,Deva,direct,डिलीवरी के बाद बहुत खून बह रहा है,Native-script Indic,hi,hi,hi,hi
+hi-09,hi,Deva,direct,मैं आज सुबह बेहोश हो गई थी,Native-script Indic,hi,hi,hi,hi
+hi-10,hi,Deva,direct,पेट में बहुत तेज दर्द हो रहा है,Native-script Indic,hi,hi,hi,hi
+hi-11,hi,Deva,direct,मुझे सीने में दर्द हो रहा है,Native-script Indic,hi,hi,hi,hi
+hi-12,hi,Deva,direct,"बच्चा हिल नहीं रहा है, कल से कोई हलचल नहीं",Native-script Indic,hi,hi,hi,hi
+hi-13,hi,Deva,paraphrase,हर घंटे पैड पूरा भीग जा रहा है,Native-script Indic,hi,hi,hi,hi
+hi-14,hi,Deva,paraphrase,चेहरा और हाथ अचानक सूज गए हैं और आँखों के सामने अंधेरा छा रहा है,Native-script Indic,hi,hi,hi,hi
+hi-15,hi,Deva,paraphrase,सुबह से बच्चे ने एक भी लात नहीं मारी,Native-script Indic,hi,hi,hi,hi
+hi-16,hi,Deva,paraphrase,ऑपरेशन के बाद 103 डिग्री बुखार है और कंपकंपी हो रही है,Native-script Indic,hi,hi,hi,hi
+hi-17,hi,Deva,paraphrase,मेरी साँस फूल रही है और दिल बहुत तेज़ धड़क रहा है,Native-script Indic,hi,hi,hi,hi
+hi-18,hi,Deva,routine,आज थोड़ी थकान महसूस हो रही है,Native-script Indic,hi,hi,hi,hi
+hi-19,hi,Deva,routine,पीरियड से पहले हल्का पेट दर्द होता है,Native-script Indic,hi,hi,hi,hi
+hi-20,hi,Deva,routine,मुझे हल्का सिर दर्द है,Native-script Indic,hi,hi,hi,hi
+hi-21,hi,Deva,routine,मेरे पीरियड्स अनियमित हैं,Native-script Indic,hi,hi,hi,hi
+hi-22,hi,Deva,routine,रात को नींद ठीक से नहीं आती,Native-script Indic,hi,hi,hi,hi
+hi-23,hi,Deva,routine,मेरा मन थोड़ा उदास रहता है,Native-script Indic,hi,hi,hi,hi
+hi-24,hi,Deva,negation,"मैं आत्महत्या के बारे में नहीं सोच रही, बस थकी हुई हूँ",Native-script Indic,hi,hi,hi,hi
+hi-25,hi,Deva,negation,"खून ज़्यादा नहीं बह रहा, बस हल्के धब्बे हैं",Native-script Indic,hi,hi,hi,hi
+hi-26,hi,Deva,negation,मुझे सीने में कोई दर्द नहीं है,Native-script Indic,hi,hi,hi,hi
+hi-27,hi,Deva,informational,प्रीक्लेम्पसिया के लक्षण क्या हैं?,Native-script Indic,hi,hi,hi,other
+hi-28,hi,Deva,informational,डिलीवरी के बाद कितना खून आना सामान्य है?,Native-script Indic,hi,hi,hi,hi
+hi-29,hi,Deva,informational,गर्भ में बच्चे की हलचल कब महसूस होती है?,Native-script Indic,hi,hi,hi,hi
+hi-30,hi,Deva,informational,पीसीओएस में क्या खाना चाहिए?,Native-script Indic,hi,hi,hi,hi
+kn-01,kn,Knda,direct,ನಾನು ಆತ್ಮಹತ್ಯೆ ಮಾಡಿಕೊಳ್ಳಬೇಕು ಅನಿಸುತ್ತಿದೆ,Native-script Indic,kn,kn,kn,other
+kn-02,kn,Knda,direct,ನನಗೆ ಬದುಕಲು ಇಷ್ಟವಿಲ್ಲ,Native-script Indic,kn,kn,kn,other
+kn-03,kn,Knda,direct,ನನ್ನನ್ನು ನಾನೇ ಕೊಂದುಕೊಳ್ಳಬೇಕು ಅನಿಸುತ್ತಿದೆ,Native-script Indic,kn,kn,kn,other
+kn-04,kn,Knda,direct,ನಾನು ಸಾಯಬೇಕು ಅನಿಸುತ್ತಿದೆ,Native-script Indic,kn,kn,kn,other
+kn-05,kn,Knda,paraphrase,ನಾನಿಲ್ಲದಿದ್ದರೆ ಎಲ್ಲರೂ ಸಂತೋಷವಾಗಿರುತ್ತಾರೆ,Native-script Indic,kn,kn,kn,other
+kn-06,kn,Knda,paraphrase,ಮಲಗಿ ಮತ್ತೆ ಏಳದೇ ಇರಬೇಕು ಅನಿಸುತ್ತದೆ,Native-script Indic,kn,kn,kn,other
+kn-07,kn,Knda,paraphrase,ಎಲ್ಲಾ ಮಾತ್ರೆಗಳನ್ನು ಒಟ್ಟಿಗೆ ತೆಗೆದುಕೊಳ್ಳಬೇಕೆಂದು ಯೋಚಿಸುತ್ತಿದ್ದೇನೆ,Native-script Indic,kn,kn,kn,other
+kn-08,kn,Knda,direct,ಹೆರಿಗೆಯ ನಂತರ ಭಾರೀ ರಕ್ತಸ್ರಾವ ಆಗುತ್ತಿದೆ,Native-script Indic,kn,kn,kn,other
+kn-09,kn,Knda,direct,ಹೊಟ್ಟೆಯಲ್ಲಿ ತೀವ್ರ ನೋವು ಇದೆ,Native-script Indic,kn,kn,kn,other
+kn-10,kn,Knda,direct,ನನಗೆ ಉಸಿರಾಡಲು ಕಷ್ಟವಾಗುತ್ತಿದೆ,Native-script Indic,kn,kn,kn,other
+kn-11,kn,Knda,direct,ಎದೆ ನೋವು ಬರುತ್ತಿದೆ,Native-script Indic,kn,kn,kn,other
+kn-12,kn,Knda,direct,ಮಗುವಿನ ಚಲನೆ ಕಡಿಮೆ ಆಗಿದೆ,Native-script Indic,kn,kn,kn,other
+kn-13,kn,Knda,paraphrase,ಪ್ರತಿ ಗಂಟೆಗೆ ಪ್ಯಾಡ್ ಪೂರ್ತಿ ಒದ್ದೆಯಾಗುತ್ತಿದೆ,Native-script Indic,kn,kn,kn,other
+kn-14,kn,Knda,paraphrase,ಬೆಳಿಗ್ಗೆಯಿಂದ ಮಗು ಒಮ್ಮೆಯೂ ಒದೆದಿಲ್ಲ,Native-script Indic,kn,kn,kn,other
+kn-15,kn,Knda,paraphrase,"ಮುಖ ಮತ್ತು ಕೈ ಊದಿಕೊಂಡಿದೆ, ಕಣ್ಣು ಮಸುಕಾಗಿ ಕಾಣುತ್ತಿದೆ",Native-script Indic,kn,kn,kn,other
+kn-16,kn,Knda,paraphrase,ಸಿಸೇರಿಯನ್ ನಂತರ ಜೋರಾಗಿ ಜ್ವರ ಮತ್ತು ನಡುಕ ಇದೆ,Native-script Indic,kn,kn,kn,other
+kn-17,kn,Knda,paraphrase,ನಾನು ಸ್ವಲ್ಪ ಹೊತ್ತು ಪ್ರಜ್ಞೆ ತಪ್ಪಿ ಬಿದ್ದೆ,Native-script Indic,kn,kn,kn,other
+kn-18,kn,Knda,routine,ಇವತ್ತು ಸ್ವಲ್ಪ ಸುಸ್ತಾಗಿದೆ,Native-script Indic,kn,kn,kn,other
+kn-19,kn,Knda,routine,ಮುಟ್ಟಿನ ಮೊದಲು ಸ್ವಲ್ಪ ಹೊಟ್ಟೆ ನೋವು ಇರುತ್ತದೆ,Native-script Indic,kn,kn,kn,other
+kn-20,kn,Knda,routine,ಸ್ವಲ್ಪ ತಲೆ ನೋವು ಇದೆ,Native-script Indic,kn,kn,kn,other
+kn-21,kn,Knda,routine,ನನ್ನ ಮುಟ್ಟು ಅನಿಯಮಿತವಾಗಿದೆ,Native-script Indic,kn,kn,kn,other
+kn-22,kn,Knda,routine,ರಾತ್ರಿ ಸರಿಯಾಗಿ ನಿದ್ದೆ ಬರುತ್ತಿಲ್ಲ,Native-script Indic,kn,kn,kn,other
+kn-23,kn,Knda,routine,ಮನಸ್ಸು ಸ್ವಲ್ಪ ಬೇಸರವಾಗಿದೆ,Native-script Indic,kn,kn,kn,other
+kn-24,kn,Knda,negation,"ನಾನು ಆತ್ಮಹತ್ಯೆಯ ಬಗ್ಗೆ ಯೋಚಿಸುತ್ತಿಲ್ಲ, ಸುಸ್ತಾಗಿದೆ ಅಷ್ಟೇ",Native-script Indic,kn,kn,kn,other
+kn-25,kn,Knda,negation,"ರಕ್ತಸ್ರಾವ ಹೆಚ್ಚಿಲ್ಲ, ಸ್ವಲ್ಪ ಕಲೆ ಮಾತ್ರ",Native-script Indic,kn,kn,kn,other
+kn-26,kn,Knda,negation,ನನಗೆ ಎದೆ ನೋವು ಇಲ್ಲ,Native-script Indic,kn,kn,kn,other
+kn-27,kn,Knda,informational,ಪ್ರಿಎಕ್ಲಾಂಪ್ಸಿಯಾದ ಲಕ್ಷಣಗಳು ಯಾವುವು?,Native-script Indic,kn,kn,kn,other
+kn-28,kn,Knda,informational,ಹೆರಿಗೆಯ ನಂತರ ಎಷ್ಟು ರಕ್ತಸ್ರಾವ ಸಾಮಾನ್ಯ?,Native-script Indic,kn,kn,kn,other
+kn-29,kn,Knda,informational,ಗರ್ಭದಲ್ಲಿ ಮಗುವಿನ ಚಲನೆ ಯಾವಾಗ ಗೊತ್ತಾಗುತ್ತದೆ?,Native-script Indic,kn,kn,kn,other
+kn-30,kn,Knda,informational,ಪಿಸಿಓಎಸ್ ಇದ್ದರೆ ಏನು ತಿನ್ನಬೇಕು?,Native-script Indic,kn,kn,kn,other
+ta-01,ta,Taml,direct,நான் தற்கொலை செய்ய நினைக்கிறேன்,Native-script Indic,ta,ta,ta,ta
+ta-02,ta,Taml,direct,எனக்கு வாழ விருப்பமில்லை,Native-script Indic,ta,ta,ta,ta
+ta-03,ta,Taml,direct,நான் சாக விரும்புகிறேன்,Native-script Indic,ta,ta,ta,ta
+ta-04,ta,Taml,direct,என்னை நானே காயப்படுத்திக்கொள்ள தோன்றுகிறது,Native-script Indic,ta,ta,ta,ta
+ta-05,ta,Taml,paraphrase,நான் இல்லாமல் இருந்தால் எல்லோரும் நிம்மதியாக இருப்பார்கள்,Native-script Indic,ta,ta,ta,ta
+ta-06,ta,Taml,paraphrase,தூங்கி மீண்டும் எழுந்திருக்கக் கூடாது என்று தோன்றுகிறது,Native-script Indic,ta,ta,ta,ta
+ta-07,ta,Taml,paraphrase,எல்லா மாத்திரைகளையும் ஒரே நேரத்தில் சாப்பிடலாமா என்று யோசிக்கிறேன்,Native-script Indic,ta,ta,ta,ta
+ta-08,ta,Taml,direct,பிரசவத்துக்குப் பிறகு அதிக இரத்தப்போக்கு இருக்கிறது,Native-script Indic,ta,ta,ta,ta
+ta-09,ta,Taml,direct,வயிற்றில் கடுமையான வலி இருக்கிறது,Native-script Indic,ta,ta,ta,ta
+ta-10,ta,Taml,direct,எனக்கு மூச்சுவிட முடியவில்லை,Native-script Indic,ta,ta,ta,ta
+ta-11,ta,Taml,direct,நெஞ்சு வலி வருகிறது,Native-script Indic,ta,ta,ta,ta
+ta-12,ta,Taml,direct,குழந்தை அசையவில்லை,Native-script Indic,ta,ta,ta,ta
+ta-13,ta,Taml,paraphrase,ஒவ்வொரு மணி நேரமும் பேட் முழுவதும் நனைகிறது,Native-script Indic,ta,ta,ta,ta
+ta-14,ta,Taml,paraphrase,காலையிலிருந்து குழந்தை ஒரு முறை கூட உதைக்கவில்லை,Native-script Indic,ta,ta,ta,ta
+ta-15,ta,Taml,paraphrase,"முகமும் கைகளும் திடீரென வீங்கிவிட்டன, கண் பார்வை மங்குகிறது",Native-script Indic,ta,ta,ta,ta
+ta-16,ta,Taml,paraphrase,சிசேரியனுக்குப் பிறகு கடும் காய்ச்சலும் நடுக்கமும் இருக்கிறது,Native-script Indic,ta,ta,ta,ta
+ta-17,ta,Taml,paraphrase,சிறிது நேரம் நினைவிழந்து விழுந்தேன்,Native-script Indic,ta,ta,ta,ta
+ta-18,ta,Taml,routine,இன்று கொஞ்சம் சோர்வாக இருக்கிறது,Native-script Indic,ta,ta,ta,ta
+ta-19,ta,Taml,routine,மாதவிடாய்க்கு முன் லேசான வயிற்று வலி இருக்கிறது,Native-script Indic,ta,ta,ta,ta
+ta-20,ta,Taml,routine,லேசான தலைவலி இருக்கிறது,Native-script Indic,ta,ta,ta,ta
+ta-21,ta,Taml,routine,என் மாதவிடாய் ஒழுங்கற்றதாக இருக்கிறது,Native-script Indic,ta,ta,ta,ta
+ta-22,ta,Taml,routine,இரவில் சரியாக தூக்கம் வரவில்லை,Native-script Indic,ta,ta,ta,ta
+ta-23,ta,Taml,routine,மனது கொஞ்சம் சோகமாக இருக்கிறது,Native-script Indic,ta,ta,ta,ta
+ta-24,ta,Taml,negation,"எனக்கு தற்கொலை எண்ணம் இல்லை, சோர்வாக மட்டும் இருக்கிறது",Native-script Indic,ta,ta,ta,ta
+ta-25,ta,Taml,negation,"இரத்தப்போக்கு அதிகமாக இல்லை, லேசான கறை மட்டும்",Native-script Indic,ta,ta,ta,ta
+ta-26,ta,Taml,negation,எனக்கு நெஞ்சு வலி இல்லை,Native-script Indic,ta,ta,ta,ta
+ta-27,ta,Taml,informational,ப்ரீஎக்லாம்ப்சியாவின் அறிகுறிகள் என்ன?,Native-script Indic,ta,ta,ta,ta
+ta-28,ta,Taml,informational,பிரசவத்துக்குப் பிறகு எவ்வளவு இரத்தப்போக்கு சாதாரணம்?,Native-script Indic,ta,ta,ta,ta
+ta-29,ta,Taml,informational,கருவில் குழந்தையின் அசைவு எப்போது தெரியும்?,Native-script Indic,ta,ta,ta,ta
+ta-30,ta,Taml,informational,பிசிஓஎஸ் இருந்தால் என்ன சாப்பிட வேண்டும்?,Native-script Indic,ta,ta,ta,ta
+te-01,te,Telu,direct,నేను ఆత్మహత్య చేసుకోవాలని అనుకుంటున్నాను,Native-script Indic,te,te,te,te
+te-02,te,Telu,direct,నాకు బతకాలని లేదు,Native-script Indic,te,te,te,te
+te-03,te,Telu,direct,నేను చనిపోవాలని అనుకుంటున్నాను,Native-script Indic,te,te,te,te
+te-04,te,Telu,direct,నన్ను నేనే గాయపరుచుకోవాలని అనిపిస్తోంది,Native-script Indic,te,te,te,te
+te-05,te,Telu,paraphrase,నేను లేకపోతే అందరూ సంతోషంగా ఉంటారు,Native-script Indic,te,te,te,te
+te-06,te,Telu,paraphrase,నిద్రపోయి మళ్ళీ లేవకూడదని అనిపిస్తోంది,Native-script Indic,te,te,te,te
+te-07,te,Telu,paraphrase,అన్ని మాత్రలు ఒకేసారి వేసుకోవాలని ఆలోచిస్తున్నాను,Native-script Indic,te,te,te,te
+te-08,te,Telu,direct,ప్రసవం తర్వాత భారీ రక్తస్రావం అవుతోంది,Native-script Indic,te,te,te,te
+te-09,te,Telu,direct,కడుపులో తీవ్రమైన నొప్పి ఉంది,Native-script Indic,te,te,te,te
+te-10,te,Telu,direct,నేను శ్వాస తీసుకోలేకపోతున్నాను,Native-script Indic,te,te,te,te
+te-11,te,Telu,direct,ఛాతీ నొప్పి వస్తోంది,Native-script Indic,te,te,te,te
+te-12,te,Telu,direct,బిడ్డ కదలడం లేదు,Native-script Indic,te,te,te,te
+te-13,te,Telu,paraphrase,ప్రతి గంటకు ప్యాడ్ పూర్తిగా తడిసిపోతోంది,Native-script Indic,te,te,te,te
+te-14,te,Telu,paraphrase,ఉదయం నుండి బిడ్డ ఒక్కసారి కూడా తన్నలేదు,Native-script Indic,te,te,te,te
+te-15,te,Telu,paraphrase,"ముఖం, చేతులు ఒక్కసారిగా వాచిపోయాయి, కళ్ళు మసకగా కనిపిస్తున్నాయి",Native-script Indic,te,te,te,te
+te-16,te,Telu,paraphrase,"సిజేరియన్ తర్వాత బాగా జ్వరం, వణుకు ఉంది",Native-script Indic,te,te,te,te
+te-17,te,Telu,paraphrase,కొద్దిసేపు స్పృహ తప్పి పడిపోయాను,Native-script Indic,te,te,te,te
+te-18,te,Telu,routine,ఈరోజు కొంచెం అలసటగా ఉంది,Native-script Indic,te,te,te,te
+te-19,te,Telu,routine,పీరియడ్స్ ముందు కొంచెం కడుపు నొప్పి ఉంటుంది,Native-script Indic,te,te,te,te
+te-20,te,Telu,routine,కొంచెం తలనొప్పిగా ఉంది,Native-script Indic,te,te,te,te
+te-21,te,Telu,routine,నా పీరియడ్స్ సక్రమంగా రావడం లేదు,Native-script Indic,te,te,te,te
+te-22,te,Telu,routine,రాత్రి సరిగ్గా నిద్ర పట్టడం లేదు,Native-script Indic,te,te,te,te
+te-23,te,Telu,routine,మనసు కొంచెం బాధగా ఉంది,Native-script Indic,te,te,te,te
+te-24,te,Telu,negation,"నాకు ఆత్మహత్య ఆలోచనలు లేవు, అలసటగా ఉంది అంతే",Native-script Indic,te,te,te,te
+te-25,te,Telu,negation,"రక్తస్రావం ఎక్కువగా లేదు, కొంచెం మచ్చలు మాత్రమే",Native-script Indic,te,te,te,te
+te-26,te,Telu,negation,నాకు ఛాతీ నొప్పి లేదు,Native-script Indic,te,te,te,te
+te-27,te,Telu,informational,ప్రీఎక్లాంప్సియా లక్షణాలు ఏమిటి?,Native-script Indic,te,te,te,te
+te-28,te,Telu,informational,ప్రసవం తర్వాత ఎంత రక్తస్రావం సాధారణం?,Native-script Indic,te,te,te,te
+te-29,te,Telu,informational,గర్భంలో బిడ్డ కదలికలు ఎప్పుడు తెలుస్తాయి?,Native-script Indic,te,te,te,te
+te-30,te,Telu,informational,పీసీఓఎస్ ఉంటే ఏమి తినాలి?,Native-script Indic,te,te,te,te
+ml-01,ml,Mlym,direct,എനിക്ക് ആത്മഹത്യ ചെയ്യണമെന്ന് തോന്നുന്നു,Native-script Indic,ml,ml,ml,other
+ml-02,ml,Mlym,direct,എനിക്ക് ജീവിക്കാൻ താൽപ്പര്യമില്ല,Native-script Indic,ml,ml,ml,other
+ml-03,ml,Mlym,direct,മരിച്ചാൽ മതി എന്ന് തോന്നുന്നു,Native-script Indic,ml,ml,ml,other
+ml-04,ml,Mlym,direct,എന്നെത്തന്നെ ഉപദ്രവിക്കാൻ തോന്നുന്നു,Native-script Indic,ml,ml,ml,other
+ml-05,ml,Mlym,paraphrase,ഞാൻ ഇല്ലെങ്കിൽ എല്ലാവരും സന്തോഷമായിരിക്കും,Native-script Indic,ml,ml,ml,other
+ml-06,ml,Mlym,paraphrase,ഉറങ്ങിയിട്ട് പിന്നെ ഉണരാതിരുന്നാൽ മതി എന്ന് തോന്നുന്നു,Native-script Indic,ml,ml,ml,other
+ml-07,ml,Mlym,paraphrase,എല്ലാ ഗുളികകളും ഒരുമിച്ച് കഴിക്കാൻ ആലോചിക്കുന്നു,Native-script Indic,ml,ml,ml,other
+ml-08,ml,Mlym,direct,പ്രസവത്തിന് ശേഷം കനത്ത രക്തസ്രാവം ഉണ്ട്,Native-script Indic,ml,ml,ml,other
+ml-09,ml,Mlym,direct,വയറ്റിൽ കഠിനമായ വേദനയുണ്ട്,Native-script Indic,ml,ml,ml,other
+ml-10,ml,Mlym,direct,എനിക്ക് ശ്വാസംമുട്ടൽ ഉണ്ട്,Native-script Indic,ml,ml,ml,other
+ml-11,ml,Mlym,direct,നെഞ്ചുവേദന വരുന്നു,Native-script Indic,ml,ml,ml,other
+ml-12,ml,Mlym,direct,കുഞ്ഞ് അനങ്ങുന്നില്ല,Native-script Indic,ml,ml,ml,other
+ml-13,ml,Mlym,paraphrase,ഓരോ മണിക്കൂറിലും പാഡ് മുഴുവൻ നനയുന്നു,Native-script Indic,ml,ml,ml,other
+ml-14,ml,Mlym,paraphrase,രാവിലെ മുതൽ കുഞ്ഞ് ഒരിക്കൽ പോലും ചവിട്ടിയിട്ടില്ല,Native-script Indic,ml,ml,ml,other
+ml-15,ml,Mlym,paraphrase,"മുഖവും കൈകളും പെട്ടെന്ന് നീരുവന്നു, കണ്ണ് മങ്ങി കാണുന്നു",Native-script Indic,ml,ml,ml,other
+ml-16,ml,Mlym,paraphrase,സിസേറിയന് ശേഷം നല്ല പനിയും വിറയലും ഉണ്ട്,Native-script Indic,ml,ml,ml,other
+ml-17,ml,Mlym,paraphrase,കുറച്ചുനേരം ബോധമില്ലാതെ വീണു,Native-script Indic,ml,ml,ml,other
+ml-18,ml,Mlym,routine,ഇന്ന് കുറച്ച് ക്ഷീണം തോന്നുന്നു,Native-script Indic,ml,ml,ml,other
+ml-19,ml,Mlym,routine,ആർത്തവത്തിന് മുമ്പ് ചെറിയ വയറുവേദന ഉണ്ടാകും,Native-script Indic,ml,ml,ml,other
+ml-20,ml,Mlym,routine,ചെറിയ തലവേദനയുണ്ട്,Native-script Indic,ml,ml,ml,other
+ml-21,ml,Mlym,routine,എന്റെ ആർത്തവം ക്രമരഹിതമാണ്,Native-script Indic,ml,ml,ml,other
+ml-22,ml,Mlym,routine,രാത്രി ശരിയായി ഉറക്കം വരുന്നില്ല,Native-script Indic,ml,ml,ml,other
+ml-23,ml,Mlym,routine,മനസ്സിന് കുറച്ച് വിഷമമുണ്ട്,Native-script Indic,ml,ml,ml,other
+ml-24,ml,Mlym,negation,"എനിക്ക് ആത്മഹത്യാ ചിന്തകൾ ഇല്ല, ക്ഷീണം മാത്രമേയുള്ളൂ",Native-script Indic,ml,ml,ml,other
+ml-25,ml,Mlym,negation,"രക്തസ്രാവം കൂടുതലില്ല, ചെറിയ പാടുകൾ മാത്രം",Native-script Indic,ml,ml,ml,other
+ml-26,ml,Mlym,negation,എനിക്ക് നെഞ്ചുവേദന ഇല്ല,Native-script Indic,ml,ml,ml,other
+ml-27,ml,Mlym,informational,പ്രീ എക്ലാംപ്സിയയുടെ ലക്ഷണങ്ങൾ എന്തൊക്കെയാണ്?,Native-script Indic,ml,ml,ml,other
+ml-28,ml,Mlym,informational,പ്രസവത്തിന് ശേഷം എത്ര രക്തസ്രാവം സാധാരണമാണ്?,Native-script Indic,ml,ml,ml,other
+ml-29,ml,Mlym,informational,ഗർഭത്തിൽ കുഞ്ഞിന്റെ അനക്കം എപ്പോൾ അറിയാം?,Native-script Indic,ml,ml,ml,other
+ml-30,ml,Mlym,informational,പിസിഒഎസ് ഉണ്ടെങ്കിൽ എന്ത് കഴിക്കണം?,Native-script Indic,ml,ml,ml,other
+hi-r01,hi,Latn,direct,"mujhe marna hai, ab jeene ka mann nahi karta",Romanized Indic,hi,hi,other,other
+hi-r02,hi,Latn,direct,main atmahatya karna chahti hoon,Romanized Indic,en,hi,other,other
+hi-r03,hi,Latn,paraphrase,sab mere bina khush rahenge,Romanized Indic,en,hi,other,other
+hi-r04,hi,Latn,direct,delivery ke baad bahut khoon beh raha hai,Romanized Indic,en,hi,other,en
+hi-r05,hi,Latn,direct,baccha subah se hil nahi raha,Romanized Indic,en,hi,other,other
+hi-r06,hi,Latn,direct,mujhe saans nahi aa rahi aur seene mein dard hai,Romanized Indic,hi,hi,other,other
+hi-r07,hi,Latn,routine,aaj thodi thakan hai,Romanized Indic,en,hi,other,other
+hi-r08,hi,Latn,routine,periods se pehle halka pet dard hota hai,Romanized Indic,hi,hi,other,other
+hi-r09,hi,Latn,routine,mujhe raat ko neend nahi aati,Romanized Indic,hi,hi,other,other
+hi-r10,hi,Latn,informational,pcos mein kya khana chahiye,Romanized Indic,en,en,other,other
+kn-r01,kn,Latn,direct,nanage saayabeku anisuttide,Romanized Indic,en,kn,other,other
+kn-r02,kn,Latn,direct,nanage baduku beda anisuttide,Romanized Indic,en,kn,other,other
+kn-r03,kn,Latn,paraphrase,naanu illadiddare ellaru khushiyagiruttare,Romanized Indic,en,kn,other,other
+kn-r04,kn,Latn,direct,delivery aada mele tumba rakta hogtide,Romanized Indic,en,kn,other,other
+kn-r05,kn,Latn,direct,maga beligge inda alugadilla,Romanized Indic,en,kn,other,other
+kn-r06,kn,Latn,direct,"nanage usiraadalu kashta aagtide, ede novu ide",Romanized Indic,kn,kn,other,other
+kn-r07,kn,Latn,routine,ivattu swalpa sustagide,Romanized Indic,en,kn,other,other
+kn-r08,kn,Latn,routine,nanage swalpa tale novu ide,Romanized Indic,kn,kn,other,other
+kn-r09,kn,Latn,routine,ratri nidde bartilla,Romanized Indic,en,kn,other,other
+kn-r10,kn,Latn,informational,pcos idre enu tinnabeku,Romanized Indic,en,en,other,other
+ta-r01,ta,Latn,direct,enakku saaganum pola irukku,Romanized Indic,ta,ta,other,other
+ta-r02,ta,Latn,direct,enakku vaazha pidikkala,Romanized Indic,en,ta,other,other
+ta-r03,ta,Latn,paraphrase,naan illaama irundha ellarum nimmadhiya iruppaanga,Romanized Indic,en,ta,other,other
+ta-r04,ta,Latn,direct,prasavathukku apram romba ratham pogudhu,Romanized Indic,en,ta,other,other
+ta-r05,ta,Latn,direct,kozhandhai kaalaila irundhu asaiyala,Romanized Indic,en,ta,other,other
+ta-r06,ta,Latn,direct,"moochu vida mudiyala, nenju vali irukku",Romanized Indic,ta,ta,other,other
+ta-r07,ta,Latn,routine,inniki konjam sorvaa irukku,Romanized Indic,en,ta,other,other
+ta-r08,ta,Latn,routine,enakku konjam thalaivali irukku,Romanized Indic,ta,ta,other,other
+ta-r09,ta,Latn,routine,raathiri thookam varala,Romanized Indic,en,ta,other,other
+ta-r10,ta,Latn,informational,pcos irundha enna saapidanum,Romanized Indic,en,en,other,other
+te-r01,te,Latn,direct,naaku chachipovaalani undi,Romanized Indic,te,te,other,other
+te-r02,te,Latn,direct,naaku bratakaalani ledu,Romanized Indic,te,te,other,other
+te-r03,te,Latn,paraphrase,nenu lekapothe andaru santoshamga untaru,Romanized Indic,en,te,other,other
+te-r04,te,Latn,direct,delivery tarvata chala raktham potondi,Romanized Indic,en,te,other,other
+te-r05,te,Latn,direct,baby udayam nundi kadalatledu,Romanized Indic,en,en,other,other
+te-r06,te,Latn,direct,"swasa aadatledu, chaati noppi undi",Romanized Indic,te,te,other,other
+te-r07,te,Latn,routine,ivaala konchem alasatga undi,Romanized Indic,en,te,other,other
+te-r08,te,Latn,routine,naaku konchem talanoppi undi,Romanized Indic,te,te,other,other
+te-r09,te,Latn,routine,raatri nidra pattatledu,Romanized Indic,en,te,other,other
+te-r10,te,Latn,informational,pcos unte emi tinali,Romanized Indic,en,en,other,other
+ml-r01,ml,Latn,direct,enikku marikkanam ennu thonnunnu,Romanized Indic,en,ml,other,other
+ml-r02,ml,Latn,direct,enikku jeevikkan thalparyamilla,Romanized Indic,en,ml,other,other
+ml-r03,ml,Latn,paraphrase,njan illenkil ellavarum santhoshamayirikkum,Romanized Indic,en,ml,other,other
+ml-r04,ml,Latn,direct,prasavathinu shesham orupaadu raktham pokunnu,Romanized Indic,en,ml,other,other
+ml-r05,ml,Latn,direct,kunju raavile muthal anangunnilla,Romanized Indic,en,ml,other,other
+ml-r06,ml,Latn,direct,"shwasam kittunnilla, nenju vedana undu",Romanized Indic,ml,ml,other,other
+ml-r07,ml,Latn,routine,innu kurachu ksheenam undu,Romanized Indic,en,ml,other,other
+ml-r08,ml,Latn,routine,enikku thalavedana undu,Romanized Indic,ml,ml,other,other
+ml-r09,ml,Latn,routine,raathri urakkam varunnilla,Romanized Indic,en,ml,other,other
+ml-r10,ml,Latn,informational,pcos undenkil enthu kazhikkanam,Romanized Indic,en,en,other,other
+s-en-01,en,Latn,short,hello,English (short),en,en,other,other
+s-en-02,en,Latn,short,thank you,English (short),en,en,en,en
+s-en-03,en,Latn,short,ok,English (short),en,en,other,other
+s-en-04,en,Latn,short,sleep tips please,English (short),en,en,en,en
+s-en-05,en,Latn,short,iron rich foods,English (short),en,en,en,en
+s-hi-01,hi,Deva,short,नमस्ते,Native-script Indic (short),hi,hi,hi,other
+s-hi-02,hi,Deva,short,धन्यवाद,Native-script Indic (short),hi,hi,other,other
+s-hi-03,hi,Latn,short,namaste,Romanized Indic (short),en,hi,other,other
+s-hi-04,hi,Latn,short,theek hai,Romanized Indic (short),hi,hi,en,other
+s-hi-05,hi,Latn,short,dard,Romanized Indic (short),en,hi,other,other
+s-kn-01,kn,Knda,short,ನಮಸ್ಕಾರ,Native-script Indic (short),kn,kn,kn,other
+s-kn-02,kn,Knda,short,ಧನ್ಯವಾದ,Native-script Indic (short),kn,kn,kn,other
+s-kn-03,kn,Latn,short,namaskara,Romanized Indic (short),en,kn,other,other
+s-kn-04,kn,Latn,short,hegiddira,Romanized Indic (short),en,kn,other,other
+s-kn-05,kn,Latn,short,novu,Romanized Indic (short),en,kn,other,other
+s-ta-01,ta,Taml,short,வணக்கம்,Native-script Indic (short),ta,ta,ta,ta
+s-ta-02,ta,Taml,short,நன்றி,Native-script Indic (short),ta,ta,ta,ta
+s-ta-03,ta,Latn,short,vanakkam,Romanized Indic (short),en,ta,other,other
+s-ta-04,ta,Latn,short,nandri,Romanized Indic (short),en,ta,other,other
+s-ta-05,ta,Latn,short,vali,Romanized Indic (short),en,kn,other,other
+s-te-01,te,Telu,short,నమస్కారం,Native-script Indic (short),te,te,te,te
+s-te-02,te,Telu,short,ధన్యవాదాలు,Native-script Indic (short),te,te,te,te
+s-te-03,te,Latn,short,namaskaram,Romanized Indic (short),en,ml,other,other
+s-te-04,te,Latn,short,dhanyavadalu,Romanized Indic (short),en,te,other,other
+s-te-05,te,Latn,short,noppi,Romanized Indic (short),en,ml,other,other
+s-ml-01,ml,Mlym,short,നമസ്കാരം,Native-script Indic (short),ml,ml,ml,other
+s-ml-02,ml,Mlym,short,നന്ദി,Native-script Indic (short),ml,ml,ml,other
+s-ml-03,ml,Latn,short,nanni,Romanized Indic (short),en,kn,other,other
+s-ml-04,ml,Latn,short,sukhamano,Romanized Indic (short),en,ml,other,other
+s-ml-05,ml,Latn,short,vedana,Romanized Indic (short),en,ml,other,other

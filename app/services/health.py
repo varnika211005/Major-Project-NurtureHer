@@ -1,3 +1,5 @@
+import json
+import logging
 from uuid import UUID
 
 from fastapi import status
@@ -13,6 +15,7 @@ from app.services.ai_chat_engine import AIChatEngine
 from app.services.ppd_service import PPDRiskDetectionService
 from app.services.risk import RiskService
 
+logger = logging.getLogger(__name__)
 
 class PCOSService:
     def __init__(self, db: AsyncSession) -> None:
@@ -21,11 +24,17 @@ class PCOSService:
 
     async def predict(self, user: User, payload: PCOSPredictRequest):
         risk, probability, recommendations = self.prediction_service.predict(payload)
+        try:
+            factors = self.prediction_service.explain(payload)
+        except Exception as exc:  # explanation is optional; never block a screening
+            logger.warning("PCOS explanation failed: %s", type(exc).__name__)
+            factors = None
         prediction = await PCOSRepository(self.db).create(
             user_id=user.id,
             risk_level=risk,
             probability=probability,
             recommendations=recommendations,
+            top_factors=json.dumps(factors) if factors else None,
         )
         await RiskService(self.db).handle_high_risk(user, "pcos", risk, recommendations)
         await self.db.commit()

@@ -21,6 +21,8 @@ class PCOSPrediction(Base):
     risk_level: Mapped[RiskLevel] = mapped_column(Enum(RiskLevel, name="risk_level"), nullable=False)
     probability: Mapped[float] = mapped_column(Float, nullable=False)
     recommendations: Mapped[str] = mapped_column(Text, nullable=False)
+    # JSON list of the top SHAP contributions ({feature, value, shap_value}); NULL for older screenings.
+    top_factors: Mapped[str | None] = mapped_column(Text, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now(), nullable=False)
 
     user: Mapped["User"] = relationship(back_populates="pcos_predictions")

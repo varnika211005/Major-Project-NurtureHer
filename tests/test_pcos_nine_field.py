@@ -24,7 +24,7 @@ def make_payload(**overrides):
         "age": 28,
         "bmi": 24.5,
         "cycle": 2,
-        "cycle_length": 30,
+        "cycle_length": 5,
         "weight_gain": False,
         "hair_growth": False,
         "skin_darkening": False,
@@ -48,7 +48,7 @@ def test_required_fields_reject_missing_values():
         "age": 28,
         "bmi": 24.5,
         "cycle": 2,
-        "cycle_length": 30,
+        "cycle_length": 5,
         "weight_gain": False,
         "hair_growth": False,
         "skin_darkening": False,
@@ -66,7 +66,7 @@ def test_preprocessing_preserves_nine_feature_training_order():
         age=31,
         bmi=27.5,
         cycle=4,
-        cycle_length=42,
+        cycle_length=7,
         weight_gain=True,
         hair_growth=True,
         skin_darkening=False,
@@ -77,14 +77,14 @@ def test_preprocessing_preserves_nine_feature_training_order():
         "Age",
         "BMI",
         "Cycle",
-        "Cycle length",
+        "Period duration",
         "Weight gain",
         "Hair growth",
         "Skin darkening",
         "Hair loss",
         "Pimples",
     ]
-    assert preprocess_pcos_features(payload) == [31.0, 27.5, 4.0, 42.0, 1.0, 1.0, 0.0, 1.0, 0.0]
+    assert preprocess_pcos_features(payload) == [31.0, 27.5, 4.0, 7.0, 1.0, 1.0, 0.0, 1.0, 0.0]
 
 
 def test_model_artifact_exists_with_nine_features():

@@ -1,0 +1,22 @@
+{
+  "experiment": "pcos",
+  "utc_time": "2026-12-02T02:50:40+00:00",
+  "python": "3.12.10",
+  "platform": "Windows-11-10.0.26200-SP0",
+  "seed": 42,
+  "packages": {
+    "numpy": "1.26.4",
+    "scikit-learn": "1.5.1",
+    "pandas": "2.2.3",
+    "xgboost": "2.1.3",
+    "shap": "0.46.0",
+    "rank-bm25": "0.2.2",
+    "langdetect": "1.0.9",
+    "lingua-language-detector": "2.0.2"
+  },
+  "dataset_file": "PCOS_extended_dataset.csv",
+  "records": 1997,
+  "patients": 529,
+  "positives": 605,
+  "cv": "5 repeats x 5 folds; stratified and patient-grouped"
+}

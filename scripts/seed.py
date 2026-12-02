@@ -105,7 +105,18 @@ async def main() -> None:
             select(CareCircleAccess).where(CareCircleAccess.user_id == mother.id, CareCircleAccess.requester_id == caregiver.id)
         )
         if not existing_cca:
-            db.add(CareCircleAccess(user_id=mother.id, requester_id=caregiver.id, relationship_label="Caregiver", status="approved"))
+            # Scopes default to off; the demo mother has opted in to these three for her caregiver.
+            db.add(
+                CareCircleAccess(
+                    user_id=mother.id,
+                    requester_id=caregiver.id,
+                    relationship_label="Caregiver",
+                    status="approved",
+                    share_emergency=True,
+                    share_risk_category=True,
+                    share_wellness_summary=True,
+                )
+            )
 
         print(f"Verified demo users: Mother, Doctor, Caregiver, Admin (pwd: {demo_pwd})")
 

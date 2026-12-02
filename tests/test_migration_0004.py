@@ -45,7 +45,8 @@ def test_revision_chain_integrity():
     cfg = Config("alembic.ini")
     script = ScriptDirectory.from_config(cfg)
     revisions = {rev.revision: rev for rev in script.walk_revisions()}
-    assert tuple(script.get_heads()) == ("0014_chat_sessions",)
+    assert tuple(script.get_heads()) == ("0015_pcos_top_factors",)
+    assert revisions["0015_pcos_top_factors"].down_revision == "0014_chat_sessions"
     assert revisions["0014_chat_sessions"].down_revision == "0013_doctor_chat_messages"
     assert revisions["0005_role_specific_nutrition"].down_revision == REVISION_ID
     assert revisions[REVISION_ID].down_revision == "0003_deactivate_asha_role"

@@ -142,7 +142,7 @@ export function PCOSPage() {
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
         <div>
           <span className="font-bold">Medical Disclaimer:</span> This PCOS screening estimate uses the nine
-          model inputs (age, BMI, cycle category, cycle length, weight gain, hair growth, skin darkening,
+          model inputs (age, BMI, cycle category, period duration, weight gain, hair growth, skin darkening,
           hair loss, and pimples). It is a model-based screening estimate, not a medical diagnosis.
           Always review findings with a certified gynecologist.
         </div>
@@ -190,6 +190,7 @@ export function PCOSPage() {
                       ) : undefined
                     }
                     error={errors[name]?.message}
+                    hint={name === "cycleLength" ? t.pcos.periodDurationHint : undefined}
                     {...register(name)}
                   />
 
@@ -411,7 +412,7 @@ function PCOSResult({
               <p className="font-bold text-ink">Category {formValues.cycle}</p>
             </div>
             <div className="rounded-xl border border-lavender-100 bg-lavender-50/40 p-3 text-xs">
-              <span className="text-muted">Cycle length:</span>
+              <span className="text-muted">Period duration:</span>
               <p className="font-bold text-ink">{formValues.cycleLength} days</p>
             </div>
             <div className="rounded-xl border border-lavender-100 bg-lavender-50/40 p-3 text-xs">

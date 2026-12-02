@@ -242,6 +242,7 @@ export interface TranslationSchema {
     age: string;
     bmi: string;
     cycleLength: string;
+    periodDurationHint: string;
     cycleCategory: string;
     hairGrowth: string;
     skinDarkening: string;
