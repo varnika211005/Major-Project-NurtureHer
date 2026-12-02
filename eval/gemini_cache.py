@@ -50,6 +50,7 @@ class CachedGemini:
         self.live_calls = 0
         self.cache_hits = 0
         self.failures = 0
+        self.last_model: str | None = None  # model that produced the most recent output (None on failure)
 
     @staticmethod
     def _key(method: str, args: tuple, kwargs: dict) -> str:
@@ -62,6 +63,7 @@ class CachedGemini:
             self.cache_hits += 1
             row = self._cache[key]
             self.models_used[row.get("model") or "unknown"] += 1
+            self.last_model = row.get("model")
             return row["output"]
         async with self._lock:
             wait = self.min_interval_s - (time.monotonic() - self._last_call)
@@ -80,11 +82,13 @@ class CachedGemini:
             self.live_calls += 1
         if not output:
             self.failures += 1
+            self.last_model = None
             return None
         model = GeminiService._cached_working_model
         row = {"key": key, "method": method, "model": model, "output": output}
         self._cache[key] = row
         self.models_used[model or "unknown"] += 1
+        self.last_model = model
         with self.cache_path.open("a", encoding="utf-8") as handle:
             handle.write(json.dumps(row, ensure_ascii=False) + "\n")
         return output

@@ -43,7 +43,8 @@ from app.models.wellness import Cycle, Mood, Symptom
 from app.services.escalation import escalate_from_chat
 from app.services.gemini_service import GeminiService
 from app.services.knowledge_retriever import RetrievedChunk, get_knowledge_retriever
-from app.services.safety import detect_urgent_symptoms, urgent_response
+from app.services.safety import urgent_response
+from app.services.safety_classifier import assess_message_safety
 from app.services.translation_service import TranslationService
 from app.services.triage import TriageLevel, triage_message
 
@@ -615,9 +616,13 @@ class AIChatEngine:
             user=user, role="mother", first_message=message, session_id=session_id
         )
 
-        # 1. Deterministic safety gate + triage (never delayed by retrieval or LLM)
-        urgent_kind = detect_urgent_symptoms(message) or detect_urgent_symptoms(english_query)
-        triage = triage_message(english_query) if urgent_kind is None else triage_message(message if detect_urgent_symptoms(message) else english_query)
+        # 1. Safety: deterministic keyword gate first (decides alone when it matches), then the
+        #    second-stage classifier, which fails safe to urgent if it is configured but unavailable.
+        verdict = await assess_message_safety(message, english_query, self.gemini)
+        urgent_kind = verdict.kind
+        if verdict.source != "keyword":
+            logger.info("Safety decision source=%s detail=%s urgent=%s", verdict.source, verdict.detail, verdict.is_urgent)
+        triage = triage_message(english_query)
 
         if urgent_kind is not None:
             reply_text = urgent_response(urgent_kind, target_lang)

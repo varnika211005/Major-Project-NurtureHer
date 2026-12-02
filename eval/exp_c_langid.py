@@ -45,7 +45,7 @@ def load() -> pd.DataFrame:
     return df
 
 
-def run_langdetect(texts: list[str]) -> list[str]:
+def run_langdetect(texts: list[str], raw_out: list | None = None) -> list[str]:
     from langdetect import DetectorFactory, detect
     from langdetect.lang_detect_exception import LangDetectException
 
@@ -56,11 +56,13 @@ def run_langdetect(texts: list[str]) -> list[str]:
             code = detect(t)
         except LangDetectException:
             code = "other"
+        if raw_out is not None:
+            raw_out.append(code)
         out.append(code if code in LANGS else "other")
     return out
 
 
-def run_lingua(texts: list[str]) -> list[str]:
+def run_lingua(texts: list[str], raw_out: list | None = None) -> list[str]:
     from lingua import LanguageDetectorBuilder
 
     detector = LanguageDetectorBuilder.from_all_languages().build()
@@ -68,6 +70,8 @@ def run_lingua(texts: list[str]) -> list[str]:
     for t in texts:
         lang = detector.detect_language_of(t)
         code = lang.iso_code_639_1.name.lower() if lang else "other"
+        if raw_out is not None:
+            raw_out.append(lang.name.title() if lang else "none")
         out.append(code if code in LANGS else "other")
     return out
 
@@ -138,13 +142,19 @@ def main() -> None:
     df = load()
     texts = df["text"].tolist()
     preds = asyncio.run(run_nurtureher(texts, offline))
-    preds["langdetect"] = run_langdetect(texts)
-    preds["lingua"] = run_lingua(texts)
+    raw_ld, raw_li = [], []
+    preds["langdetect"] = run_langdetect(texts, raw_ld)
+    preds["lingua"] = run_lingua(texts, raw_li)
+    df["raw_langdetect"], df["raw_lingua"] = raw_ld, raw_li
     for name, values in preds.items():
         df[f"pred_{name}"] = values
     systems = list(preds)
     df.drop(columns=["label_confirmed"]).to_csv(RESULTS_DIR / "langid_predictions.csv", index=False, encoding="utf-8")
     summary, by_group = summarise(df, systems)
+    rom = df[(df.script == "Latn") & (df.language != "en")]
+    pd.concat([rom.raw_langdetect.value_counts().rename_axis("predicted").reset_index(name="n").assign(system="langdetect"),
+               rom.raw_lingua.value_counts().rename_axis("predicted").reset_index(name="n").assign(system="lingua")])[["system", "predicted", "n"]] \
+        .to_csv(RESULTS_DIR / "langid_romanized_baseline_outputs.csv", index=False)
     summary.to_csv(RESULTS_DIR / "langid_summary.csv", index=False)
     by_group.to_csv(RESULTS_DIR / "langid_by_group.csv", index=False)
     titles = {"nurtureher_rules": "NurtureHer (rules only)", "nurtureher_production": "NurtureHer (rules + Gemini)",

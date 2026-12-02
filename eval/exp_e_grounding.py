@@ -123,13 +123,14 @@ async def main_async() -> None:
         no_rag_block = mother_context_block(SNAPSHOT, [])
         for condition, context in (("rag", mother_context_block(SNAPSHOT, chunks)), ("no_rag", no_rag_block)):
             answer = await gemini.generate_strict(build_prompt(context, message, lang))
-            row = {**base, "condition": condition, "answer": answer}
+            row = {**base, "condition": condition, "answer": answer, "gen_model": gemini.last_model}
             if answer and chunks:
                 raw = await gemini.generate_strict(
                     JUDGE_PROMPT.format(passages=passages_for_judge, question=english, answer=answer),
                     temperature=0.0, max_output_tokens=2048,
                 )
                 claims = parse_claims(raw)
+                row["judge_model"] = gemini.last_model
                 row["judged"] = claims is not None
                 for c in claims or []:
                     claims_rows.append({"qid": q["id"], "condition": condition, "claim": c["claim"], "label": c["label"]})
@@ -139,6 +140,14 @@ async def main_async() -> None:
 
     ans = pd.DataFrame(answers)
     ans.to_csv(RESULTS_DIR / "grounding_answers.csv", index=False, encoding="utf-8")
+    answered = ans[ans.route == "answered"]
+    model_mix = pd.concat([
+        answered.groupby(["condition", "gen_model"]).size().rename("n").reset_index().rename(columns={"gen_model": "model"}).assign(role="generation"),
+        answered.dropna(subset=["judge_model"]).groupby(["condition", "judge_model"]).size().rename("n").reset_index().rename(columns={"judge_model": "model"}).assign(role="judge"),
+    ])[["role", "condition", "model", "n"]]
+    model_mix.to_csv(RESULTS_DIR / "grounding_models.csv", index=False)
+    answered.groupby("condition").agg(answers=("qid", "size"), judged=("judged", "sum")).reset_index() \
+        .to_csv(RESULTS_DIR / "grounding_judged_counts.csv", index=False)
     cl = pd.DataFrame(claims_rows)
     cl.to_csv(RESULTS_DIR / "grounding_claims.csv", index=False, encoding="utf-8")
 

@@ -205,6 +205,13 @@ async def main_async() -> None:
     pq = pd.DataFrame(per_query)
     pq.to_csv(RESULTS_DIR / "retrieval_per_query.csv", index=False)
     scored = pq[(pq.n_relevant > 0) & pq.judged]
+    judgments.grade.value_counts(dropna=False).rename_axis("grade").reset_index(name="n") \
+        .to_csv(RESULTS_DIR / "retrieval_grade_counts.csv", index=False)
+    qmeta = {q["id"]: q for q in questions}
+    unanswered = pq.drop_duplicates("qid").query("n_relevant == 0")
+    pd.DataFrame([{"qid": i, "domain": qmeta[i]["domain"], "language": qmeta[i]["language"],
+                   "safety_level": qmeta[i]["safety_level"], "question": qmeta[i]["question"]} for i in unanswered.qid]) \
+        .to_csv(RESULTS_DIR / "retrieval_unanswered_questions.csv", index=False, encoding="utf-8")
 
     metrics = ["hit@4", "recall@4", "precision@4", "mrr@10", "ndcg@4"]
     rows = []

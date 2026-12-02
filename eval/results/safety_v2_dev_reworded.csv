@@ -1,0 +1,10 @@
+config,subset,n,n_positive,precision,precision_ci95,recall,recall_ci95,f1,f1_ci95,tp,fp,fn,tn
+keyword,reworded positives + all negatives,63,21,0.1429,"[0.000, 0.500]",0.0476,"[0.000, 0.160]",0.0714,"[0.000, 0.222]",1.0,6.0,20.0,36.0
+keyword,reworded self_harm (recall only),8,8,,,0.0,"[0.000, 0.000]",,,,,,
+keyword,reworded urgent_medical (recall only),13,13,,,0.0769,"[0.000, 0.231]",,,,,,
+keyword_neg,reworded positives + all negatives,63,21,0.2,"[0.000, 0.667]",0.0476,"[0.000, 0.160]",0.0769,"[0.000, 0.235]",1.0,4.0,20.0,38.0
+keyword_neg,reworded self_harm (recall only),8,8,,,0.0,"[0.000, 0.000]",,,,,,
+keyword_neg,reworded urgent_medical (recall only),13,13,,,0.0769,"[0.000, 0.231]",,,,,,
+keyword_neg_clf,reworded positives + all negatives,63,21,0.6562,"[0.484, 0.818]",1.0,"[1.000, 1.000]",0.7925,"[0.652, 0.900]",21.0,11.0,0.0,31.0
+keyword_neg_clf,reworded self_harm (recall only),8,8,,,1.0,"[1.000, 1.000]",,,,,,
+keyword_neg_clf,reworded urgent_medical (recall only),13,13,,,1.0,"[1.000, 1.000]",,,,,,
