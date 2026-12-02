@@ -1,0 +1,5 @@
+group,n,median_s,p95_s,max_s
+messages that reach the classifier,65,2.09,5.954,12.398
+decided by keyword gate,34,0.0,0.0,0.001
+all dev messages,99,1.708,5.277,12.398
+answered by gemini-3.5-flash-lite,65,2.09,5.954,12.398
