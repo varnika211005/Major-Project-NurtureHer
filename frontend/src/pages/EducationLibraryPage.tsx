@@ -17,9 +17,10 @@ import {
   WifiOff,
   X,
 } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useContext, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Page } from "@/components/common/Page";
+import { AuthContext } from "@/context/auth-context";
 import { EmptyState, ErrorState, LoadingSkeleton } from "@/components/common/States";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -78,9 +79,12 @@ export function EducationLibraryPage() {
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
+  // The offline library is for mothers and caregivers (and visitors); doctors only see the online library.
+  // Read the context directly: the page is also rendered without a signed-in user.
+  const offlineEnabled = useContext(AuthContext)?.user?.role !== "doctor";
 
-  const isOfflineRoute = location.pathname.includes("offline-library");
-  const initialTab = (isOfflineRoute || searchParams.get("tab") === "offline")
+  const isOfflineRoute = offlineEnabled && location.pathname.includes("offline-library");
+  const initialTab = (isOfflineRoute || (offlineEnabled && searchParams.get("tab") === "offline"))
     ? "offline"
     : searchParams.get("tab") === "articles"
     ? "articles"
@@ -118,10 +122,10 @@ export function EducationLibraryPage() {
       return;
     }
     const tabParam = searchParams.get("tab");
-    if (tabParam === "offline" || tabParam === "articles" || tabParam === "videos") {
+    if ((tabParam === "offline" && offlineEnabled) || tabParam === "articles" || tabParam === "videos") {
       setActiveTab(tabParam);
     }
-  }, [searchParams, isOfflineRoute]);
+  }, [searchParams, isOfflineRoute, offlineEnabled]);
 
   // Network listener
   useEffect(() => {
@@ -361,7 +365,9 @@ export function EducationLibraryPage() {
   const pageTitle = isOffline ? "My Offline Library" : "Educational Video Library";
   const pageSubtitle = isOffline
     ? "Access saved video demonstrations and clinical care articles stored locally on this device without internet."
-    : "Discover maternal health educational videos and clinical care guides across six regional languages. Save resources to access anytime offline.";
+    : `Discover maternal health educational videos and clinical care guides across six regional languages.${
+        offlineEnabled ? " Save resources to access anytime offline." : ""
+      }`;
 
   return (
     <Page
@@ -393,11 +399,16 @@ export function EducationLibraryPage() {
             <p className="text-sm text-muted max-w-2xl leading-relaxed">
               {isOffline
                 ? "Every saved video and article on this device is listed below. You can play videos and read guides completely offline."
-                : "Explore clinical demonstrations and maternal health articles available in six regional languages. Save resources to your offline library for instant playback and reading anywhere without mobile data."}
+                : `Explore clinical demonstrations and maternal health articles available in six regional languages.${
+                    offlineEnabled
+                      ? " Save resources to your offline library for instant playback and reading anywhere without mobile data."
+                      : ""
+                  }`}
             </p>
           </div>
 
-          {/* Quick Storage Status Widget */}
+          {/* Quick Storage Status Widget (offline library users only) */}
+          {offlineEnabled && (
           <div className="rounded-2xl bg-white/90 p-4 shadow-sm border border-border/50 dark:bg-slate-900/90 dark:border-slate-800 min-w-[220px]">
             <div className="flex items-center justify-between text-xs font-medium text-ink dark:text-slate-200">
               <span className="flex items-center gap-1.5">
@@ -425,6 +436,7 @@ export function EducationLibraryPage() {
               </button>
             </div>
           </div>
+          )}
         </div>
 
         {/* NAVIGATION TABS */}
@@ -453,6 +465,7 @@ export function EducationLibraryPage() {
             <BookOpen className="h-4 w-4" />
             Read Articles ({loading ? "..." : error ? "-" : filteredArticles.length})
           </Button>
+          {offlineEnabled && (
           <Button
             variant={activeTab === "offline" ? "primary" : "secondary"}
             size="sm"
@@ -470,6 +483,7 @@ export function EducationLibraryPage() {
               </span>
             )}
           </Button>
+          )}
         </div>
       </div>
 
@@ -762,7 +776,7 @@ export function EducationLibraryPage() {
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
-                        ) : activeTask ? (
+                        ) : !offlineEnabled ? null : activeTask ? (
                           <Button
                             variant="secondary"
                             size="sm"
@@ -871,7 +885,7 @@ export function EducationLibraryPage() {
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
-                      ) : (
+                      ) : !offlineEnabled ? null : (
                         <Button
                           variant="secondary"
                           size="sm"

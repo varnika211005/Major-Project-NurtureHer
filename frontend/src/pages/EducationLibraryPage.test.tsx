@@ -5,6 +5,8 @@ import { EducationLibraryPage } from "./EducationLibraryPage";
 import { api, EducationalResource } from "@/lib/api";
 import * as offlineStore from "@/lib/offlineLibraryStore";
 import { LanguageProvider } from "@/context/LanguageContext";
+import { AuthContext, type AuthContextValue } from "@/context/auth-context";
+import type { UserRole } from "@/lib/api";
 
 const mockVideos: EducationalResource[] = [
   {
@@ -289,5 +291,43 @@ describe("EducationLibraryPage Component", () => {
     fireEvent.click(saveBtn);
 
     expect(saveSpy).toHaveBeenCalledWith(mockArticles[0]);
+  });
+
+  describe("offline library by role (B1)", () => {
+    const asRole = (role: UserRole): AuthContextValue => ({
+      user: { id: "u1", name: "Test", email: "t@example.com", phone: null, role, preferred_language: "en", is_verified: true, is_active: true },
+      loading: false,
+      signIn: async () => undefined,
+      signUp: async () => undefined,
+      signOut: async () => undefined,
+    });
+    const renderAs = (role: UserRole, entry: string) =>
+      render(
+        <AuthContext.Provider value={asRole(role)}>
+          <MemoryRouter initialEntries={[entry]}>
+            <LanguageProvider>
+              <EducationLibraryPage />
+            </LanguageProvider>
+          </MemoryRouter>
+        </AuthContext.Provider>,
+      );
+
+    it("hides every offline control from doctors, even on ?tab=offline", async () => {
+      renderAs("doctor", "/library?tab=offline");
+      await waitFor(() => expect(screen.getAllByText("Educational Video Library")[0]).toBeInTheDocument());
+      expect(screen.queryByRole("button", { name: /My Offline Library/i })).not.toBeInTheDocument();
+      expect(screen.queryByText(/View Offline Library/i)).not.toBeInTheDocument();
+      expect(screen.queryByRole("button", { name: /Download for Offline Use/i })).not.toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: /Read Articles/i }));
+      await waitFor(() => expect(screen.getByText("Postpartum Recovery Protocol")).toBeInTheDocument());
+      expect(screen.queryByRole("button", { name: /Save Offline/i })).not.toBeInTheDocument();
+    });
+
+    it("keeps the offline library for mothers", async () => {
+      renderAs("mother", "/library?tab=videos");
+      await waitFor(() => expect(screen.getAllByText("Educational Video Library")[0]).toBeInTheDocument());
+      expect(screen.getByRole("button", { name: /My Offline Library/i })).toBeInTheDocument();
+      expect(screen.getAllByRole("button", { name: /Download for Offline Use/i }).length).toBeGreaterThan(0);
+    });
   });
 });

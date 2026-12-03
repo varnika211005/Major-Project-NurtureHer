@@ -55,7 +55,6 @@ export function getNavigationSections(t: TranslationSchema, role = "mother"): Na
         title: t.nav.sections.clinicalGuidance,
         items: [
           { key: "library", label: "Patient Education", path: "/library", icon: BookOpen },
-          { key: "offline-library", label: "My Offline Library", path: "/offline-library?tab=offline", icon: Download },
           { key: "nutrition", label: t.nav.nutritionStandards, path: "/nutrition", icon: Utensils },
           { key: "emergency", label: t.nav.emergencyProtocols, path: "/emergency", icon: LifeBuoy },
         ],

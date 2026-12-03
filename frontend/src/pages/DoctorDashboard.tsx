@@ -105,6 +105,11 @@ export function DoctorDashboard() {
 
   async function selectPatient(patientId: string) {
     setSelectedPatientId(patientId);
+    // The patient panel opens below the roster; bring it into view.
+    requestAnimationFrame(() => {
+      const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+      document.getElementById("patient-inspect")?.scrollIntoView?.({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+    });
     setTimelineLoading(true);
     setNoteSuccess("");
     setPatientChat(null);
@@ -337,10 +342,9 @@ export function DoctorDashboard() {
         </Card>
       )}
 
-      {/* Main Split View: Patient Table + Detail Drawer */}
-      <div className="grid gap-6 xl:grid-cols-12">
-        {/* Left Column: Patient Roster */}
-        <div className={selectedPatientId ? "xl:col-span-6" : "xl:col-span-12"}>
+      {/* Patient roster (full width); the selected patient's details open below it. */}
+      <div className="space-y-6">
+        <div>
           <Card className="p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
@@ -479,17 +483,21 @@ export function DoctorDashboard() {
           </Card>
         </div>
 
-        {/* Right Column: Longitudinal Patient Telemetry & Consultation Notes */}
+        {/* Patient Inspect view: two even columns on wide screens, one column on narrow screens. */}
         {selectedPatientId && (
-          <div className="space-y-6 xl:col-span-6">
+          <section
+            id="patient-inspect"
+            aria-label="Patient details"
+            className="grid scroll-mt-6 gap-6 lg:grid-cols-2 lg:items-start"
+          >
             {timelineLoading ? (
-              <Card className="p-8 text-center">
+              <Card className="p-8 text-center lg:col-span-2">
                 <LoadingSkeleton />
               </Card>
             ) : timelineData ? (
               <>
                 {/* Header Card with Patient Profile & PDF Export */}
-                <Card className="p-6">
+                <Card className="p-6 lg:col-span-2">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                     <div className="flex items-start gap-4">
                       <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-accent text-onbrand shadow-glow">
@@ -539,10 +547,8 @@ export function DoctorDashboard() {
                   </div>
                 </Card>
 
-                {/* Longitudinal Telemetry Tabs / Grid */}
-                <div className="grid gap-4 sm:grid-cols-2">
-                  {/* Screening Syntheses */}
-                  <Card className="p-5">
+                {/* Screening Syntheses */}
+                  <Card className="h-full p-5">
                     <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-muted">
                       <HeartPulse className="h-4 w-4 text-primary" /> Screening History
                     </div>
@@ -591,7 +597,7 @@ export function DoctorDashboard() {
                   </Card>
 
                   {/* Conversation History (consent-gated) */}
-                  <Card className="p-5">
+                  <Card className="h-full p-5">
                     <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-muted">
                       <Mail className="h-4 w-4 text-primary" /> Conversation History
                     </div>
@@ -612,11 +618,11 @@ export function DoctorDashboard() {
                   </Card>
 
                   {/* Self-Reported Symptoms & Moods */}
-                  <Card className="p-5">
+                  <Card className="p-5 lg:col-span-2">
                     <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-muted">
                       <Activity className="h-4 w-4 text-secondary" /> Daily Symptoms & Mood
                     </div>
-                    <div className="mt-3 space-y-3">
+                    <div className="mt-3 grid gap-4 sm:grid-cols-2">
                       <div>
                         <span className="text-[11px] font-bold text-ink">Recent Mood Trend:</span>
                         <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -635,7 +641,7 @@ export function DoctorDashboard() {
                         </div>
                       </div>
 
-                      <div className="pt-2">
+                      <div>
                         <span className="text-[11px] font-bold text-ink">Latest Symptoms:</span>
                         {timelineData.symptoms.length > 0 ? (
                           <div className="mt-1.5 flex flex-wrap gap-1.5">
@@ -651,10 +657,9 @@ export function DoctorDashboard() {
                       </div>
                     </div>
                   </Card>
-                </div>
 
-                {/* Consultation Notes Section */}
-                <Card className="p-6">
+                {/* Consultation Notes Section: form and previous notes side by side on wide screens */}
+                <Card className="p-6 lg:col-span-2">
                   <div className="flex items-center justify-between">
                     <div>
                       <h3 className="text-base font-black text-ink">Clinical Notes & Follow-up</h3>
@@ -662,8 +667,9 @@ export function DoctorDashboard() {
                     </div>
                   </div>
 
+                  <div className="mt-4 grid gap-6 xl:grid-cols-2 xl:items-start">
                   {/* Form */}
-                  <form onSubmit={handleAddNote} className="mt-4 space-y-3 rounded-2xl border border-lavender-100 bg-lavender-50/30 p-4">
+                  <form onSubmit={handleAddNote} className="space-y-3 rounded-2xl border border-lavender-100 bg-lavender-50/30 p-4">
                     <div>
                       <label className="block text-xs font-bold text-ink">
                         Clinical Observations & Diagnostic Impression *
@@ -719,7 +725,7 @@ export function DoctorDashboard() {
                   </form>
 
                   {/* Past Doctor Notes Feed */}
-                  <div className="mt-6 space-y-3">
+                  <div className="space-y-3">
                     <h4 className="text-xs font-bold uppercase tracking-wider text-muted">
                       Previous Consultation Notes ({timelineData.doctor_notes.length})
                     </h4>
@@ -756,10 +762,11 @@ export function DoctorDashboard() {
                       <p className="text-xs text-muted">No prior consultation notes on file for this patient.</p>
                     )}
                   </div>
+                  </div>
                 </Card>
               </>
             ) : null}
-          </div>
+          </section>
         )}
       </div>
         </>

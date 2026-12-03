@@ -170,7 +170,10 @@ export default function App() {
             />
             <Route path="/herreach" element={<HerReachPage />} />
             <Route path="/library" element={<EducationLibraryPage />} />
-            <Route path="/offline-library" element={<EducationLibraryPage />} />
+            <Route
+              path="/offline-library"
+              element={user.role === "doctor" ? <Navigate to="/library" replace /> : <EducationLibraryPage />}
+            />
             <Route path="/emergency" element={<EmergencyPage />} />
             <Route path="/reports" element={<ReportsZone />} />
             <Route
