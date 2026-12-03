@@ -1,4 +1,4 @@
-import { Activity, CalendarDays, HeartPulse, LifeBuoy, PhoneCall, Plus, RefreshCw, ShieldCheck, Sparkles, Stethoscope } from "lucide-react";
+import { Activity, CalendarDays, HeartPulse, LifeBuoy, PhoneCall, RefreshCw, ShieldCheck, Sparkles, Stethoscope } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import {
@@ -17,8 +17,9 @@ import { formatDate } from "@/lib/locale";
 import { ErrorState, LoadingSkeleton } from "@/components/common/States";
 import { MetricCard } from "@/components/common/Premium";
 import { CareSuite } from "@/components/dashboard/CareSuite";
-import { InsightTabs } from "@/components/dashboard/InsightTabs";
-import { MoodPanel } from "@/components/dashboard/MoodPanel";
+import { InsightTabs, type InsightTab } from "@/components/dashboard/InsightTabs";
+import { MoodField } from "@/components/dashboard/MoodField";
+import { MoodTrends } from "@/components/dashboard/MoodTrends";
 import { NextSteps } from "@/components/dashboard/NextSteps";
 import { SymptomLogDialog } from "@/components/dashboard/SymptomLogDialog";
 import {
@@ -29,10 +30,10 @@ import {
   type AnalyticsData,
   type TimeFilter,
 } from "@/components/dashboard/dashboard-data";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
+import { useAuth } from "@/context/useAuth";
 import { useLanguage } from "@/context/useLanguage";
+import { setPageHeading } from "@/layout/page-heading";
 
 type Records = {
   analytics: AnalyticsData | null;
@@ -56,7 +57,9 @@ const settled = <T,>(result: PromiseSettledResult<T>, fallback: T): T => (result
  */
 export function Dashboard() {
   const { t } = useLanguage();
+  const { user } = useAuth();
   const navigate = useNavigate();
+  const [tab, setTab] = useState<InsightTab>("body");
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [summaryFailed, setSummaryFailed] = useState(false);
   const [records, setRecords] = useState<Records | null>(null);
@@ -128,6 +131,19 @@ export function Dashboard() {
     return cycleSummary(start, cycleLayout(readPeriodLength(), prediction.cycle_length))?.cycleDay ?? null;
   }, [prediction]);
 
+  // Header (shown in the top bar beside SOS, theme, language and avatar): date, cycle day, greeting.
+  const hour = new Date().getHours();
+  const greeting = hour < 12 ? t.today.goodMorning : hour < 17 ? t.today.goodAfternoon : t.today.goodEvening;
+  const firstName = user?.name?.trim().split(/\s+/)[0] ?? "";
+  const todayLine = [formatDate(new Date(), { weekday: "long", day: "numeric", month: "long" }), cycleDay ? `${t.cycle.cycleDay} ${cycleDay}` : null]
+    .filter(Boolean)
+    .join(" · ");
+  const headingTitle = firstName ? `${greeting}, ${firstName}` : greeting;
+  useEffect(() => {
+    setPageHeading({ eyebrow: todayLine, title: headingTitle });
+  }, [todayLine, headingTitle]);
+  useEffect(() => () => setPageHeading(null), []);
+
   const haveRecords = records !== null && !recordsFailed;
   if (!haveRecords && !stats) return summaryFailed && records !== null ? <ErrorState /> : <LoadingSkeleton />;
 
@@ -154,72 +170,90 @@ export function Dashboard() {
     return risk;
   };
 
-  const todayLine = [
-    formatDate(new Date(), { weekday: "long", day: "numeric", month: "long" }),
-    cycleDay ? `${t.cycle.cycleDay} ${cycleDay}` : null,
-  ]
-    .filter(Boolean)
-    .join(" · ");
-
   const openSymptoms = () => setShowSymptomModal(true);
 
+  const showTrends = (id: string) => {
+    if (id === "wellness-trends") setTab("mind");
+  };
+
+  const toolbar = (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+      <div className="inline-flex rounded-2xl border border-lavender-200 bg-surface/80 p-1 dark:border-white/10" role="group" aria-label="Time window">
+        {(["7d", "30d", "all"] as TimeFilter[]).map((f) => (
+          <button
+            key={f}
+            type="button"
+            aria-pressed={timeFilter === f}
+            onClick={() => setTimeFilter(f)}
+            className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${timeFilter === f ? "bg-primary text-onbrand shadow-sm" : "text-muted hover:text-ink"}`}
+          >
+            {f === "7d" ? "7 Days" : f === "30d" ? "30 Days" : "All Time"}
+          </button>
+        ))}
+      </div>
+      <Button variant="secondary" size="sm" onClick={() => void refresh()} disabled={refreshing} className="h-9 rounded-2xl">
+        <RefreshCw className={`h-4 w-4 ${refreshing ? "motion-safe:animate-spin" : ""}`} />
+        <span className="ml-1.5 hidden sm:inline">{t.common.refresh}</span>
+      </Button>
+    </div>
+  );
+
   return (
-    <div className="space-y-7">
+    <div className="space-y-5">
       {/* Medical Non-diagnostic Disclaimer */}
-      <div className="flex items-center gap-2 rounded-2xl border border-lavender-200 bg-lavender-50/70 px-4 py-2.5 text-xs text-lavender-900">
+      <div className="flex items-center gap-2 rounded-2xl border border-lavender-200 bg-lavender-50/70 px-4 py-2 text-xs text-lavender-900 dark:border-white/10 dark:bg-white/5 dark:text-white/80">
         <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" />
         <span className="font-semibold">Clinical Decision Support:</span>
         <span className="truncate">NurtureHer AI provides screening insights, not medical diagnoses. Consult a licensed healthcare provider for clinical evaluation.</span>
       </div>
 
-      {/* Header: date, greeting, today's status */}
-      <Card className="overflow-hidden border-lavender-100 bg-gradient-to-br from-surface via-lavender-50/40 to-lavender-100/40 p-6 md:p-8">
-        <div className="flex flex-col gap-6 lg:flex-row lg:items-start lg:justify-between">
-          <div className="min-w-0">
-            <p className="text-xs font-bold text-primary">{todayLine}</p>
-            <h1 className="mt-2 max-w-3xl text-3xl font-black tracking-tight text-ink md:text-4xl">{t.dashboard.heading}</h1>
-            <p className="mt-2 max-w-2xl text-sm leading-relaxed text-muted">{t.dashboard.subheading}</p>
-          </div>
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
-            <Badge>{t.dashboard.badge}</Badge>
-            <div className="inline-flex rounded-2xl border border-lavender-200 bg-surface/80 p-1 shadow-soft" role="group" aria-label="Time window">
-              {(["7d", "30d", "all"] as TimeFilter[]).map((f) => (
-                <button
-                  key={f}
-                  type="button"
-                  aria-pressed={timeFilter === f}
-                  onClick={() => setTimeFilter(f)}
-                  className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${
-                    timeFilter === f ? "bg-primary text-onbrand shadow-sm" : "text-muted hover:text-ink"
-                  }`}
-                >
-                  {f === "7d" ? "7 Days" : f === "30d" ? "30 Days" : "All Time"}
-                </button>
-              ))}
-            </div>
-            <Button variant="secondary" size="sm" onClick={() => void refresh()} disabled={refreshing} className="h-9 rounded-2xl">
-              <RefreshCw className={`h-4 w-4 ${refreshing ? "motion-safe:animate-spin" : ""}`} />
-              <span className="ml-1.5 hidden sm:inline">{t.common.refresh}</span>
-            </Button>
-          </div>
-        </div>
-        <div className="mt-6 flex flex-wrap items-center gap-3">
-          <div className="rounded-2xl border border-lavender-100 bg-surface/90 px-4 py-2.5 text-xs font-black text-ink shadow-xs">
-            {t.dashboard.moodLabel}: <span className="capitalize text-primary">{moodDisplay}</span>
-          </div>
-          <div className="rounded-2xl border border-lavender-100 bg-surface/90 px-4 py-2.5 text-xs font-black text-ink shadow-xs">
-            {t.dashboard.symptomsLabel}: <span className="text-lavender-700 dark:text-lavender-300">{symptomCount} active</span>
-          </div>
-          <div className="rounded-2xl border border-lavender-100 bg-surface/90 px-4 py-2.5 text-xs font-black text-ink shadow-xs">
-            {t.dashboard.cycleLabel}: <span className="text-primary">{current.cycle_prediction ?? t.common.notTracked}</span>
-          </div>
-          <Button id="open-symptoms-modal-btn" size="sm" className="rounded-2xl shadow-soft" onClick={openSymptoms}>
-            <Plus className="mr-1.5 h-3.5 w-3.5" /> Log Symptoms
-          </Button>
-        </div>
-      </Card>
+      {/* Main: mood field | tabbed insights over the safety net (one column on narrow screens) */}
+      <section className="grid gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] xl:items-stretch">
+        <MoodField moods={moods} consistency={consistency} onSaved={load} />
+        <div className="flex min-w-0 flex-col gap-5">
+          <InsightTabs
+            tab={tab}
+            onTabChange={setTab}
+            toolbar={toolbar}
+            mind={<MoodTrends moods={moods} windowMoods={windowMoods} />}
+            symptoms={symptoms}
+            windowSymptoms={windowSymptoms}
+            onLogSymptoms={openSymptoms}
+            prediction={prediction}
+            cycles={cycles}
+            analytics={analytics}
+            pcosHistory={pcosHistory}
+            ppdHistory={ppdHistory}
+            journals={journals}
+            translateRisk={translateRisk}
+          />
 
-      {/* Quick metrics */}
+          {/* Safety net */}
+          <section aria-labelledby="safety-strip-title" className="rounded-[24px] border border-rose-200 bg-surface p-5 dark:border-rose-900/50">
+            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
+              <h2 id="safety-strip-title" className="flex items-center gap-2 text-base font-black text-ink">
+                <LifeBuoy className="h-4 w-4 text-rose-500" /> {t.today.needSomeone}
+              </h2>
+              <p className="text-xs text-muted">{t.dashboard.emergencyDesc}</p>
+            </div>
+            <div className="mt-3 flex flex-wrap gap-2.5">
+              <a
+                href="tel:112"
+                className="inline-flex min-h-[48px] flex-[1_1_9rem] items-center justify-center gap-2 rounded-2xl bg-rose-500 px-4 text-sm font-black text-white transition hover:bg-rose-600 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2"
+              >
+                <PhoneCall className="h-4 w-4" /> {t.today.callSos}
+              </a>
+              <Button variant="secondary" className="min-h-[48px] flex-[1_1_9rem] rounded-2xl" onClick={() => navigate("/emergency")}>
+                {t.dashboard.openEmergencyBtn}
+              </Button>
+            </div>
+          </section>
+        </div>
+      </section>
+
+      <NextSteps recommendations={recommendations} onLocalAction={showTrends} />
+
+      {/* Latest signals */}
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-6" aria-label={t.dashboard.latestSignalsTitle}>
         <MetricCard
           label={t.dashboard.pcosRiskCard}
@@ -258,59 +292,15 @@ export function Dashboard() {
           value={analytics?.cycle_insights?.regularity || (cycles.length > 0 ? "Tracking" : "Untracked")}
           icon={CalendarDays}
           note={
-            analytics?.cycle_insights?.average_cycle_length ? `Avg cycle: ${analytics.cycle_insights.average_cycle_length} days` : "Log periods to track rhythm"
+            current.cycle_prediction
+              ? `${t.dashboard.nextCycleEstimate}: ${current.cycle_prediction}`
+              : analytics?.cycle_insights?.average_cycle_length
+                ? `Avg cycle: ${analytics.cycle_insights.average_cycle_length} days`
+                : "Log periods to track rhythm"
           }
           tone="from-rose-400 to-secondary"
         />
       </section>
-
-      {/* Main row: mood check-in and charts | tabbed insights */}
-      <section className="grid gap-6 xl:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] xl:items-start">
-        <MoodPanel moods={moods} windowMoods={windowMoods} onSaved={load} />
-        <InsightTabs
-          symptoms={symptoms}
-          windowSymptoms={windowSymptoms}
-          onLogSymptoms={openSymptoms}
-          prediction={prediction}
-          cycles={cycles}
-          analytics={analytics}
-          pcosHistory={pcosHistory}
-          ppdHistory={ppdHistory}
-          journals={journals}
-          translateRisk={translateRisk}
-        />
-      </section>
-
-      {/* Safety strip */}
-      <section
-        aria-labelledby="safety-strip-title"
-        className="flex flex-col gap-4 rounded-[28px] border border-rose-100 bg-rose-50/50 p-5 dark:border-rose-900/30 dark:bg-rose-950/20 md:flex-row md:items-center"
-      >
-        <div className="flex flex-1 items-start gap-3">
-          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-rose-100 text-rose-600 dark:bg-rose-900/50">
-            <LifeBuoy className="h-5 w-5" />
-          </div>
-          <div>
-            <h2 id="safety-strip-title" className="text-sm font-black text-rose-700 dark:text-rose-300">
-              {t.dashboard.emergencyTitle}
-            </h2>
-            <p className="mt-1 text-xs leading-relaxed text-muted">{t.dashboard.emergencyDesc}</p>
-          </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <a
-            href="tel:112"
-            className="inline-flex h-10 items-center gap-1.5 rounded-2xl border border-rose-200 bg-surface px-4 text-xs font-black text-rose-600 transition hover:bg-rose-100 dark:border-rose-900/50 dark:text-rose-300"
-          >
-            <PhoneCall className="h-4 w-4" /> {t.topbar.sosLabel}
-          </a>
-          <Button variant="danger" size="sm" className="h-10" onClick={() => navigate("/emergency")}>
-            {t.dashboard.openEmergencyBtn}
-          </Button>
-        </div>
-      </section>
-
-      <NextSteps recommendations={recommendations} />
 
       <CareSuite />
 

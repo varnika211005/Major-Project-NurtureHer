@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,6 +6,7 @@ import { AuthContext, type AuthContextValue } from "@/context/auth-context";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { api } from "@/lib/api";
 import { dayNumberToIso, todayDayNumber } from "@/lib/cycle";
+import { usePageHeading } from "@/layout/page-heading";
 import { Dashboard } from "./Dashboard";
 
 const mother: AuthContextValue = {
@@ -53,11 +54,23 @@ afterEach(() => {
   vi.restoreAllMocks();
 });
 
+/** Stands in for the top bar, which shows the dashboard's heading. */
+function HeadingProbe() {
+  const heading = usePageHeading();
+  return heading ? (
+    <header>
+      <p>{heading.eyebrow}</p>
+      <h1>{heading.title}</h1>
+    </header>
+  ) : null;
+}
+
 function renderDashboard() {
   return render(
     <LanguageProvider>
       <AuthContext.Provider value={mother}>
         <MemoryRouter initialEntries={["/dashboard"]}>
+          <HeadingProbe />
           <Dashboard />
         </MemoryRouter>
       </AuthContext.Provider>
@@ -66,47 +79,81 @@ function renderDashboard() {
 }
 
 describe("merged mother dashboard (C1)", () => {
-  it("shows the date and cycle day, quick metrics and the former Health Insights sections", async () => {
+  it("puts the date, cycle day and greeting in the header, and keeps every earlier section", async () => {
     renderDashboard();
-    expect(await screen.findByRole("heading", { level: 1, name: "A calmer way to understand your health today." })).toBeInTheDocument();
+    expect(await screen.findByRole("heading", { level: 1, name: /^Good (morning|afternoon|evening), Ananya$/ })).toBeInTheDocument();
     expect(screen.getByText(/Cycle day 4/)).toBeInTheDocument();
     for (const label of ["PCOS Risk", "PPD Status", "Latest Mood", "Active Symptoms", "7-Day Consistency", "Cycle Rhythm"]) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     }
-    expect(screen.getByText("Emotional Energy Flow Curve")).toBeInTheDocument();
-    expect(screen.getByText("Emotional Balance")).toBeInTheDocument();
-    expect(screen.getByText("Reported Symptom Frequency")).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "How does today feel?" })).toBeInTheDocument();
+    expect(screen.getByRole("img", { name: "Check-in rhythm: 14%" })).toBeInTheDocument(); // 1 of the last 7 days
+    expect(screen.getByText("Reported Symptom Frequency")).toBeInTheDocument(); // Body tab is open first
+    expect(screen.getByRole("heading", { name: "Need someone right now?" })).toBeInTheDocument();
+    expect(screen.getByRole("link", { name: /Call SOS 112/ })).toHaveAttribute("href", "tel:112");
+    expect(screen.getByRole("button", { name: "Open emergency help" })).toBeInTheDocument();
     expect(screen.getByText("Care Suite & Tools")).toBeInTheDocument();
     expect(document.getElementById("mother-dashboard-herreach-card")).not.toBeNull();
-    expect(screen.getByRole("link", { name: /SOS 112/ })).toHaveAttribute("href", "tel:112");
   });
 
-  it("switches between the Symptoms, Cycle, Screenings and Journal tabs", async () => {
+  it("switches between the Body, Cycle, Mind and Journal tabs", async () => {
     const user = userEvent.setup();
     renderDashboard();
     const tabs = await screen.findByRole("tablist");
+    expect(within(tabs).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Body", "Cycle", "Mind", "Journal"]);
     await user.click(within(tabs).getByRole("tab", { name: "Cycle" }));
     expect(screen.getByRole("tabpanel")).toHaveTextContent("Cycle day 4");
     expect(screen.getByRole("tabpanel")).toHaveTextContent("All dates are estimates");
-    await user.click(within(tabs).getByRole("tab", { name: "Screenings" }));
-    expect(screen.getByRole("tabpanel")).toHaveTextContent("PPD Screening Observation");
-    expect(screen.getByRole("tabpanel")).toHaveTextContent("11 / 30");
-    expect(screen.getByRole("tabpanel")).toHaveTextContent("not a psychiatric diagnosis");
-    await user.click(within(tabs).getByRole("tab", { name: "Mood Journal" }));
+    await user.click(within(tabs).getByRole("tab", { name: "Mind" }));
+    const mind = screen.getByRole("tabpanel");
+    expect(mind).toHaveTextContent("PPD Screening Observation");
+    expect(mind).toHaveTextContent("11 / 30");
+    expect(mind).toHaveTextContent("not a psychiatric diagnosis");
+    expect(mind).toHaveTextContent("Emotional Energy Flow Curve");
+    expect(mind).toHaveTextContent("Emotional Balance");
+    await user.click(within(tabs).getByRole("tab", { name: "Journal" }));
     expect(screen.getByRole("tabpanel")).toHaveTextContent("Slow morning");
   });
 
-  it("saves a mood check-in through the existing mood API", async () => {
+  it("places a mood with a chip and saves it through the existing mood API", async () => {
     const createMood = vi.spyOn(api, "createMood").mockResolvedValue({ id: "mo2", mood: "happy", note: "Good walk", created_at: now });
     const user = userEvent.setup();
     renderDashboard();
-    const checkIn = await screen.findByRole("group", { name: "How do you feel?" });
+    const chips = await screen.findByRole("group", { name: "Or choose a mood" });
     const save = screen.getByRole("button", { name: "Save" });
     expect(save).toBeDisabled();
-    await user.click(within(checkIn).getByRole("button", { name: /Happy/ }));
+    await user.click(within(chips).getByRole("button", { name: "Bright" }));
+    expect(within(chips).getByRole("button", { name: "Bright" })).toHaveAttribute("aria-pressed", "true");
+    expect(screen.getByRole("heading", { name: "Today feels Bright" })).toBeInTheDocument();
+    expect(screen.getByText(/Saved in your log as "Happy"/)).toBeInTheDocument();
     await user.type(screen.getByLabelText("Write your private note..."), "Good walk");
     await user.click(save);
     await waitFor(() => expect(createMood).toHaveBeenCalledWith("happy", "Good walk"));
+    expect(await screen.findByText("Check-in saved.")).toBeInTheDocument();
+  });
+
+  it("maps every chip to an existing mood value", async () => {
+    const createMood = vi.spyOn(api, "createMood").mockResolvedValue({ id: "mo3", mood: "sad", note: null, created_at: now });
+    const user = userEvent.setup();
+    renderDashboard();
+    const chips = await screen.findByRole("group", { name: "Or choose a mood" });
+    const expected: [string, string][] = [["Heavy", "sad"], ["Restless", "anxious"], ["Frustrated", "angry"], ["Okay", "tired"], ["Calm", "happy"]];
+    for (const [chip, mood] of expected) {
+      await user.click(within(chips).getByRole("button", { name: chip }));
+      await user.click(screen.getByRole("button", { name: "Save" }));
+      await waitFor(() => expect(createMood).toHaveBeenLastCalledWith(mood, null));
+    }
+  });
+
+  it("moves the marker with the arrow keys and shows recent check-ins", async () => {
+    renderDashboard();
+    const field = await screen.findByRole("group", { name: /Mood field/ });
+    expect(within(field).getByRole("listitem")).toHaveTextContent(/· Tired$/); // last check-in, listed for screen readers
+    fireEvent.keyDown(field, { key: "ArrowDown" }); // first key press starts from the centre
+    expect(screen.getByRole("heading", { name: "Today feels Okay" })).toBeInTheDocument();
+    for (let i = 0; i < 4; i++) fireEvent.keyDown(field, { key: "ArrowDown" });
+    fireEvent.keyDown(field, { key: "ArrowLeft" });
+    expect(screen.getByRole("heading", { name: "Today feels Heavy" })).toBeInTheDocument();
   });
 
   it("opens the symptom-logging modal prefilled from the latest entry", async () => {
@@ -128,12 +175,12 @@ describe("merged mother dashboard (C1)", () => {
     expect(screen.getByText("Fatigue, Sleep")).toBeInTheDocument(); // active symptoms from the latest entry
   });
 
-  it("steps through the next-step suggestions", async () => {
+  it("steps through the gentle steps", async () => {
     const user = userEvent.setup();
     renderDashboard();
     const next = await screen.findByRole("button", { name: "Next step" });
-    const counter = screen.getByText(/^1 \/ \d+$/);
+    expect(screen.getByText(/^Gentle step 1 of \d+/)).toBeInTheDocument();
     await user.click(next);
-    expect(counter.textContent).toMatch(/^2 \/ \d+$/);
+    expect(screen.getByText(/^Gentle step 2 of \d+/)).toBeInTheDocument();
   });
 });

@@ -1,5 +1,5 @@
 import { CalendarDays, CheckCircle2, ChevronRight, Heart, HeartPulse, Moon, Plus, Shield } from "lucide-react";
-import { useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
+import { useId, useMemo, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { Area, AreaChart, Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { Cycle, CyclePrediction, Journal, PCOSPrediction, PPDAssessment, Symptom } from "@/lib/api";
@@ -14,8 +14,9 @@ import { Progress } from "@/components/ui/progress";
 import { useLanguage } from "@/context/useLanguage";
 import type { AnalyticsData } from "./dashboard-data";
 
-type TabKey = "symptoms" | "cycle" | "screenings" | "journal";
-const TAB_ORDER: TabKey[] = ["symptoms", "cycle", "screenings", "journal"];
+export type InsightTab = "body" | "cycle" | "mind" | "journal";
+type TabKey = InsightTab;
+const TAB_ORDER: TabKey[] = ["body", "cycle", "mind", "journal"];
 
 type Props = {
   symptoms: Symptom[];
@@ -30,17 +31,25 @@ type Props = {
   translateRisk: (risk: string | null | undefined) => string;
 };
 
-/** Right column of the dashboard: Body (symptoms), Cycle, Mind (screenings) and Words (journal). */
-export function InsightTabs(props: Props) {
+type TabsProps = Props & {
+  tab: InsightTab;
+  onTabChange: (tab: InsightTab) => void;
+  /** Extra Mind-tab content (the mood charts). */
+  mind: ReactNode;
+  /** Controls above the tabs (time window, refresh). */
+  toolbar: ReactNode;
+};
+
+/** Right column of the dashboard: Body (symptoms), Cycle, Mind (screenings and mood trends) and Journal. */
+export function InsightTabs({ tab, onTabChange: setTab, mind, toolbar, ...props }: TabsProps) {
   const { t } = useLanguage();
-  const [tab, setTab] = useState<TabKey>("symptoms");
   const baseId = useId();
-  const tabRefs = useRef<Record<TabKey, HTMLButtonElement | null>>({ symptoms: null, cycle: null, screenings: null, journal: null });
+  const tabRefs = useRef<Record<TabKey, HTMLButtonElement | null>>({ body: null, cycle: null, mind: null, journal: null });
   const labels: Record<TabKey, string> = {
-    symptoms: t.dashboard.symptomsLabel,
-    cycle: t.dashboard.cycleLabel,
-    screenings: t.dashboard.screeningsTab,
-    journal: t.nav.journal,
+    body: t.today.tabBody,
+    cycle: t.today.tabCycle,
+    mind: t.today.tabMind,
+    journal: t.today.tabJournal,
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -58,8 +67,9 @@ export function InsightTabs(props: Props) {
   };
 
   return (
-    <Card className="flex flex-col p-6">
-      <div role="tablist" aria-label={t.dashboard.latestSignalsTitle} onKeyDown={onKeyDown} className="grid grid-cols-2 gap-1 rounded-2xl bg-lavender-50 p-1 sm:grid-cols-4">
+    <Card id="dashboard-insights" className="flex flex-1 scroll-mt-6 flex-col p-5 md:p-6">
+      {toolbar}
+      <div role="tablist" aria-label={t.dashboard.latestSignalsTitle} onKeyDown={onKeyDown} className="grid grid-cols-4 gap-1 rounded-full bg-lavender-50 p-1 dark:bg-white/5">
         {TAB_ORDER.map((key) => (
           <button
             key={key}
@@ -74,7 +84,7 @@ export function InsightTabs(props: Props) {
             tabIndex={tab === key ? 0 : -1}
             onClick={() => setTab(key)}
             className={cn(
-              "rounded-xl px-2 py-2 text-xs font-black transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+              "min-h-[40px] rounded-full px-2 py-2 text-xs font-black transition sm:text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
               tab === key ? "bg-surface text-primary shadow-soft" : "text-muted hover:text-ink",
             )}
           >
@@ -83,9 +93,14 @@ export function InsightTabs(props: Props) {
         ))}
       </div>
       <div id={`${baseId}-panel-${tab}`} role="tabpanel" aria-labelledby={`${baseId}-tab-${tab}`} tabIndex={0} className="mt-5 flex-1 focus-visible:outline-none">
-        {tab === "symptoms" ? <SymptomsPanel {...props} /> : null}
+        {tab === "body" ? <SymptomsPanel {...props} /> : null}
         {tab === "cycle" ? <CyclePanel {...props} /> : null}
-        {tab === "screenings" ? <ScreeningsPanel {...props} /> : null}
+        {tab === "mind" ? (
+          <div className="space-y-6">
+            <ScreeningsPanel {...props} />
+            {mind}
+          </div>
+        ) : null}
         {tab === "journal" ? <JournalPanel {...props} /> : null}
       </div>
     </Card>
@@ -151,7 +166,7 @@ function SymptomsPanel({ symptoms, windowSymptoms, onLogSymptoms }: Props) {
           <p className="mt-1 text-[11px] text-muted/70">Check in regularly to track physical patterns.</p>
         </div>
       )}
-      <Button size="sm" className="rounded-2xl" onClick={onLogSymptoms}>
+      <Button id="open-symptoms-modal-btn" size="sm" className="rounded-2xl" onClick={onLogSymptoms}>
         <Plus className="mr-1.5 h-3.5 w-3.5" /> Log Symptoms
       </Button>
     </div>
