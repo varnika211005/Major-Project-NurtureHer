@@ -1,0 +1,473 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Cycle tracker — NurtureHer</title>
+<script>
+/* Standalone mini-runtime so this design file opens directly in any browser. */
+class DCLogic{constructor(p){this.props=p||{};this.state={};}
+ setState(u){Object.assign(this.state,typeof u==='function'?u(this.state):u);if(this.__r)this.__r();}}
+(function(){
+const RX=/\{\{([\s\S]+?)\}\}/g;
+function ev(expr,sc){try{return Function('s','with(s){return ('+expr+');}')(sc);}catch(e){return undefined;}}
+function interp(str,sc){const m=str.match(/^\s*\{\{([\s\S]+?)\}\}\s*$/);if(m)return ev(m[1],sc);
+ return str.replace(RX,(_,x)=>{const v=ev(x,sc);return v==null?'':String(v);});}
+function build(node,sc,out){
+ if(node.nodeType===3){out.push(document.createTextNode(String(interp(node.nodeValue,sc)??'')));return;}
+ if(node.nodeType!==1)return;
+ const tag=node.localName;
+ if(tag==='sc-for'){const list=interp(node.getAttribute('list'),sc)||[];const as=node.getAttribute('as')||'item';
+  list.forEach((it,i)=>{const s2=Object.create(sc);s2[as]=it;s2.index=i;node.childNodes.forEach(c=>build(c,s2,out));});return;}
+ if(tag==='sc-if'){if(interp(node.getAttribute('value'),sc))node.childNodes.forEach(c=>build(c,sc,out));return;}
+ if(tag==='helmet')return;
+ const el=document.createElementNS(node.namespaceURI,node.localName);el.__h={};
+ for(const a of node.attributes){const n=a.name;if(n.startsWith('hint-'))continue;
+  if(n.startsWith('on')&&RX.test(a.value)){RX.lastIndex=0;const f=interp(a.value,sc);if(typeof f==='function')el.__h[n.slice(2).toLowerCase()]=f;continue;}
+  RX.lastIndex=0;const v=interp(a.value,sc);if(v===false||v==null)continue;el.setAttribute(n,v===true?'':String(v));}
+ const kids=[];node.childNodes.forEach(c=>build(c,sc,kids));kids.forEach(k=>el.appendChild(k));
+ bind(el);out.push(el);}
+function bind(el){el.__b=el.__b||{};for(const t in el.__h){if(!el.__b[t]){el.__b[t]=1;el.addEventListener(t,e=>{const f=el.__h&&el.__h[t];if(f)f(e);});}}}
+function morph(o,n){
+ if(o.nodeType!==n.nodeType||o.nodeName!==n.nodeName||o.namespaceURI!==n.namespaceURI){o.replaceWith(n);return;}
+ if(o.nodeType===3){if(o.nodeValue!==n.nodeValue)o.nodeValue=n.nodeValue;return;}
+ for(const a of [...o.attributes])if(!n.hasAttribute(a.name))o.removeAttribute(a.name);
+ for(const a of n.attributes)if(o.getAttribute(a.name)!==a.value)o.setAttribute(a.name,a.value);
+ if('value' in o&&n.hasAttribute('value')&&o.value!==n.getAttribute('value')&&document.activeElement!==o)o.value=n.getAttribute('value');
+ o.__h=n.__h;bind(o);
+ const oc=[...o.childNodes],nc=[...n.childNodes];
+ for(let i=0;i<nc.length;i++){if(i<oc.length)morph(oc[i],nc[i]);else o.appendChild(nc[i]);}
+ for(let i=nc.length;i<oc.length;i++)oc[i].remove();}
+document.addEventListener('DOMContentLoaded',()=>{
+ const host=document.getElementById('dc');const tpl=host.content;const helmet=tpl.querySelector('helmet');
+ if(helmet)helmet.querySelectorAll('style,link').forEach(x=>document.head.appendChild(x));
+ const sEl=document.querySelector('script[data-dc-script]');let props={};
+ try{const d=JSON.parse(sEl.getAttribute('data-props')||'{}');for(const k in d)if(!k.startsWith('$')&&'default' in d[k])props[k]=d[k].default;}catch(e){}
+ const Comp=Function('DCLogic',sEl.textContent+';return Component;')(DCLogic);
+ const c=new Comp(props);const root=document.createElement('div');
+ const tplNodes=[...tpl.childNodes];host.replaceWith(root);
+ function render(){const vals=c.renderVals();const out=[];tplNodes.forEach(n=>build(n,vals,out));
+  const fresh=document.createElement('div');out.forEach(x=>fresh.appendChild(x));
+  if(!root.firstChild){[...fresh.childNodes].forEach(x=>root.appendChild(x));}else morph(root,fresh);}
+ c.__r=()=>{if(c.__p)return;c.__p=1;requestAnimationFrame(()=>{c.__p=0;render();});};
+ render();});
+})();
+
+</script>
+</head>
+<body>
+<template id="dc">
+<helmet>
+<style>
+body{margin:0}
+*{box-sizing:border-box}
+:root,[data-theme="dark"]{--bg:#150d26;--rail:#1b1030;--well:#1a1030;--card:#211538;--card2:#2a1c47;--chip:#241740;--text:#f3ecff;--text2:#cfc3ea;--text3:#b6a8d4;--text4:#9b8cc4;--line:rgba(255,255,255,0.08);--line2:rgba(255,255,255,0.14);--line3:rgba(255,255,255,0.22);--fill:rgba(255,255,255,0.05);--fill2:rgba(255,255,255,0.16);--h1:#3d2368;--h2:#231641;--scrim:rgba(21,13,38,0.72);--pink-t:#ff9ec4;--lav-t:#b9a2ff;--mint-t:#8ff0d6;--amber-t:#ffc778;--blue-t:#9dbcff;--sos-t:#ff9aa6;--per-fg:#ffc1d6;--fol-fg:#d3e2ff;--lut-fg:#e6ddff}
+[data-theme="light"]{--bg:#f7f2fb;--rail:#efe7f7;--well:#f1eaf8;--card:#ffffff;--card2:#f4edfa;--chip:#ffffff;--text:#2a1850;--text2:#4a3a72;--text3:#65558d;--text4:#74649b;--line:rgba(60,30,110,0.12);--line2:rgba(60,30,110,0.2);--line3:rgba(60,30,110,0.3);--fill:rgba(60,30,110,0.05);--fill2:rgba(60,30,110,0.12);--h1:#f6e3f1;--h2:#ebe3fb;--scrim:rgba(247,242,251,0.75);--pink-t:#b8286a;--lav-t:#6a45d6;--mint-t:#0b7d66;--amber-t:#8a5a00;--blue-t:#2f5fc4;--sos-t:#c0283f;--per-fg:#a3205d;--fol-fg:#2a4f9e;--lut-fg:#4b2fa8}
+button{font-family:inherit;cursor:pointer}
+a{color:inherit;text-decoration:none}
+input{color-scheme:dark;font-family:inherit}
+@media (max-width:700px){.rail{flex-direction:row !important; flex:1 1 100% !important; max-width:none !important; overflow-x:auto; padding:12px !important; gap:8px !important}.rail .railspacer{display:none}}
+</style>
+</helmet>
+<div data-theme="{{theme}}" style="position:relative; min-height:100vh; background:var(--bg); color:var(--text); font-family:'DM Sans',system-ui,sans-serif; font-size:15px; line-height:1.5; display:flex; flex-wrap:wrap; align-items:stretch">
+
+<!-- ICON RAIL -->
+<aside class="rail" style="flex:1 1 88px; max-width:88px; background:var(--rail); border-right:1px solid var(--line); padding:20px 10px; display:flex; flex-direction:column; align-items:center; gap:6px">
+<div style="width:40px; height:40px; border-radius:50%; background:linear-gradient(135deg,#ff9ec4,#b9a2ff); display:flex; align-items:center; justify-content:center; margin-bottom:14px; flex:0 0 auto">
+<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1a0f2e" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20s-7-4.5-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.5-7 10-7 10z"></path></svg>
+</div>
+<sc-for list="{{nav}}" as="n" hint-placeholder-count="6">
+<a href="{{n.href}}" aria-label="{{n.label}}" style="flex:0 0 auto; width:68px; min-height:58px; border-radius:16px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-size:12px; font-weight:500; background:{{n.bg}}; color:{{n.fg}}">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{n.d}}"></path></svg>
+<span>{{n.label}}</span>
+</a>
+</sc-for>
+<div class="railspacer" style="flex:1"></div>
+<a href="#" aria-label="Emergency help" style="flex:0 0 auto; width:68px; min-height:58px; border-radius:16px; display:flex; flex-direction:column; align-items:center; justify-content:center; gap:3px; font-size:12px; font-weight:600; background:rgba(255,122,138,0.12); color:var(--sos-t)">
+<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"></path></svg>
+<span>Help</span>
+</a>
+</aside>
+
+<!-- MAIN -->
+<main style="flex:999 1 560px; min-width:0; padding:24px 32px; display:flex; flex-direction:column; gap:20px">
+
+<header style="display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between">
+<div>
+<div style="font-size:13px; color:var(--text3)">Cycle tracker</div>
+<h1 style="margin:0; font-family:'Fraunces',Georgia,serif; font-weight:400; font-size:28px; letter-spacing:-0.01em">Your cycle, ten years ahead</h1>
+</div>
+<div style="display:flex; flex-wrap:wrap; gap:10px; align-items:center">
+<button type="button" onClick="{{toggleTheme}}" aria-label="{{themeLabel}}" style="width:44px; height:44px; border-radius:50%; background:var(--chip); border:1px solid var(--line); color:var(--text); display:flex; align-items:center; justify-content:center">
+<sc-if value="{{isDark}}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"></path></svg></sc-if>
+<sc-if value="{{isLight}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"></path></svg></sc-if>
+</button>
+<button type="button" onClick="{{openModal}}" style="min-height:44px; padding:0 20px; border-radius:999px; border:1px solid var(--line3); background:var(--chip); color:var(--text); font-size:14px; font-weight:600">Edit my details</button>
+<button type="button" style="min-height:44px; padding:0 16px; border-radius:999px; background:rgba(255,122,138,0.12); border:1px solid rgba(255,122,138,0.5); color:var(--sos-t); font-weight:700; font-size:14px">SOS 112</button>
+</div>
+</header>
+
+<section style="flex:1 1 auto; display:flex; flex-wrap:wrap; gap:20px; align-items:flex-start">
+
+<!-- LEFT -->
+<div style="flex:1 1 400px; max-width:520px; min-width:0; display:flex; flex-direction:column; gap:20px">
+
+<!-- Right now -->
+<div style="background:radial-gradient(120% 140% at 0% 0%, var(--h1) 0%, var(--h2) 60%, var(--card) 100%); border:1px solid var(--line); border-radius:28px; padding:24px; display:flex; flex-direction:column; gap:18px">
+<sc-if value="{{valid}}" hint-placeholder-val="{{ true }}">
+<div style="display:flex; flex-wrap:wrap; gap:20px; align-items:center">
+<div style="position:relative; width:170px; height:170px; flex:0 0 auto">
+<svg viewBox="0 0 120 120" width="170" height="170" role="img" aria-label="Cycle wheel with your four phases">
+<circle cx="60" cy="60" r="48" style="fill:none; stroke:var(--fill); stroke-width:12"></circle>
+<sc-for list="{{ring}}" as="g" hint-placeholder-count="4">
+<circle cx="60" cy="60" r="48" transform="rotate(-90 60 60)" style="fill:none; stroke-width:12; stroke:{{g.color}}; stroke-dasharray:{{g.dash}}; stroke-dashoffset:{{g.off}}"></circle>
+</sc-for>
+<sc-if value="{{showMarker}}" hint-placeholder-val="{{ true }}">
+<circle cx="{{mx}}" cy="{{my}}" r="7" style="fill:var(--bg); stroke:var(--text); stroke-width:3"></circle>
+</sc-if>
+</svg>
+<div style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; text-align:center">
+<span style="font-size:12px; color:var(--text3)">{{ringTop}}</span>
+<span style="font-family:'Fraunces',Georgia,serif; font-size:36px; line-height:1.1">{{ringBig}}</span>
+<span style="font-size:12px; color:var(--text3)">{{ringBottom}}</span>
+</div>
+</div>
+<div style="flex:1 1 180px; min-width:0">
+<div style="font-size:12px; font-weight:700; letter-spacing:0.12em; color:var(--text3)">RIGHT NOW</div>
+<div style="font-family:'Fraunces',Georgia,serif; font-size:30px; line-height:1.15; margin-top:4px; color:{{nowColor}}">{{nowPhase}}</div>
+<p style="margin:6px 0 0; font-size:14px; color:var(--text2)">{{nowTip}}</p>
+</div>
+</div>
+<div style="display:flex; flex-wrap:wrap; gap:10px">
+<div style="flex:1 1 140px; background:var(--fill); border-radius:16px; padding:12px 14px"><div style="font-size:12px; color:var(--text3)">Next period</div><div style="font-weight:600; font-size:16px; color:var(--pink-t)">{{nextPeriod}}</div><div style="font-size:12px; color:var(--text2)">{{nextIn}}</div></div>
+<div style="flex:1 1 140px; background:var(--fill); border-radius:16px; padding:12px 14px"><div style="font-size:12px; color:var(--text3)">Next ovulation</div><div style="font-weight:600; font-size:16px; color:var(--amber-t)">{{nextOv}}</div><div style="font-size:12px; color:var(--text2)">Fertile {{nextFertile}}</div></div>
+</div>
+</sc-if>
+<sc-if value="{{invalid}}" hint-placeholder-val="{{ false }}">
+<div style="padding:30px 10px; text-align:center; color:var(--text2)">Add the date your last period started and your cycle appears here.</div>
+</sc-if>
+</div>
+
+<!-- Phases -->
+<div style="background:var(--card); border:1px solid var(--line); border-radius:28px; padding:22px 22px 20px; display:flex; flex-direction:column; gap:14px">
+<div style="display:flex; align-items:center; justify-content:space-between; gap:10px">
+<button type="button" aria-label="Previous cycle" onClick="{{prevCycle}}" style="width:44px; height:44px; flex:0 0 auto; border-radius:50%; background:var(--card2); border:1px solid var(--line2); color:var(--text); opacity:{{prevOpacity}}"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"></path></svg></button>
+<div style="text-align:center; min-width:0">
+<div style="font-size:12px; font-weight:700; letter-spacing:0.1em; color:var(--text3)">{{cycleBadge}}</div>
+<div style="font-family:'Fraunces',Georgia,serif; font-size:20px">{{cycleTitle}}</div>
+</div>
+<button type="button" aria-label="Next cycle" onClick="{{nextCycle}}" style="width:44px; height:44px; flex:0 0 auto; border-radius:50%; background:var(--card2); border:1px solid var(--line2); color:var(--text)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"></path></svg></button>
+</div>
+<div style="display:flex; flex-direction:column; gap:10px">
+<sc-for list="{{phases}}" as="p" hint-placeholder-count="4">
+<div style="display:flex; gap:14px; border-radius:18px; padding:12px 14px; background:{{p.bg}}; border:1.5px solid {{p.border}}">
+<span style="flex:0 0 6px; border-radius:3px; background:{{p.color}}"></span>
+<div style="min-width:0; flex:1">
+<div style="display:flex; flex-wrap:wrap; justify-content:space-between; gap:2px 10px; align-items:baseline"><span style="font-weight:600">{{p.name}}</span><span style="font-size:12px; color:var(--text3)">{{p.days}}</span></div>
+<div style="font-size:15px; font-weight:600; color:{{p.tcolor}}">{{p.range}}</div>
+<div style="font-size:13px; color:var(--text2)">{{p.tip}}</div>
+</div>
+</div>
+</sc-for>
+</div>
+<div style="font-size:13px; color:var(--text2); background:var(--card2); border-radius:14px; padding:10px 14px">Fertile window: <strong style="color:var(--amber-t)">{{fertile}}</strong></div>
+</div>
+</div>
+
+<!-- CALENDAR -->
+<div style="flex:1.3 1 520px; min-width:0; background:var(--card); border:1px solid var(--line); border-radius:28px; padding:22px 22px 8px; display:flex; flex-direction:column; gap:12px">
+<div style="display:flex; flex-wrap:wrap; gap:6px 16px; font-size:12px; color:var(--text2)">
+<span style="display:inline-flex; align-items:center; gap:6px"><span style="width:12px; height:12px; border-radius:4px; background:#ff8fb3"></span>Period</span>
+<span style="display:inline-flex; align-items:center; gap:6px"><span style="width:12px; height:12px; border-radius:4px; border:1.5px dashed #ff8fb3"></span>Predicted period</span>
+<span style="display:inline-flex; align-items:center; gap:6px"><span style="width:12px; height:12px; border-radius:4px; background:rgba(122,167,255,0.35)"></span>Follicular</span>
+<span style="display:inline-flex; align-items:center; gap:6px"><span style="width:12px; height:12px; border-radius:4px; background:#ffc778"></span>Ovulation</span>
+<span style="display:inline-flex; align-items:center; gap:6px"><span style="width:12px; height:12px; border-radius:4px; background:rgba(185,162,255,0.35)"></span>Luteal</span>
+<span style="display:inline-flex; align-items:center; gap:6px"><span style="width:12px; height:12px; border-radius:50%; box-shadow:0 0 0 2px var(--text)"></span>Today</span>
+</div>
+<div style="display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px; padding:0 4px; text-align:center; font-size:12px; font-weight:600; color:var(--text4)" aria-hidden="true">
+<span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+</div>
+<div onScroll="{{onScroll}}" style="height:640px; overflow-y:auto; padding:0 4px 16px; display:flex; flex-direction:column; gap:26px; border-top:1px solid var(--line); padding-top:14px">
+<sc-for list="{{months}}" as="m" hint-placeholder-count="3">
+<div>
+<div style="display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:4px 12px; margin-bottom:10px">
+<h2 style="margin:0; font-family:'Fraunces',Georgia,serif; font-weight:400; font-size:22px">{{m.title}}</h2>
+<span style="font-size:12px; color:var(--pink-t)">{{m.note}}</span>
+</div>
+<div style="display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:6px">
+<sc-for list="{{m.cells}}" as="c" hint-placeholder-count="30">
+<div title="{{c.tip}}" style="height:42px; border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:14px; font-weight:600; background:{{c.bg}}; color:{{c.fg}}; border:{{c.border}}; box-shadow:{{c.ring}}">{{c.label}}</div>
+</sc-for>
+</div>
+</div>
+</sc-for>
+<div style="text-align:center; font-size:13px; color:var(--text4); padding:6px 0 4px">{{endNote}}</div>
+</div>
+</div>
+</section>
+</main>
+
+<!-- DETAILS POP-UP -->
+<sc-if value="{{open}}" hint-placeholder-val="{{ true }}">
+<div style="position:absolute; inset:0; z-index:50; display:flex; align-items:center; justify-content:center; padding:20px; background:var(--scrim); backdrop-filter:blur(8px)">
+<div role="dialog" aria-modal="true" aria-labelledby="dlgTitle" style="width:100%; max-width:540px; max-height:100%; overflow:auto; background:var(--card); border:1px solid var(--line2); border-radius:28px; padding:28px; display:flex; flex-direction:column; gap:22px; box-shadow:0 30px 80px rgba(0,0,0,0.5)">
+
+<div style="display:flex; gap:18px; align-items:center">
+<svg viewBox="0 0 120 120" width="84" height="84" aria-hidden="true" style="flex:0 0 auto">
+<circle cx="60" cy="60" r="48" style="fill:none; stroke:var(--fill); stroke-width:14"></circle>
+<sc-for list="{{ring}}" as="g" hint-placeholder-count="4">
+<circle cx="60" cy="60" r="48" transform="rotate(-90 60 60)" style="fill:none; stroke-width:14; stroke:{{g.color}}; stroke-dasharray:{{g.dash}}; stroke-dashoffset:{{g.off}}"></circle>
+</sc-for>
+</svg>
+<div>
+<h2 id="dlgTitle" style="margin:0; font-family:'Fraunces',Georgia,serif; font-weight:400; font-size:26px; line-height:1.15">Let's map your cycle</h2>
+<p style="margin:4px 0 0; font-size:13px; color:var(--text3)">Three quick things. The wheel and calendar update as you go.</p>
+</div>
+</div>
+
+<div style="display:flex; flex-direction:column; gap:10px">
+<label for="lastDate" style="font-weight:600">When did your last period start?</label>
+<input id="lastDate" type="date" value="{{dateStr}}" onChange="{{setDate}}" style="min-height:48px; border-radius:14px; border:1px solid var(--line2); background:var(--well); color:var(--text); padding:0 14px; font-size:16px">
+<div style="display:flex; flex-wrap:wrap; gap:8px">
+<sc-for list="{{quick}}" as="q" hint-placeholder-count="3">
+<button type="button" onClick="{{q.pick}}" style="min-height:40px; padding:0 16px; border-radius:999px; font-size:13px; font-weight:600; color:var(--text); background:{{q.bg}}; border:1.5px solid {{q.border}}">{{q.label}}</button>
+</sc-for>
+</div>
+</div>
+
+<div style="display:flex; flex-wrap:wrap; gap:16px 24px">
+<div style="flex:1 1 200px; display:flex; flex-direction:column; gap:8px">
+<div id="perLbl" style="font-weight:600">How many days does your period last?</div>
+<div role="group" aria-labelledby="perLbl" style="display:flex; align-items:center; gap:14px">
+<button type="button" aria-label="Fewer period days" onClick="{{perMinus}}" style="width:48px; height:48px; border-radius:50%; background:var(--card2); border:1px solid var(--fill2); color:var(--text); font-size:22px; line-height:1">−</button>
+<div aria-live="polite" style="min-width:64px; text-align:center"><span style="font-family:'Fraunces',Georgia,serif; font-size:40px; line-height:1">{{per}}</span><span style="font-size:13px; color:var(--text3)"> days</span></div>
+<button type="button" aria-label="More period days" onClick="{{perPlus}}" style="width:48px; height:48px; border-radius:50%; background:var(--card2); border:1px solid var(--fill2); color:var(--text); font-size:22px; line-height:1">+</button>
+</div>
+</div>
+<div style="flex:1 1 200px; display:flex; flex-direction:column; gap:8px">
+<div id="lenLbl" style="font-weight:600">How long is your whole cycle?</div>
+<div role="group" aria-labelledby="lenLbl" style="display:flex; align-items:center; gap:14px">
+<button type="button" aria-label="Shorter cycle" onClick="{{lenMinus}}" style="width:48px; height:48px; border-radius:50%; background:var(--card2); border:1px solid var(--fill2); color:var(--text); font-size:22px; line-height:1">−</button>
+<div aria-live="polite" style="min-width:64px; text-align:center"><span style="font-family:'Fraunces',Georgia,serif; font-size:40px; line-height:1">{{len}}</span><span style="font-size:13px; color:var(--text3)"> days</span></div>
+<button type="button" aria-label="Longer cycle" onClick="{{lenPlus}}" style="width:48px; height:48px; border-radius:50%; background:var(--card2); border:1px solid var(--fill2); color:var(--text); font-size:22px; line-height:1">+</button>
+</div>
+</div>
+</div>
+<p style="margin:-8px 0 0; font-size:12px; color:var(--text4)">Cycle length runs from the first day of one period to the first day of the next. Around 28 is common, but yours can differ.</p>
+
+<button type="button" onClick="{{closeModal}}" style="min-height:52px; border-radius:16px; border:0; background:{{ctaBg}}; color:{{ctaFg}}; font-size:16px; font-weight:700">{{ctaLabel}}</button>
+</div>
+</div>
+</sc-if>
+
+</div>
+</template>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":1440,"height":960}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { theme: this.readTheme(), open: true, dateStr: this.iso(this.todayDn() - 5), per: 5, len: 30, sel: null, shown: 12 };
+  }
+  readTheme() { try { return localStorage.getItem('nh-theme') === 'light' ? 'light' : 'dark'; } catch (err) { return 'dark'; } }
+  todayDn() {
+    const n = new Date();
+    return Math.round(Date.UTC(n.getFullYear(), n.getMonth(), n.getDate()) / 86400000);
+  }
+  pad(n) { return (n < 10 ? '0' : '') + n; }
+  iso(dn) {
+    const d = new Date(dn * 86400000);
+    return d.getUTCFullYear() + '-' + this.pad(d.getUTCMonth() + 1) + '-' + this.pad(d.getUTCDate());
+  }
+  fmt(dn) {
+    const M = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const d = new Date(dn * 86400000);
+    return d.getUTCDate() + ' ' + M[d.getUTCMonth()];
+  }
+  fmtY(dn) { return this.fmt(dn) + ' ' + new Date(dn * 86400000).getUTCFullYear(); }
+  parse(s) {
+    const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(s || '');
+    if (!m || +m[1] < 2000) return null;
+    return Math.round(Date.UTC(+m[1], +m[2] - 1, +m[3]) / 86400000);
+  }
+  range(a, b) { return a === b ? this.fmt(a) : this.fmt(a) + ' – ' + this.fmt(b); }
+
+  renderVals() {
+    const s = this.state;
+    const P = s.per, L = s.len;
+    const today = this.todayDn();
+    const startDn = this.parse(s.dateStr);
+    const valid = startDn !== null;
+
+    const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+    const COL = { period: '#ff8fb3', fol: '#7aa7ff', ov: '#ffc778', lut: '#b9a2ff' };
+    const TCOL = { period: 'var(--pink-t)', fol: 'var(--blue-t)', ov: 'var(--amber-t)', lut: 'var(--lav-t)' };
+    const NAME = { period: 'Period', fol: 'Follicular', ov: 'Ovulation', lut: 'Luteal' };
+    const TIP = {
+      period: 'Rest and warmth help. Energy and mood often dip, so go easy on yourself.',
+      fol: 'Energy tends to rise. A good window for new plans and gentle exercise.',
+      ov: 'Many people feel most social and confident around now.',
+      lut: 'Mood can feel more sensitive before your period. Extra sleep and calm routines help.',
+    };
+    const ov = Math.max(L - 14, P + 1);
+    const ovS = Math.max(P + 1, ov - 1);
+    const ovE = Math.min(L, ov + 1);
+    const phaseOf = (d) => (d <= P ? 'period' : d >= ovS && d <= ovE ? 'ov' : d < ovS ? 'fol' : 'lut');
+    const defs = [
+      { key: 'period', a: 1, b: P },
+      { key: 'fol', a: P + 1, b: ovS - 1 },
+      { key: 'ov', a: ovS, b: ovE },
+      { key: 'lut', a: ovE + 1, b: L },
+    ].filter((x) => x.b >= x.a);
+
+    // ring
+    const C = 2 * Math.PI * 48;
+    const ring = defs.map((x) => {
+      const len = ((x.b - x.a + 1) / L) * C;
+      return { color: COL[x.key], dash: Math.max(len - 2.5, 0.5).toFixed(2) + ' ' + C.toFixed(2), off: (-(((x.a - 1) / L) * C + 1.25)).toFixed(2) };
+    });
+
+    const modalVals = {
+      theme: s.theme, isDark: s.theme !== 'light', isLight: s.theme === 'light',
+      themeLabel: s.theme === 'light' ? 'Switch to dark mode' : 'Switch to light mode',
+      toggleTheme: () => { const n = this.state.theme === 'light' ? 'dark' : 'light'; try { localStorage.setItem('nh-theme', n); } catch (err) {} this.setState({ theme: n }); },
+      open: s.open,
+      dateStr: s.dateStr,
+      per: P, len: L,
+      setDate: (e) => this.setState({ dateStr: e.target.value, sel: null }),
+      perMinus: () => this.setState({ per: Math.max(2, P - 1) }),
+      perPlus: () => this.setState({ per: Math.min(10, P + 1) }),
+      lenMinus: () => this.setState({ len: Math.max(21, L - 1), sel: null }),
+      lenPlus: () => this.setState({ len: Math.min(45, L + 1), sel: null }),
+      closeModal: () => { if (this.parse(this.state.dateStr) !== null) this.setState({ open: false, shown: 12 }); },
+      openModal: () => this.setState({ open: true }),
+      ctaBg: valid ? 'linear-gradient(90deg,#ff9ec4,#b9a2ff)' : 'var(--fill2)',
+      ctaFg: valid ? '#1a0f2e' : 'var(--text4)',
+      ctaLabel: valid ? 'Show my calendar' : 'Pick a start date to continue',
+      quick: [['Today', 0], ['Yesterday', 1], ['A week ago', 7]].map(([label, back]) => {
+        const on = s.dateStr === this.iso(today - back);
+        return { label, bg: on ? 'var(--fill2)' : 'var(--fill)', border: on ? 'var(--text)' : 'var(--line2)', pick: () => this.setState({ dateStr: this.iso(today - back), sel: null }) };
+      }),
+    };
+
+    const rail = (label, d, on, href) => ({ label, d, href, bg: on ? 'linear-gradient(135deg,#ff9ec4,#b9a2ff)' : 'transparent', fg: on ? '#1a0f2e' : 'var(--text2)' });
+    const nav = [
+      rail('Today', 'M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z', false, 'MergedDashboard_design.html'),
+      rail('Coach', 'M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z', false, '#'),
+      rail('Journal', 'M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z', false, '#'),
+      rail('Cycle', 'M4 6h16v14H4zM4 10h16M8 3v4M16 3v4', true, '#'),
+      rail('Screening', 'M12 3l7 3v5c0 5-3 8-7 10-4-2-7-5-7-10V6z', false, '#'),
+      rail('Tools', 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7h-7zM13 13h7v7h-7z', false, '#'),
+    ];
+
+    if (!valid) {
+      return Object.assign({ nav, valid: false, invalid: true, ring, months: [], endNote: 'Choose a start date to see your calendar.', onScroll: () => {},
+        showMarker: false, mx: 60, my: 12, ringTop: '', ringBig: '', ringBottom: '', nowColor: 'var(--text)', nowPhase: '', nowTip: '', nextPeriod: '', nextIn: '', nextOv: '', nextFertile: '',
+        prevCycle: () => {}, nextCycle: () => {}, prevOpacity: 0.4, cycleBadge: '', cycleTitle: '', phases: [], fertile: '' }, modalVals);
+    }
+
+    // where is today in the cycle
+    const diffNow = today - startDn;
+    const cycNow = diffNow >= 0 ? Math.floor(diffNow / L) : 0;
+    const dayNow = diffNow >= 0 ? (diffNow % L) + 1 : 0;
+    const baseNow = startDn + cycNow * L;
+    const phaseNow = dayNow ? phaseOf(dayNow) : null;
+
+    let nextPeriodDn = diffNow >= 0 ? startDn + (cycNow + 1) * L : startDn;
+    let ovDn = baseNow + ov - 1;
+    if (diffNow >= 0 && ovDn < today) ovDn += L;
+    const inDays = nextPeriodDn - today;
+
+    // selected cycle
+    const endDn = Math.round(Date.UTC(new Date().getFullYear() + 10, new Date().getMonth(), new Date().getDate()) / 86400000);
+    const maxCycle = Math.max(0, Math.floor((endDn - startDn) / L));
+    const sel = Math.max(0, Math.min(maxCycle, s.sel == null ? cycNow : s.sel));
+    const base = startDn + sel * L;
+    const phases = defs.map((x) => {
+      const isNow = phaseNow === x.key && sel === cycNow;
+      const n = x.b - x.a + 1;
+      return {
+        name: NAME[x.key], color: COL[x.key], tcolor: TCOL[x.key], tip: TIP[x.key],
+        range: this.range(base + x.a - 1, base + x.b - 1),
+        days: n + (n === 1 ? ' day' : ' days'),
+        bg: isNow ? 'var(--fill)' : 'transparent',
+        border: isNow ? COL[x.key] : 'var(--line)',
+      };
+    });
+    const badge = sel < cycNow || (diffNow < 0 ? false : false) ? 'PAST CYCLE' : sel === cycNow && diffNow >= 0 ? 'CURRENT CYCLE' : sel === 0 ? 'YOUR LOGGED CYCLE' : 'PREDICTED CYCLE';
+
+    // calendar months
+    const nowD = new Date();
+    const todayIdx = nowD.getFullYear() * 12 + nowD.getMonth();
+    const sD = new Date(startDn * 86400000);
+    const startIdx = sD.getUTCFullYear() * 12 + sD.getUTCMonth();
+    const calStart = Math.max(startIdx, todayIdx - 1);
+    const calEnd = todayIdx + 120;
+    const total = calEnd - calStart + 1;
+    const shownN = Math.min(total, s.shown);
+    const months = [];
+    for (let i = 0; i < shownN; i++) {
+      const idx = calStart + i;
+      const y = Math.floor(idx / 12), m = idx % 12;
+      const first = new Date(Date.UTC(y, m, 1)).getUTCDay();
+      const dim = new Date(Date.UTC(y, m + 1, 0)).getUTCDate();
+      const mStart = Math.round(Date.UTC(y, m, 1) / 86400000);
+      const cells = [];
+      for (let b = 0; b < first; b++) cells.push({ label: '', bg: 'transparent', fg: 'transparent', border: '1.5px solid transparent', ring: 'none', tip: '' });
+      const starts = [];
+      for (let d = 1; d <= dim; d++) {
+        const dn = mStart + d - 1;
+        const diff = dn - startDn;
+        let bg = 'transparent', fg = 'var(--text4)', border = '1.5px solid transparent', tip = '';
+        if (diff >= 0) {
+          const cyc = Math.floor(diff / L);
+          const cd = (diff % L) + 1;
+          const ph = phaseOf(cd);
+          tip = NAME[ph] + ' · cycle day ' + cd + (cyc > 0 ? ' · predicted' : '');
+          if (cd === 1) starts.push(this.fmt(dn));
+          if (ph === 'period') {
+            if (cyc === 0) { bg = '#ff8fb3'; fg = '#2a0b1c'; }
+            else { bg = 'rgba(255,143,179,0.14)'; fg = 'var(--per-fg)'; border = '1.5px dashed #ff8fb3'; }
+          } else if (ph === 'ov') { bg = '#ffc778'; fg = '#2a1c00'; }
+          else if (ph === 'fol') { bg = 'rgba(122,167,255,0.2)'; fg = 'var(--fol-fg)'; }
+          else { bg = 'rgba(185,162,255,0.2)'; fg = 'var(--lut-fg)'; }
+        }
+        const isToday = dn === today;
+        cells.push({ label: d, bg, fg, border, tip, ring: isToday ? '0 0 0 2px var(--card), 0 0 0 4px var(--text)' : 'none' });
+      }
+      months.push({ title: MONTHS[m] + ' ' + y, note: starts.length ? 'Period starts ' + starts.join(', ') : '', cells });
+    }
+
+    const mAng = ((dayNow - 0.5) / L) * 2 * Math.PI - Math.PI / 2;
+    return Object.assign({
+      nav, ring, valid: true, invalid: false,
+      showMarker: diffNow >= 0, mx: (60 + 48 * Math.cos(mAng)).toFixed(2), my: (60 + 48 * Math.sin(mAng)).toFixed(2),
+      ringTop: diffNow >= 0 ? 'Cycle day' : 'Starts',
+      ringBig: diffNow >= 0 ? dayNow : this.fmt(startDn),
+      ringBottom: diffNow >= 0 ? 'of ' + L : '',
+      nowColor: phaseNow ? TCOL[phaseNow] : 'var(--text)',
+      nowPhase: phaseNow ? NAME[phaseNow] + ' phase' : 'Your first cycle begins soon',
+      nowTip: phaseNow ? TIP[phaseNow] : 'Your calendar starts on the date you chose.',
+      nextPeriod: this.fmtY(nextPeriodDn),
+      nextIn: inDays <= 0 ? 'Due today' : inDays === 1 ? 'Tomorrow' : 'In ' + inDays + ' days',
+      nextOv: this.fmt(ovDn),
+      nextFertile: this.range(ovDn - 5, ovDn + 1),
+      prevCycle: () => this.setState({ sel: Math.max(0, sel - 1) }),
+      nextCycle: () => this.setState({ sel: Math.min(maxCycle, sel + 1) }),
+      prevOpacity: sel === 0 ? 0.35 : 1,
+      cycleBadge: badge,
+      cycleTitle: this.fmt(base) + ' – ' + this.fmtY(base + L - 1),
+      phases,
+      fertile: this.range(base + ov - 6, base + ov),
+      months,
+      endNote: shownN < total ? 'Keep scrolling for more months' : 'Showing through ' + MONTHS[calEnd % 12] + ' ' + Math.floor(calEnd / 12),
+      onScroll: (e) => {
+        const el = e.currentTarget;
+        if (el && el.scrollTop + el.clientHeight > el.scrollHeight - 700 && this.state.shown < total) {
+          this.setState({ shown: Math.min(total, this.state.shown + 12) });
+        }
+      },
+    }, modalVals);
+  }
+}
+</script>
+</body>
+</html>

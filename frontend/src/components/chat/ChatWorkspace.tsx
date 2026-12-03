@@ -29,6 +29,7 @@ import {
   type DoctorPatientItem,
 } from "@/lib/api";
 import { LanguageContext } from "@/context/language-context";
+import { MarkdownMessage } from "@/components/chat/MarkdownMessage";
 import {
   type AudioRecorderHandle,
   startAudioRecorder,
@@ -609,9 +610,10 @@ export function ChatWorkspace({ role, patients = [] }: ChatWorkspaceProps) {
                             )}
                           </div>
 
-                          <div className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800 dark:text-slate-100">
-                            {msg.response}
-                          </div>
+                          <MarkdownMessage
+                            content={msg.response}
+                            className="text-sm leading-relaxed text-slate-800 dark:text-slate-100"
+                          />
 
                           {/* Action Row: Listen + Sources Toggle */}
                           <div className="flex flex-wrap items-center gap-2 pt-1">

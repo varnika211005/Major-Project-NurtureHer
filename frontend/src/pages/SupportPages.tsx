@@ -14,6 +14,7 @@ import { useNavigate } from "react-router-dom";
 import { api, ChatMessage, Profile } from "@/lib/api";
 import { formatDate } from "@/lib/locale";
 import { IconNote } from "@/components/common/InfoBlocks";
+import { MarkdownMessage } from "@/components/chat/MarkdownMessage";
 import { EmptyState, LoadingSkeleton } from "@/components/common/States";
 import { Page } from "@/components/common/Page";
 import { SectionHeader, Timeline } from "@/components/common/Premium";
@@ -805,7 +806,7 @@ export function ChatHistoryPage() {
                   {item.language}
                 </span>
               </div>
-              <p className="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-muted dark:text-white/70">{item.response}</p>
+              <MarkdownMessage content={item.response} className="mt-2 text-xs leading-relaxed text-muted dark:text-white/70" />
             </Card>
           ))
         ) : (

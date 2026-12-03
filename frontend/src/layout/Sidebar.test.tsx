@@ -89,7 +89,8 @@ describe("Sidebar responsive layout", () => {
     expect(screen.getByRole("link", { name: "Dashboard" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "AI Health Coach" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Cycle Tracker" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Logout" })).toBeInTheDocument();
+    // A3: mothers sign out from Settings; the sidebar no longer has a Logout item.
+    expect(screen.queryByRole("link", { name: "Logout" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "NurtureHer" })).toBeInTheDocument();
     expect(screen.getByTestId("brand-icon").querySelector("img")).toHaveAttribute("src", "/nurtureher-icon.png");

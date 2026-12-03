@@ -25,6 +25,7 @@ import {
 } from "lucide-react";
 import { api, ChatMessage, DoctorPatientItem, FacilityItem, OfficialHelpline } from "@/lib/api";
 import { ChatWorkspace } from "@/components/chat/ChatWorkspace";
+import { MarkdownMessage } from "@/components/chat/MarkdownMessage";
 import { formatDate, formatDateTime } from "@/lib/locale";
 import { generatePrintableReportWindow } from "@/lib/reportPdf";
 import { Page } from "@/components/common/Page";
@@ -62,20 +63,13 @@ export function DoctorDashboard() {
   const [error, setError] = useState("");
   const [searchQuery, setSearchQuery] = useState("");
   const [riskFilter, setRiskFilter] = useState<"all" | "high" | "moderate" | "low">("all");
-  const [searchParams] = useSearchParams();
-  const [portalTab, setPortalTab] = useState<"patients" | "assistant" | "herreach">(
-    searchParams.get("tab") === "assistant"
-      ? "assistant"
-      : searchParams.get("tab") === "herreach"
-        ? "herreach"
-        : "patients",
-  );
-
-  useEffect(() => {
-    const tab = searchParams.get("tab");
-    if (tab === "assistant") setPortalTab("assistant");
-    else if (tab === "herreach") setPortalTab("herreach");
-  }, [searchParams]);
+  // The URL's ?tab= is the single source of truth, so the sidebar highlight and the visible tab always agree.
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get("tab");
+  const portalTab: "patients" | "assistant" | "herreach" =
+    tabParam === "assistant" || tabParam === "herreach" ? tabParam : "patients";
+  const setPortalTab = (tab: "patients" | "assistant" | "herreach") =>
+    setSearchParams(tab === "patients" ? {} : { tab });
 
   // Selected patient for detail inspection drawer/modal
   const [selectedPatientId, setSelectedPatientId] = useState<string | null>(null);
@@ -233,9 +227,9 @@ export function DoctorDashboard() {
         <button
           type="button"
           onClick={() => setPortalTab("patients")}
-          className={`flex items-center gap-2 rounded-2xl px-5 py-2.5 text-sm font-black transition ${
+          className={`flex items-center gap-2 rounded-2xl px-5 py-2.5 text-left text-sm font-black leading-snug transition [&>svg]:shrink-0 ${
             portalTab === "patients"
-                ? "bg-primary text-onbrand shadow-glow"
+                ? "bg-primary text-onbrand shadow-glow [&>svg]:text-current"
                 : "bg-surface text-ink hover:bg-lavender-50"
           }`}
         >
@@ -245,9 +239,9 @@ export function DoctorDashboard() {
           id="doctor-assistant-tab"
           type="button"
           onClick={() => setPortalTab("assistant")}
-          className={`flex items-center gap-2 rounded-2xl px-5 py-2.5 text-sm font-black transition ${
+          className={`flex items-center gap-2 rounded-2xl px-5 py-2.5 text-left text-sm font-black leading-snug transition [&>svg]:shrink-0 ${
             portalTab === "assistant"
-                ? "bg-primary text-onbrand shadow-glow"
+                ? "bg-primary text-onbrand shadow-glow [&>svg]:text-current"
                 : "bg-surface text-ink hover:bg-lavender-50"
           }`}
         >
@@ -257,9 +251,9 @@ export function DoctorDashboard() {
           id="doctor-herreach-tab"
           type="button"
           onClick={() => setPortalTab("herreach")}
-          className={`flex items-center gap-2 rounded-2xl px-5 py-2.5 text-sm font-black transition ${
+          className={`flex items-center gap-2 rounded-2xl px-5 py-2.5 text-left text-sm font-black leading-snug transition [&>svg]:shrink-0 ${
             portalTab === "herreach"
-                ? "bg-primary text-onbrand shadow-glow"
+                ? "bg-primary text-onbrand shadow-glow [&>svg]:text-current"
                 : "bg-surface text-ink hover:bg-lavender-50"
           }`}
         >
@@ -610,7 +604,7 @@ export function DoctorDashboard() {
                         patientChat.slice(0, 5).map((chat) => (
                           <div key={chat.id} className="rounded-xl border border-lavender-100 bg-lavender-50/40 p-3 text-xs">
                             <p className="font-bold text-ink">Patient: {chat.message}</p>
-                            <p className="mt-1 text-muted">{chat.response}</p>
+                            <MarkdownMessage content={chat.response} className="mt-1 text-muted" />
                           </div>
                         ))
                       )}

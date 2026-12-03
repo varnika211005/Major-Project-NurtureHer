@@ -3,6 +3,7 @@ import { useEffect, useRef, useState, useContext } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
 import { CareCircleConnect } from "@/components/CareCircleConnect";
 import { ChatWorkspace } from "@/components/chat/ChatWorkspace";
+import { MarkdownMessage } from "@/components/chat/MarkdownMessage";
 import { api, ChatMessage, EducationalResource, FacilityItem, OfficialHelpline } from "@/lib/api";
 import {
   OfflineResourceRecord,
@@ -35,6 +36,17 @@ const LANGUAGE_NAMES: Record<string, string> = {
   te: "Telugu",
   ml: "Malayalam",
 };
+
+const CAREGIVER_TABS = [
+  "education",
+  "warning-signs",
+  "support-checklist",
+  "shared-status",
+  "connect",
+  "herreach",
+  "coach",
+] as const;
+type CaregiverTab = (typeof CAREGIVER_TABS)[number];
 
 const DEFAULT_TASKS: Record<string, boolean> = {
   task1: false,
@@ -101,7 +113,7 @@ type CaregiverConnection = {
 
 export function CaregiverPage() {
   const navigate = useNavigate();
-  const [searchParams] = useSearchParams();
+  const [searchParams, setSearchParams] = useSearchParams();
   const language = useCurrentLanguageSafe();
   const initialLangRef = useRef(language);
   const [availableVideos, setAvailableVideos] = useState<EducationalResource[]>([]);
@@ -132,13 +144,16 @@ export function CaregiverPage() {
   const [selectedConnection, setSelectedConnection] = useState<string | null>(null);
   const [chatHistory, setChatHistory] = useState<ChatMessage[] | null>(null);
   const [chatHistoryDenied, setChatHistoryDenied] = useState(false);
-  const [activeTab, setActiveTab] = useState<"education" | "warning-signs" | "support-checklist" | "shared-status" | "connect" | "herreach" | "coach">(
-    searchParams.get("tab") === "connect"
-      ? "connect"
-      : searchParams.get("tab") === "coach"
-        ? "coach"
-        : "education",
-  );
+  // The URL's ?tab= is the single source of truth, so the sidebar highlight and the visible tab always agree.
+  const tabParam = searchParams.get("tab");
+  const activeTab: CaregiverTab = CAREGIVER_TABS.find((tab) => tab === tabParam) ?? "education";
+  const setActiveTab = (tab: CaregiverTab) =>
+    setSearchParams((prev) => {
+      const next = new URLSearchParams(prev);
+      if (tab === "education") next.delete("tab");
+      else next.set("tab", tab);
+      return next;
+    });
   const [loading, setLoading] = useState(true);
 
   const offlineMap = new Map<string, OfflineResourceRecord>(offlineRecords.map((r) => [r.id, r]));
@@ -153,13 +168,6 @@ export function CaregiverPage() {
       window.removeEventListener("offline", handleOffline);
     };
   }, []);
-
-  useEffect(() => {
-    const tab = searchParams.get("tab");
-    if (tab === "connect") setActiveTab("connect");
-    else if (tab === "coach") setActiveTab("coach");
-    else if (tab === "herreach") setActiveTab("herreach");
-  }, [searchParams]);
 
   // Daily support checklist state with date-specific persistence
   const [checkedTasks, setCheckedTasks] = useState<Record<string, boolean>>(loadInitialCheckedTasks);
@@ -527,9 +535,9 @@ export function CaregiverPage() {
         <button
           type="button"
           onClick={() => setActiveTab("education")}
-          className={`flex items-center gap-2 rounded-2xl px-5 py-2.5 text-sm font-black transition ${
+          className={`flex items-center gap-2 rounded-2xl px-5 py-2.5 text-left text-sm font-black leading-snug transition [&>svg]:shrink-0 ${
             activeTab === "education"
-              ? "bg-primary text-white shadow-glow"
+              ? "bg-primary text-white shadow-glow [&>svg]:text-current"
               : "bg-white text-ink hover:bg-lavender-50 dark:bg-white/10 dark:text-white"
           }`}
         >
@@ -538,9 +546,9 @@ export function CaregiverPage() {
         <button
           type="button"
           onClick={() => setActiveTab("warning-signs")}
-          className={`flex items-center gap-2 rounded-2xl px-5 py-2.5 text-sm font-black transition ${
+          className={`flex items-center gap-2 rounded-2xl px-5 py-2.5 text-left text-sm font-black leading-snug transition [&>svg]:shrink-0 ${
             activeTab === "warning-signs"
-              ? "bg-primary text-white shadow-glow"
+              ? "bg-primary text-white shadow-glow [&>svg]:text-current"
               : "bg-white text-ink hover:bg-lavender-50 dark:bg-white/10 dark:text-white"
           }`}
         >
@@ -549,9 +557,9 @@ export function CaregiverPage() {
         <button
           type="button"
           onClick={() => setActiveTab("support-checklist")}
-          className={`flex items-center gap-2 rounded-2xl px-5 py-2.5 text-sm font-black transition ${
+          className={`flex items-center gap-2 rounded-2xl px-5 py-2.5 text-left text-sm font-black leading-snug transition [&>svg]:shrink-0 ${
             activeTab === "support-checklist"
-              ? "bg-primary text-white shadow-glow"
+              ? "bg-primary text-white shadow-glow [&>svg]:text-current"
               : "bg-white text-ink hover:bg-lavender-50 dark:bg-white/10 dark:text-white"
           }`}
         >
@@ -560,9 +568,9 @@ export function CaregiverPage() {
         <button
           type="button"
           onClick={() => setActiveTab("shared-status")}
-          className={`flex items-center gap-2 rounded-2xl px-5 py-2.5 text-sm font-black transition ${
+          className={`flex items-center gap-2 rounded-2xl px-5 py-2.5 text-left text-sm font-black leading-snug transition [&>svg]:shrink-0 ${
             activeTab === "shared-status"
-              ? "bg-primary text-white shadow-glow"
+              ? "bg-primary text-white shadow-glow [&>svg]:text-current"
               : "bg-white text-ink hover:bg-lavender-50 dark:bg-white/10 dark:text-white"
           }`}
         >
@@ -571,9 +579,9 @@ export function CaregiverPage() {
         <button
           type="button"
           onClick={() => setActiveTab("connect")}
-          className={`flex items-center gap-2 rounded-2xl px-5 py-2.5 text-sm font-black transition ${
+          className={`flex items-center gap-2 rounded-2xl px-5 py-2.5 text-left text-sm font-black leading-snug transition [&>svg]:shrink-0 ${
             activeTab === "connect"
-              ? "bg-primary text-white shadow-glow"
+              ? "bg-primary text-white shadow-glow [&>svg]:text-current"
               : "bg-white text-ink hover:bg-lavender-50 dark:bg-white/10 dark:text-white"
           }`}
         >
@@ -583,9 +591,9 @@ export function CaregiverPage() {
           id="caregiver-herreach-tab"
           type="button"
           onClick={() => setActiveTab("herreach")}
-          className={`flex items-center gap-2 rounded-2xl px-5 py-2.5 text-sm font-black transition ${
+          className={`flex items-center gap-2 rounded-2xl px-5 py-2.5 text-left text-sm font-black leading-snug transition [&>svg]:shrink-0 ${
             activeTab === "herreach"
-              ? "bg-primary text-white shadow-glow"
+              ? "bg-primary text-white shadow-glow [&>svg]:text-current"
               : "bg-white text-ink hover:bg-lavender-50 dark:bg-white/10 dark:text-white"
           }`}
         >
@@ -595,9 +603,9 @@ export function CaregiverPage() {
           id="caregiver-coach-tab"
           type="button"
           onClick={() => setActiveTab("coach")}
-          className={`flex items-center gap-2 rounded-2xl px-5 py-2.5 text-sm font-black transition ${
+          className={`flex items-center gap-2 rounded-2xl px-5 py-2.5 text-left text-sm font-black leading-snug transition [&>svg]:shrink-0 ${
             activeTab === "coach"
-              ? "bg-primary text-white shadow-glow"
+              ? "bg-primary text-white shadow-glow [&>svg]:text-current"
               : "bg-white text-ink hover:bg-lavender-50 dark:bg-white/10 dark:text-white"
           }`}
         >
@@ -1132,7 +1140,7 @@ export function CaregiverPage() {
                         onClick={() => void handleSelectConnection(c.access_id)}
                         className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
                           selectedConnection === c.access_id
-                            ? "bg-primary text-white shadow-glow"
+                            ? "bg-primary text-white shadow-glow [&>svg]:text-current"
                             : "bg-lavender-100 text-ink dark:bg-white/10 dark:text-white"
                         }`}
                       >
@@ -1300,7 +1308,7 @@ export function CaregiverPage() {
                         {chatHistory.slice(0, 10).map((chat) => (
                           <div key={chat.id} className="rounded-2xl border border-lavender-200 bg-lavender-50/70 p-4 text-xs dark:border-white/10 dark:bg-white/5">
                             <p className="font-bold text-ink dark:text-white">Mother: {chat.message}</p>
-                            <p className="mt-1 text-muted">{chat.response}</p>
+                            <MarkdownMessage content={chat.response} className="mt-1 text-muted" />
                           </div>
                         ))}
                       </div>

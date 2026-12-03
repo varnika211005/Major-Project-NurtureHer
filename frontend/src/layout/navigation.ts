@@ -65,7 +65,6 @@ export function getNavigationSections(t: TranslationSchema, role = "mother"): Na
         items: [
           { key: "profile", label: t.nav.profile, path: "/profile", icon: User },
           { key: "settings", label: t.nav.settings, path: "/settings", icon: Settings },
-          { key: "logout", label: t.nav.logout, path: "/logout", icon: LogOut },
         ],
       },
     ];
@@ -124,7 +123,6 @@ export function getNavigationSections(t: TranslationSchema, role = "mother"): Na
         items: [
           { key: "profile", label: t.nav.profile, path: "/profile", icon: User },
           { key: "settings", label: t.nav.settings, path: "/settings", icon: Settings },
-          { key: "logout", label: t.nav.logout, path: "/logout", icon: LogOut },
         ],
       },
     ];
@@ -166,8 +164,35 @@ export function getNavigationSections(t: TranslationSchema, role = "mother"): Na
       title: t.nav.sections.account,
       items: [
         { key: "settings", label: t.nav.settings, path: "/settings", icon: Settings },
-        { key: "logout", label: t.nav.logout, path: "/logout", icon: LogOut },
       ],
     },
   ];
+}
+
+/**
+ * Whether a sidebar item is the current page. Exactly one item is active per page:
+ * - the path must match (exactly, or as a parent of a nested route; "/" only matches itself);
+ * - an item that targets a tab (e.g. /doctor?tab=assistant) is active only on that tab;
+ * - an item without a tab (e.g. /doctor) is active unless the current tab belongs to another item.
+ */
+export function isNavItemActive(item: NavItem, location: { pathname: string; search: string }, items: NavItem[]): boolean {
+  const target = new URL(item.path, "http://nav.local");
+  const pathMatches =
+    location.pathname === target.pathname ||
+    (target.pathname !== "/" && location.pathname.startsWith(`${target.pathname}/`));
+  if (!pathMatches) return false;
+
+  const currentTab = new URLSearchParams(location.search).get("tab");
+  const itemTab = target.searchParams.get("tab");
+  const siblings = items
+    .filter((other) => other !== item)
+    .map((other) => new URL(other.path, "http://nav.local"))
+    .filter((other) => other.pathname === target.pathname);
+
+  if (itemTab) {
+    if (currentTab === itemTab) return true;
+    // With no tab in the URL, a tab item only stands in for the page when no plain sibling does.
+    return currentTab === null && !siblings.some((other) => !other.searchParams.get("tab"));
+  }
+  return currentTab === null || !siblings.some((other) => other.searchParams.get("tab") === currentTab);
 }
