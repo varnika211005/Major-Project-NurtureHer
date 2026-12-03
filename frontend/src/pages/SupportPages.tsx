@@ -27,7 +27,6 @@ import { useLanguage } from "@/context/useLanguage";
 
 import { CaregiverProfile } from "@/components/caregiver/CaregiverProfile";
 
-export { HealthInsightsPage as InsightsPage } from "./HealthInsights";
 export { CaregiverProfile };
 
 export function JournalPage() {

@@ -13,12 +13,33 @@ import {
   Sparkles,
   X,
 } from "lucide-react";
-import { useEffect, useId, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import { api, CyclePrediction, PCOSPrediction, PPDAssessment } from "@/lib/api";
 import { formatDate } from "@/lib/locale";
+import {
+  clamp,
+  CYCLE_LENGTH_MAX,
+  CYCLE_LENGTH_MIN,
+  cycleLayout,
+  cycleSummary,
+  dayNumberToDate,
+  dayNumberToIso,
+  DEFAULT_CYCLE_LENGTH,
+  parseIsoDay,
+  phaseSegments,
+  PERIOD_LENGTH_MAX,
+  PERIOD_LENGTH_MIN,
+  readPeriodLength,
+  storePeriodLength,
+  todayDayNumber,
+  type CyclePhase,
+} from "@/lib/cycle";
+import { cn } from "@/lib/utils";
 import { generatePrintableReportWindow } from "@/lib/reportPdf";
-import { CalendarGrid } from "@/components/common/CalendarGrid";
+import { CycleCalendar, CycleLegend } from "@/components/cycle/CycleCalendar";
+import { CELL_CLASS } from "@/components/cycle/styles";
+import { CycleWheel } from "@/components/cycle/CycleWheel";
 import { FormField, TextAreaField } from "@/components/common/FormField";
 import { IconNote, StatTile } from "@/components/common/InfoBlocks";
 import { DataTable, Gauge, SectionHeader } from "@/components/common/Premium";
@@ -449,7 +470,8 @@ const EPDS_OPTION_LABELS: [number, string][] = [
 export function PPDPage() {
   const { t } = useLanguage();
   const { user } = useAuth();
-  const [answers, setAnswers] = useState<number[]>(Array(10).fill(0));
+  // No answer is pre-selected: each EPDS item starts empty and the mother must choose.
+  const [answers, setAnswers] = useState<(number | null)[]>(Array(10).fill(null));
   const [currentCard, setCurrentCard] = useState(0);
   const [reviewedCards, setReviewedCards] = useState<boolean[]>(Array(10).fill(false));
   const [showJournalBox, setShowJournalBox] = useState(false);
@@ -462,10 +484,16 @@ export function PPDPage() {
     api.ppdHistory().then(setHistory).catch(() => undefined);
   }, []);
 
+  const allAnswered = answers.every((answer) => answer !== null);
+
   async function submit() {
     setError("");
+    if (!allAnswered) {
+      setError(t.ppd.answerAllQuestions);
+      return;
+    }
     try {
-      const assessment = await api.assessPPD(answers, journal || null);
+      const assessment = await api.assessPPD(answers as number[], journal || null);
       setResult(assessment);
       setHistory((items) => [assessment, ...items]);
     } catch (reason) {
@@ -540,7 +568,7 @@ export function PPDPage() {
                         ? "bg-primary text-white shadow-soft"
                         : answered
                         ? "border border-emerald-300 bg-emerald-50 text-emerald-800"
-                        : "border border-lavender-200 bg-white text-muted hover:border-primary/40"
+                        : "border border-lavender-300 bg-surface text-ink/80 hover:border-primary/50 dark:border-white/25 dark:bg-white/10 dark:text-white/85"
                     }`}
                   >
                     {index + 1}
@@ -554,7 +582,7 @@ export function PPDPage() {
           <div className="mt-5 rounded-3xl border border-lavender-200 bg-lavender-50/50 p-5 shadow-sm">
             <div className="flex items-center justify-between gap-2">
               <Badge variant="outline">Card {currentCard + 1} of {t.ppd.epdsQuestions.length}</Badge>
-              <span className="text-[11px] font-bold text-primary">Score selected: {answers[currentCard]}</span>
+              <span className="text-[11px] font-bold text-primary">Score selected: {answers[currentCard] ?? "—"}</span>
             </div>
             <h3 className="mt-3 text-base font-black leading-snug text-ink">
               {currentCard + 1}. {t.ppd.epdsQuestions[currentCard]}
@@ -579,7 +607,7 @@ export function PPDPage() {
                     className={`flex items-center justify-between rounded-2xl border px-4 py-3 text-left text-xs font-bold transition ${
                       selected
                         ? "border-primary bg-primary text-white shadow-soft"
-                        : "border-lavender-200 bg-white text-ink hover:border-primary/40 hover:bg-lavender-50"
+                        : "border-lavender-300 bg-surface text-ink shadow-2xs hover:border-primary/50 hover:bg-lavender-50 dark:border-white/25 dark:bg-white/10 dark:text-white dark:hover:border-primary/60 dark:hover:bg-white/15"
                     }`}
                   >
                     <span>{value} — {labelText}</span>
@@ -637,9 +665,14 @@ export function PPDPage() {
           {error ? <p className="mt-3 text-xs font-bold text-danger">{error}</p> : null}
 
           {currentCard === t.ppd.epdsQuestions.length - 1 ? (
-            <Button className="mt-5 w-full" onClick={() => void submit()}>
-              {t.ppd.submitAssessment}
-            </Button>
+            <>
+              <Button className="mt-5 w-full" disabled={!allAnswered} onClick={() => void submit()}>
+                {t.ppd.submitAssessment}
+              </Button>
+              {!allAnswered ? (
+                <p className="mt-2 text-center text-[11px] font-bold text-muted dark:text-white/70">{t.ppd.answerAllQuestions}</p>
+              ) : null}
+            </>
           ) : (
             <div className="mt-4 flex items-center justify-between text-[11px] text-muted">
               <span>Step through all 10 flashcards to submit, or review your answers.</span>
@@ -715,82 +748,239 @@ export function PPDPage() {
   );
 }
 
+function LengthStepper({
+  label,
+  value,
+  min,
+  max,
+  onChange,
+}: {
+  label: string;
+  value: number;
+  min: number;
+  max: number;
+  onChange: (value: number) => void;
+}) {
+  const { t } = useLanguage();
+  const labelId = useId();
+  return (
+    <div>
+      <p id={labelId} className="text-sm font-bold text-muted">
+        {label}
+      </p>
+      <div role="group" aria-labelledby={labelId} className="mt-2 flex items-center gap-2">
+        <Button
+          type="button"
+          variant="secondary"
+          className="h-11 w-11 rounded-2xl px-0 text-lg"
+          aria-label={`${t.cycle.decrease}: ${label}`}
+          disabled={value <= min}
+          onClick={() => onChange(value - 1)}
+        >
+          −
+        </Button>
+        <output aria-live="polite" className="flex h-11 flex-1 items-center justify-center rounded-2xl border border-line bg-surface text-sm font-black text-ink">
+          {value} {t.common.days}
+        </output>
+        <Button
+          type="button"
+          variant="secondary"
+          className="h-11 w-11 rounded-2xl px-0 text-lg"
+          aria-label={`${t.cycle.increase}: ${label}`}
+          disabled={value >= max}
+          onClick={() => onChange(value + 1)}
+        >
+          +
+        </Button>
+      </div>
+      <p className="mt-1 text-[11px] font-semibold text-muted">
+        {min}–{max} {t.common.days}
+      </p>
+    </div>
+  );
+}
+
+const PHASE_TIP_KEY: Record<CyclePhase, "tipPeriod" | "tipFollicular" | "tipOvulation" | "tipLuteal"> = {
+  period: "tipPeriod",
+  follicular: "tipFollicular",
+  ovulation: "tipOvulation",
+  luteal: "tipLuteal",
+};
+
 export function CyclePage() {
   const { t } = useLanguage();
-  const [prediction, setPrediction] = useState<CyclePrediction | null>(null);
+  const [saved, setSaved] = useState<CyclePrediction | null>(null);
   const [error, setError] = useState("");
+  const [notice, setNotice] = useState("");
+  const [saving, setSaving] = useState(false);
   const [date, setDate] = useState("");
-  const [length, setLength] = useState(28);
+  const [cycleLength, setCycleLength] = useState(DEFAULT_CYCLE_LENGTH);
+  const [periodLength, setPeriodLength] = useState(readPeriodLength);
+  const edited = useRef(false);
 
   useEffect(() => {
-    api.cyclePrediction().then(setPrediction).catch(() => undefined);
+    api
+      .cyclePrediction()
+      .then((prediction) => {
+        setSaved(prediction);
+        if (prediction && !edited.current) {
+          setDate(prediction.last_period_date);
+          setCycleLength(clamp(prediction.cycle_length, CYCLE_LENGTH_MIN, CYCLE_LENGTH_MAX));
+        }
+      })
+      .catch(() => undefined);
   }, []);
 
-  async function submit() {
+  const today = todayDayNumber();
+  const parsedStart = parseIsoDay(date);
+  const startDay = parsedStart !== null && parsedStart <= today ? parsedStart : null;
+  const layout = useMemo(() => cycleLayout(periodLength, cycleLength), [periodLength, cycleLength]);
+  const summary = startDay !== null ? cycleSummary(startDay, layout, today) : null;
+  const dirty = !saved || saved.last_period_date !== date || saved.cycle_length !== cycleLength;
+
+  const shortDate = (dayNumber: number) => formatDate(dayNumberToDate(dayNumber), { day: "numeric", month: "short", timeZone: "UTC" });
+  const longDate = (dayNumber: number) =>
+    formatDate(dayNumberToDate(dayNumber), { weekday: "short", day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  const inDays = (days: number) => (days <= 0 ? t.common.today : days === 1 ? t.cycle.inOneDay : t.cycle.inDays.replace("{n}", String(days)));
+
+  function change(update: () => void) {
+    edited.current = true;
+    setNotice("");
+    update();
+  }
+
+  async function save() {
+    if (startDay === null) return;
     setError("");
+    setNotice("");
+    setSaving(true);
     try {
-      await api.createCycle(date, length);
-      setPrediction(await api.cyclePrediction());
+      await api.createCycle(date, cycleLength);
+      setSaved(await api.cyclePrediction());
+      setNotice(t.common.saved);
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : "Cycle entry failed");
+    } finally {
+      setSaving(false);
     }
   }
 
+  const cycleStart = summary ? today - summary.cycleDay + 1 : null;
+  const phaseName: Record<CyclePhase, string> = {
+    period: t.cycle.legendPeriod,
+    follicular: t.cycle.legendFollicular,
+    ovulation: t.cycle.legendOvulation,
+    luteal: t.cycle.legendLuteal,
+  };
+
   return (
     <Page title={t.cycle.title} subtitle={t.cycle.subtitle}>
-      <div className="grid gap-6 xl:grid-cols-[400px_minmax(0,1fr)]">
-        <Card className="p-6">
-          <SectionHeader title={t.cycle.formTitle} subtitle={t.cycle.formSubtitle} />
-          <div className="mt-4 space-y-4">
-            <FormField
-              label={t.cycle.lastPeriodDate}
-              type="date"
-              value={date}
-              onChange={(event) => setDate(event.target.value)}
-            />
-            <FormField
-              label={t.cycle.cycleLength}
-              type="number"
-              min={15}
-              max={60}
-              value={length}
-              onChange={(event) => setLength(Number(event.target.value))}
-            />
-            {error ? <p className="text-xs font-bold text-danger">{error}</p> : null}
-            <Button className="w-full" disabled={!date} onClick={() => void submit()}>
-              {t.cycle.saveCycle}
-            </Button>
-          </div>
-        </Card>
-
-        <div className="space-y-6">
+      <div className="space-y-6">
+        <div className="grid gap-6 lg:grid-cols-[minmax(0,22rem)_minmax(0,1fr)]">
           <Card className="p-6">
-            <CalendarDays className="mb-3 h-8 w-8 text-primary" />
-            {prediction ? (
-              <div className="grid gap-3 sm:grid-cols-2">
-                {[
-                  [t.cycle.nextPeriod, prediction.next_period_prediction],
-                  [t.cycle.ovulation, prediction.ovulation_prediction],
-                  [t.cycle.fertilityWindow, `${prediction.fertility_window_start} - ${prediction.fertility_window_end}`],
-                  [t.cycle.cycleLengthResult, `${prediction.cycle_length} ${t.common.days}`],
-                ].map(([label, value]) => (
-                  <StatTile key={label} label={label} value={value} />
-                ))}
+            <SectionHeader title={t.cycle.formTitle} subtitle={t.cycle.formSubtitle} />
+            <div className="mt-4 space-y-5">
+              <FormField
+                label={t.cycle.lastPeriodDate}
+                type="date"
+                value={date}
+                max={dayNumberToIso(today)}
+                onChange={(event) => change(() => setDate(event.target.value))}
+              />
+              <LengthStepper
+                label={t.cycle.periodLength}
+                value={periodLength}
+                min={PERIOD_LENGTH_MIN}
+                max={PERIOD_LENGTH_MAX}
+                onChange={(value) =>
+                  change(() => {
+                    const next = clamp(value, PERIOD_LENGTH_MIN, PERIOD_LENGTH_MAX);
+                    setPeriodLength(next);
+                    storePeriodLength(next);
+                  })
+                }
+              />
+              <LengthStepper
+                label={t.cycle.cycleLength}
+                value={cycleLength}
+                min={CYCLE_LENGTH_MIN}
+                max={CYCLE_LENGTH_MAX}
+                onChange={(value) => change(() => setCycleLength(clamp(value, CYCLE_LENGTH_MIN, CYCLE_LENGTH_MAX)))}
+              />
+              {error ? <p className="text-xs font-bold text-danger">{error}</p> : null}
+              {notice ? (
+                <p role="status" className="text-xs font-bold text-success">
+                  {notice}
+                </p>
+              ) : null}
+              <Button className="w-full" disabled={startDay === null || !dirty || saving} onClick={() => void save()}>
+                {t.cycle.saveCycle}
+              </Button>
+            </div>
+          </Card>
+
+          <Card className="p-6">
+            {summary ? (
+              <div className="space-y-5">
+                <div className="flex flex-col items-center gap-5 sm:flex-row">
+                  <CycleWheel layout={layout} cycleDay={summary.cycleDay} topLabel={t.cycle.cycleDay} bottomLabel={`/ ${layout.cycleLength}`} />
+                  <div className="min-w-0 text-center sm:text-left">
+                    <p className="text-xs font-bold uppercase tracking-wider text-muted">{t.cycle.rightNow}</p>
+                    <p className="mt-1 text-2xl font-black text-ink" data-testid="cycle-current-phase">
+                      {phaseName[summary.phase]}
+                    </p>
+                    <p className="mt-1 text-sm text-muted">{t.cycle[PHASE_TIP_KEY[summary.phase]]}</p>
+                  </div>
+                </div>
+                <div className="grid gap-3 sm:grid-cols-3">
+                  <StatTile label={t.cycle.nextPeriod} value={longDate(summary.nextPeriod)} note={inDays(summary.daysUntilNextPeriod)} />
+                  <StatTile label={t.cycle.nextOvulation} value={longDate(summary.nextOvulation)} note={inDays(summary.nextOvulation - today)} />
+                  <StatTile label={t.cycle.fertilityWindow} value={`${shortDate(summary.fertileStart)} – ${shortDate(summary.fertileEnd)}`} />
+                </div>
+                <p className="flex items-start gap-2 rounded-2xl bg-lavender-50 p-3 text-xs leading-relaxed text-muted">
+                  <Info className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" aria-hidden="true" />
+                  {t.cycle.estimateNote}
+                </p>
               </div>
             ) : (
               <IconNote icon={CalendarDays} title={t.cycle.noPrediction} text={t.cycle.noPredictionDesc} />
             )}
           </Card>
-
-          {prediction ? (
-            <Card className="p-6">
-              <SectionHeader title={t.cycle.calendarTitle} subtitle={t.cycle.calendarSubtitle} />
-              <div className="mt-4">
-                <CalendarGrid activeFrom={1} activeTo={prediction.cycle_length} monthDays={prediction.cycle_length} />
-              </div>
-            </Card>
-          ) : null}
         </div>
+
+        {summary && cycleStart !== null ? (
+          <Card className="p-6">
+            <SectionHeader title={t.cycle.phasesTitle} subtitle={t.cycle.calendarSubtitle} />
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              {phaseSegments(layout).map((segment) => (
+                <li
+                  key={segment.phase}
+                  className={cn(
+                    "rounded-2xl border border-line p-4",
+                    summary.phase === segment.phase && "border-primary/60 bg-lavender-50",
+                  )}
+                >
+                  <div className="flex items-center gap-2">
+                    <span aria-hidden="true" className={cn("h-3 w-3 rounded-full", CELL_CLASS[segment.phase])} />
+                    <span className="text-sm font-black text-ink">{phaseName[segment.phase]}</span>
+                  </div>
+                  <p className="mt-1 text-xs font-semibold text-muted">
+                    {t.cycle.cycleDay} {segment.from}–{segment.to} · {shortDate(cycleStart + segment.from - 1)} – {shortDate(cycleStart + segment.to - 1)}
+                  </p>
+                  <p className="mt-2 text-xs text-muted">{t.cycle[PHASE_TIP_KEY[segment.phase]]}</p>
+                </li>
+              ))}
+            </ul>
+          </Card>
+        ) : null}
+
+        <Card className="p-6">
+          <SectionHeader title={t.cycle.calendarHeading} subtitle={t.cycle.calendarSubtitle} />
+          <div className="mt-4 space-y-4">
+            <CycleLegend />
+            <CycleCalendar key={startDay ?? "none"} startDay={startDay} layout={layout} />
+          </div>
+        </Card>
       </div>
     </Page>
   );

@@ -1,5 +1,4 @@
 import {
-  Activity,
   Baby,
   BarChart3,
   Bot,
@@ -132,8 +131,7 @@ export function getNavigationSections(t: TranslationSchema, role = "mother"): Na
     {
       title: t.nav.sections.overview,
       items: [
-        { key: "dashboard", label: t.nav.dashboard, path: "/", icon: Home },
-        { key: "insights", label: t.nav.insights, path: "/insights", icon: Activity },
+        { key: "dashboard", label: t.nav.dashboard, path: "/dashboard", icon: Home },
         { key: "coach", label: t.nav.coach, path: "/coach", icon: Bot },
       ],
     },

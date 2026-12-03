@@ -193,6 +193,9 @@ export interface TranslationSchema {
     insightsSubtitle: string;
     noInsights: string;
     noInsightsDesc: string;
+    screeningsTab: string;
+    previousStep: string;
+    nextStep: string;
   };
   coach: {
     title: string;
@@ -269,6 +272,7 @@ export interface TranslationSchema {
     optionalJournal: string;
     journalPlaceholder: string;
     submitAssessment: string;
+    answerAllQuestions: string;
     currentResult: string;
     score: string;
     sentiment: string;
@@ -294,6 +298,30 @@ export interface TranslationSchema {
     calendarSubtitle: string;
     noPrediction: string;
     noPredictionDesc: string;
+    periodLength: string;
+    periodStarts: string;
+    legendPeriod: string;
+    legendPredicted: string;
+    legendFollicular: string;
+    legendOvulation: string;
+    legendLuteal: string;
+    legendToday: string;
+    cycleDay: string;
+    rightNow: string;
+    nextOvulation: string;
+    inDays: string;
+    inOneDay: string;
+    estimateNote: string;
+    phasesTitle: string;
+    loadMoreMonths: string;
+    showingThrough: string;
+    tipPeriod: string;
+    tipFollicular: string;
+    tipOvulation: string;
+    tipLuteal: string;
+    decrease: string;
+    increase: string;
+    calendarHeading: string;
   };
   journal: {
     title: string;

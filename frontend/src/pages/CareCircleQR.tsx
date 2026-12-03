@@ -12,6 +12,14 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
+const NO_SCOPES_SELECTED = {
+  share_emergency: false,
+  share_risk_category: false,
+  share_wellness_summary: false,
+  share_nutrition: false,
+  share_chat_history: false,
+};
+
 export function CareCircleQRPage() {
   const { user } = useAuth();
   const [token, setToken] = useState("");
@@ -27,14 +35,9 @@ export function CareCircleQRPage() {
   const [requestStatusMsg, setRequestStatusMsg] = useState("");
   const [activeTab, setActiveTab] = useState<"my-qr" | "requests" | "simulate-scan">("my-qr");
 
-  // Sharing permissions config state for approving requests
-  const [shareConfig, setShareConfig] = useState({
-    share_emergency: true,
-    share_risk_category: true,
-    share_wellness_summary: true,
-    share_nutrition: false,
-    share_chat_history: false,
-  });
+  // Sharing permissions for approving requests. Every scope starts off, matching the backend
+  // (CareCircleAccess defaults all six scopes to False); the mother opts in to each one.
+  const [shareConfig, setShareConfig] = useState(NO_SCOPES_SELECTED);
 
   useEffect(() => {
     if (!qrPayload) {
@@ -103,6 +106,7 @@ export function CareCircleQRPage() {
   async function handleRespondRequest(requestId: string, action: "approve" | "reject") {
     try {
       await api.respondCareCircleRequest(requestId, action, shareConfig);
+      setShareConfig(NO_SCOPES_SELECTED); // the next request starts unselected too
       await loadQRAndRequests();
     } catch (err) {
       alert("Could not process request: " + (err instanceof Error ? err.message : "Unknown error"));

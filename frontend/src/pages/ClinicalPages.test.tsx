@@ -300,15 +300,32 @@ describe("PPDPage flashcards", () => {
     );
 
     expect(screen.getByText(/question 1 of 10/i)).toBeInTheDocument();
+    // C3: no answer is pre-selected.
+    const firstOptions = screen.getAllByRole("button").filter((b) => /^\d — /.test(b.textContent ?? ""));
+    expect(firstOptions).toHaveLength(4);
+    for (const option of firstOptions) expect(option).toHaveAttribute("aria-pressed", "false");
+
     await user.click(screen.getByRole("button", { name: /2 — yes, quite often/i }));
     await user.click(screen.getByRole("button", { name: /^next/i }));
-
     expect(screen.getByText(/question 2 of 10/i)).toBeInTheDocument();
+
+    // Submitting is blocked until every question has an answer.
     await user.click(screen.getByRole("button", { name: /jump to submit/i }));
     expect(screen.getByText(/question 10 of 10/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /submit epds assessment/i })).toBeDisabled();
+    expect(screen.getByText(/please answer all 10 questions/i)).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /submit epds assessment/i }));
+    for (let q = 2; q <= 10; q += 1) {
+      await user.click(screen.getByRole("button", { name: `Question ${q}` }));
+      const option = screen.getAllByRole("button").find((b) => /^0 — /.test(b.textContent ?? ""));
+      await user.click(option!);
+    }
+    const submitButton = screen.getByRole("button", { name: /submit epds assessment/i });
+    expect(submitButton).toBeEnabled();
+    await user.click(submitButton);
     await waitFor(() => expect(assessPPD).toHaveBeenCalledTimes(1));
+    expect(assessPPD.mock.calls[0][0]).toHaveLength(10);
+    expect(assessPPD.mock.calls[0][0].every((value: number) => typeof value === "number")).toBe(true);
     expect(await screen.findByText(/assessment outcome/i)).toBeInTheDocument();
   });
 });

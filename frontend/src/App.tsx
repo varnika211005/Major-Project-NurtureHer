@@ -21,7 +21,6 @@ const PCOSPage = lazy(() => import("@/pages/ClinicalPages").then((m) => ({ defau
 const PPDPage = lazy(() => import("@/pages/ClinicalPages").then((m) => ({ default: m.PPDPage })));
 const CyclePage = lazy(() => import("@/pages/ClinicalPages").then((m) => ({ default: m.CyclePage })));
 const EmergencyPage = lazy(() => import("@/pages/ClinicalPages").then((m) => ({ default: m.EmergencyPage })));
-const InsightsPage = lazy(() => import("@/pages/HealthInsights").then((m) => ({ default: m.HealthInsightsPage })));
 const ChatHistoryPage = lazy(() => import("@/pages/SupportPages").then((m) => ({ default: m.ChatHistoryPage })));
 const JournalPage = lazy(() => import("@/pages/SupportPages").then((m) => ({ default: m.JournalPage })));
 const ProfilePage = lazy(() => import("@/pages/SupportPages").then((m) => ({ default: m.ProfilePage })));
@@ -60,6 +59,8 @@ export default function App() {
     if (user.role === "doctor") return <DoctorDashboard />;
     if (user.role === "admin") return <AdminDashboard />;
     if (user.role === "caregiver") return <CaregiverPage />;
+    // Mothers land on the merged dashboard at its own address, so the sidebar highlights it.
+    if (user.role === "mother") return <Navigate to="/dashboard" replace />;
     return <Dashboard />;
   };
 
@@ -98,14 +99,8 @@ export default function App() {
                 </RequireRole>
               }
             />
-            <Route
-              path="/insights"
-              element={
-                <RequireRole roles={["mother"]}>
-                  <InsightsPage />
-                </RequireRole>
-              }
-            />
+            {/* Health Insights now lives on the dashboard (C1). */}
+            <Route path="/insights" element={<Navigate to="/dashboard" replace />} />
             <Route
               path="/coach"
               element={

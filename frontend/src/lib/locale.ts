@@ -26,3 +26,8 @@ export function formatDateTime(value: string | number | Date): string {
 export function formatNumber(value: number): string {
   return value.toLocaleString(activeLocale());
 }
+
+/** A reusable formatter in the active UI locale, for formatting many dates quickly. */
+export function dateFormatter(options?: Intl.DateTimeFormatOptions): Intl.DateTimeFormat {
+  return new Intl.DateTimeFormat(activeLocale(), options);
+}

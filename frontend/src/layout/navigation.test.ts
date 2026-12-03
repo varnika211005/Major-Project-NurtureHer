@@ -24,10 +24,17 @@ describe("sidebar active item", () => {
     expect(activeKeys("caregiver", "/caregiver?tab=shared-status")).toEqual(["caregiver"]);
   });
 
-  it("matches the mother's root item exactly and other items by path", () => {
+  it("matches the mother's items by path", () => {
+    expect(activeKeys("mother", "/dashboard")).toEqual(["dashboard"]);
     expect(activeKeys("mother", "/cycle")).toEqual(["cycle"]);
     expect(activeKeys("mother", "/offline-library?tab=offline")).toEqual(["offline-library"]);
     expect(activeKeys("mother", "/library")).toEqual(["library"]);
+  });
+
+  it("has a single mother Dashboard item at /dashboard and no separate Health Insights item", () => {
+    const items = getNavigationSections(en, "mother").flatMap((section) => section.items);
+    expect(items.filter((item) => item.key === "dashboard").map((item) => item.path)).toEqual(["/dashboard"]);
+    expect(items.some((item) => item.key === "insights" || item.path === "/insights")).toBe(false);
   });
 
   it("keeps Logout only in the admin sidebar", () => {
