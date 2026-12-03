@@ -68,7 +68,7 @@ export const te: TranslationSchema = {
     caregiverCompanion: "సంరక్షక తోడు",
     connectToMother: "తల్లితో కనెక్ట్ అవ్వండి",
     facilityFinder: "HerReach సౌకర్యాల శోధన",
-    familyCoach: "కుటుంబ కోచ్",
+    careCompanionAi: "Care Companion AI",
     nutritionGuide: "పోషకాహార మార్గదర్శి",
     emergencySos: "అత్యవసర SOS",
     herreachHealthcare: "HerReach ఆరోగ్య సంరక్షణ",
@@ -410,5 +410,13 @@ export const te: TranslationSchema = {
     title: "పేజీ కనుగొనబడలేదు",
     heading: "ఇక్కడ ఏమీ లేదు",
     text: "కొనసాగడానికి డాష్‌బోర్డ్‌కు తిరిగి వెళ్లండి.",
+  },
+  careCircle: {
+    scopesSubtitle: "మీరు ఆమోదించిన సంరక్షకులు ఏమి చూడగలరో ఎంచుకోండి. మార్పులు వెంటనే సేవ్ అవుతాయి; కొత్త అభ్యర్థనను ఆమోదించినప్పుడు కూడా వర్తిస్తాయి.",
+    scopesNoneApproved: "ఇంకా ఎవరినీ ఆమోదించలేదు. అభ్యర్థనను ఆమోదించినప్పుడు ఈ ఎంపికలు వర్తిస్తాయి.",
+    scopesSaving: "మీ షేరింగ్ ఎంపికలు సేవ్ అవుతున్నాయి…",
+    scopesSaved: "షేరింగ్ ఎంపికలు సేవ్ అయ్యాయి.",
+    scopesSaveError: "మీ షేరింగ్ ఎంపికలను సేవ్ చేయలేకపోయాము. దయచేసి మళ్లీ ప్రయత్నించండి.",
+    scopeMixed: "మీ కొన్ని కనెక్షన్‌లకు ఆన్‌లో ఉంది",
   },
 };

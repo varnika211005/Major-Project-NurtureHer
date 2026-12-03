@@ -68,7 +68,7 @@ export const kn: TranslationSchema = {
     caregiverCompanion: "ಆರೈಕೆದಾರ ಸಂಗಾತಿ",
     connectToMother: "ತಾಯಿಯೊಂದಿಗೆ ಸಂಪರ್ಕಿಸಿ",
     facilityFinder: "HerReach ಸೌಲಭ್ಯ ಹುಡುಕಿ",
-    familyCoach: "ಕುಟುಂಬ ತರಬೇತುದಾರ",
+    careCompanionAi: "Care Companion AI",
     nutritionGuide: "ಪೌಷ್ಟಿಕಾಂಶ ಮಾರ್ಗದರ್ಶಿ",
     emergencySos: "ತುರ್ತು SOS",
     herreachHealthcare: "HerReach ಆರೋಗ್ಯ ಸೇವೆ",
@@ -410,5 +410,13 @@ export const kn: TranslationSchema = {
     title: "ಪುಟ ಕಂಡುಬಂದಿಲ್ಲ",
     heading: "ಇಲ್ಲಿ ಏನೂ ಇಲ್ಲ",
     text: "ಮುಂದುವರಿಯಲು ಡ್ಯಾಶ್‌ಬೋರ್ಡ್‌ಗೆ ಹಿಂತಿರುಗಿ.",
+  },
+  careCircle: {
+    scopesSubtitle: "ನಿಮ್ಮ ಅನುಮೋದಿತ ಆರೈಕೆದಾರರು ಏನನ್ನು ನೋಡಬಹುದು ಎಂಬುದನ್ನು ಆಯ್ಕೆಮಾಡಿ. ಬದಲಾವಣೆಗಳು ತಕ್ಷಣ ಉಳಿಸಲ್ಪಡುತ್ತವೆ ಮತ್ತು ಹೊಸ ವಿನಂತಿಯನ್ನು ಅನುಮೋದಿಸಿದಾಗಲೂ ಅನ್ವಯಿಸುತ್ತವೆ.",
+    scopesNoneApproved: "ಇನ್ನೂ ಯಾರನ್ನೂ ಅನುಮೋದಿಸಲಾಗಿಲ್ಲ. ವಿನಂತಿಯನ್ನು ಅನುಮೋದಿಸಿದಾಗ ಈ ಆಯ್ಕೆಗಳು ಅನ್ವಯವಾಗುತ್ತವೆ.",
+    scopesSaving: "ನಿಮ್ಮ ಹಂಚಿಕೆ ಆಯ್ಕೆಗಳನ್ನು ಉಳಿಸಲಾಗುತ್ತಿದೆ…",
+    scopesSaved: "ಹಂಚಿಕೆ ಆಯ್ಕೆಗಳನ್ನು ಉಳಿಸಲಾಗಿದೆ.",
+    scopesSaveError: "ನಿಮ್ಮ ಹಂಚಿಕೆ ಆಯ್ಕೆಗಳನ್ನು ಉಳಿಸಲಾಗಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+    scopeMixed: "ನಿಮ್ಮ ಕೆಲವು ಸಂಪರ್ಕಗಳಿಗೆ ಆನ್ ಆಗಿದೆ",
   },
 };

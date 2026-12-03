@@ -66,7 +66,7 @@ export interface TranslationSchema {
     caregiverCompanion: string;
     connectToMother: string;
     facilityFinder: string;
-    familyCoach: string;
+    careCompanionAi: string;
     nutritionGuide: string;
     emergencySos: string;
     herreachHealthcare: string;
@@ -411,5 +411,13 @@ export interface TranslationSchema {
     title: string;
     heading: string;
     text: string;
+  };
+  careCircle: {
+    scopesSubtitle: string;
+    scopesNoneApproved: string;
+    scopesSaving: string;
+    scopesSaved: string;
+    scopesSaveError: string;
+    scopeMixed: string;
   };
 }

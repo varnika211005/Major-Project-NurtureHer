@@ -37,6 +37,14 @@ describe("sidebar active item", () => {
     expect(items.some((item) => item.key === "insights" || item.path === "/insights")).toBe(false);
   });
 
+  it("names the caregiver chatbot Care Companion AI in every language", async () => {
+    const { translations } = await import("@/i18n");
+    for (const t of Object.values(translations)) {
+      const coach = getNavigationSections(t, "caregiver").flatMap((section) => section.items).find((item) => item.key === "coach");
+      expect(coach?.label).toBe("Care Companion AI");
+    }
+  });
+
   it("keeps Logout only in the admin sidebar", () => {
     for (const role of ["mother", "doctor", "caregiver"]) {
       const keys = getNavigationSections(en, role).flatMap((section) => section.items.map((item) => item.key));

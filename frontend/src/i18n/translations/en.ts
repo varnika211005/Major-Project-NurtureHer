@@ -68,7 +68,7 @@ export const en: TranslationSchema = {
     caregiverCompanion: "Caregiver Companion",
     connectToMother: "Connect to Mother",
     facilityFinder: "HerReach Facility Finder",
-    familyCoach: "Family Coach",
+    careCompanionAi: "Care Companion AI",
     nutritionGuide: "Nutrition Guide",
     emergencySos: "Emergency SOS",
     herreachHealthcare: "HerReach Healthcare",
@@ -434,5 +434,13 @@ export const en: TranslationSchema = {
     title: "Page not found",
     heading: "Nothing here",
     text: "Return to the dashboard to continue.",
+  },
+  careCircle: {
+    scopesSubtitle: "Choose what your approved caregivers can see. Changes save straight away and also apply when you approve a new request.",
+    scopesNoneApproved: "No one is approved yet. These choices are applied when you approve a request.",
+    scopesSaving: "Saving your sharing choices…",
+    scopesSaved: "Sharing choices saved.",
+    scopesSaveError: "Could not save your sharing choices. Please try again.",
+    scopeMixed: "On for some of your connections",
   },
 };

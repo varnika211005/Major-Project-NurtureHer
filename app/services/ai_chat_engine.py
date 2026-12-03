@@ -759,12 +759,12 @@ class AIChatEngine:
 
         if _is_greeting_only(english_query):
             greeting_fallback = (
-                f"Hello {caregiver.name.split()[0]}! I'm your NurtureHer Care Companion Assistant. "
+                f"Hello {caregiver.name.split()[0]}! I'm Care Companion AI, your NurtureHer assistant. "
                 "Ask me any medical, maternal recovery, or newborn care question, or ask how your connected mother is doing."
             )
             reply_text = await self._generate_grounded_reply(
                 role_instruction=(
-                    "You are NurtureHer's supportive Caregiver Companion. "
+                    "You are Care Companion AI, NurtureHer's supportive assistant for caregivers. "
                     "The caregiver just greeted you. Reply briefly and warmly, and invite them to ask maternal/newborn care or connected-mother questions."
                 ),
                 context_block=f"Caregiver first name: {caregiver.name.split()[0]}",
@@ -799,7 +799,7 @@ class AIChatEngine:
 
         if _is_clearly_non_medical(english_query):
             refusal_en = (
-                "I'm the NurtureHer Caregiver Companion. I can answer medical, maternal/postpartum care, "
+                "I'm Care Companion AI from NurtureHer. I can answer medical, maternal/postpartum care, "
                 "and newborn-support questions, as well as permitted updates about your connected mother."
             )
             reply_text = refusal_en if target_lang == "en" else ((await self.gemini.translate_text(refusal_en, target_lang)) or refusal_en)
@@ -919,7 +919,7 @@ class AIChatEngine:
 
         reply_text = await self._generate_grounded_reply(
             role_instruction=(
-                "You are NurtureHer's Caregiver Companion assisting a mother's family member or caregiver.\n"
+                "You are Care Companion AI, NurtureHer's assistant for a mother's family member or caregiver.\n"
                 "Rules:\n"
                 "- Answer medical, maternal/postpartum care, red-flag warning signs, emotional support, and newborn questions accurately.\n"
                 "- If a connected mother's permitted snapshot is included and the user asks about her, summarize ONLY what her CareCircle permissions allow.\n"

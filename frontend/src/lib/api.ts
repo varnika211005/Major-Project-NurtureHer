@@ -309,9 +309,22 @@ export type CareCircleRequestItem = {
   share_risk_category: boolean;
   share_wellness_summary: boolean;
   share_nutrition: boolean;
+  share_chat_history: boolean;
+  /** Not shown on the mother's page; sent back unchanged when she edits the other scopes. */
+  share_doctor_notes?: boolean;
   requested_at: string;
   responded_at: string | null;
   revoked_at: string | null;
+};
+
+/** Consent scopes stored on a CareCircle connection (all default to off on the backend). */
+export type CareCircleScopes = {
+  share_emergency?: boolean;
+  share_risk_category?: boolean;
+  share_wellness_summary?: boolean;
+  share_nutrition?: boolean;
+  share_chat_history?: boolean;
+  share_doctor_notes?: boolean;
 };
 
 export type CareCircleConnectionItem = {
@@ -638,7 +651,7 @@ export const api = {
   requestCareCircleAccess: (token: string, relationship_label = "Caregiver") => request<{ id: string; status: string; message: string }>("/carecircle/request-access", { method: "POST", body: JSON.stringify({ token, relationship_label }) }),
   careCircleRequestStatus: (requestId: string) => request<{ id: string; status: string }>(`/carecircle/requests/${requestId}/status`),
   careCircleRequests: () => request<CareCircleRequestItem[]>("/carecircle/requests"),
-  respondCareCircleRequest: (requestId: string, action: "approve" | "reject", scopes?: { share_emergency?: boolean; share_risk_category?: boolean; share_wellness_summary?: boolean; share_nutrition?: boolean; share_chat_history?: boolean }) => request<{ id: string; status: string; message: string }>(`/carecircle/requests/${requestId}/respond`, { method: "POST", body: JSON.stringify({ action, ...(scopes || {}) }) }),
+  respondCareCircleRequest: (requestId: string, action: "approve" | "reject", scopes?: CareCircleScopes) => request<{ id: string; status: string; message: string }>(`/carecircle/requests/${requestId}/respond`, { method: "POST", body: JSON.stringify({ action, ...(scopes || {}) }) }),
   revokeCareCircleAccess: (requestId: string) => request<{ id: string; status: string; message: string }>(`/carecircle/requests/${requestId}/revoke`, { method: "POST" }),
   careCircleConnections: () => request<CareCircleConnectionItem[]>("/carecircle/connections"),
   careCircleSharedSummary: (accessId: string) => request<Record<string, unknown>>(`/carecircle/shared-summary/${accessId}`),

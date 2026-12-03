@@ -68,7 +68,7 @@ export const ml: TranslationSchema = {
     caregiverCompanion: "പരിചരണ കൂട്ടാളി",
     connectToMother: "അമ്മയുമായി ബന്ധിപ്പിക്കുക",
     facilityFinder: "HerReach സൗകര്യ തിരയൽ",
-    familyCoach: "കുടുംബ കോച്ച്",
+    careCompanionAi: "Care Companion AI",
     nutritionGuide: "പോഷകാഹാര ഗൈഡ്",
     emergencySos: "അടിയന്തര SOS",
     herreachHealthcare: "HerReach ആരോഗ്യ പരിചരണം",
@@ -410,5 +410,13 @@ export const ml: TranslationSchema = {
     title: "പേജ് കണ്ടെത്താനായില്ല",
     heading: "ഇവിടെ ഒന്നുമില്ല",
     text: "തുടരാൻ ഡാഷ്‌ബോർഡിലേക്ക് മടങ്ങുക.",
+  },
+  careCircle: {
+    scopesSubtitle: "അംഗീകരിച്ച പരിചാരകർക്ക് എന്തെല്ലാം കാണാമെന്ന് തിരഞ്ഞെടുക്കുക. മാറ്റങ്ങൾ ഉടൻ സേവ് ചെയ്യപ്പെടും; പുതിയ അഭ്യർത്ഥന അംഗീകരിക്കുമ്പോഴും ബാധകമാകും.",
+    scopesNoneApproved: "ഇതുവരെ ആരെയും അംഗീകരിച്ചിട്ടില്ല. അഭ്യർത്ഥന അംഗീകരിക്കുമ്പോൾ ഈ തിരഞ്ഞെടുപ്പുകൾ ബാധകമാകും.",
+    scopesSaving: "നിങ്ങളുടെ പങ്കിടൽ തിരഞ്ഞെടുപ്പുകൾ സേവ് ചെയ്യുന്നു…",
+    scopesSaved: "പങ്കിടൽ തിരഞ്ഞെടുപ്പുകൾ സേവ് ചെയ്തു.",
+    scopesSaveError: "നിങ്ങളുടെ പങ്കിടൽ തിരഞ്ഞെടുപ്പുകൾ സേവ് ചെയ്യാനായില്ല. ദയവായി വീണ്ടും ശ്രമിക്കുക.",
+    scopeMixed: "നിങ്ങളുടെ ചില കണക്ഷനുകൾക്ക് ഓണാണ്",
   },
 };

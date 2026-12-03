@@ -68,7 +68,7 @@ export const ta: TranslationSchema = {
     caregiverCompanion: "பராமரிப்பாளர் துணை",
     connectToMother: "தாயுடன் இணையுங்கள்",
     facilityFinder: "HerReach வசதி தேடல்",
-    familyCoach: "குடும்ப பயிற்சியாளர்",
+    careCompanionAi: "Care Companion AI",
     nutritionGuide: "ஊட்டச்சத்து வழிகாட்டி",
     emergencySos: "அவசர SOS",
     herreachHealthcare: "HerReach சுகாதாரம்",
@@ -410,5 +410,13 @@ export const ta: TranslationSchema = {
     title: "பக்கம் கிடைக்கவில்லை",
     heading: "இங்கே எதுவும் இல்லை",
     text: "தொடர முகப்புப்பலகைக்குத் திரும்புங்கள்.",
+  },
+  careCircle: {
+    scopesSubtitle: "அங்கீகரிக்கப்பட்ட பராமரிப்பாளர்கள் எதைப் பார்க்கலாம் என்பதைத் தேர்ந்தெடுக்கவும். மாற்றங்கள் உடனே சேமிக்கப்படும்; புதிய கோரிக்கையை அங்கீகரிக்கும்போதும் பொருந்தும்.",
+    scopesNoneApproved: "இதுவரை யாரும் அங்கீகரிக்கப்படவில்லை. கோரிக்கையை அங்கீகரிக்கும்போது இந்தத் தேர்வுகள் பயன்படுத்தப்படும்.",
+    scopesSaving: "உங்கள் பகிர்வுத் தேர்வுகள் சேமிக்கப்படுகின்றன…",
+    scopesSaved: "பகிர்வுத் தேர்வுகள் சேமிக்கப்பட்டன.",
+    scopesSaveError: "உங்கள் பகிர்வுத் தேர்வுகளைச் சேமிக்க முடியவில்லை. மீண்டும் முயற்சிக்கவும்.",
+    scopeMixed: "உங்கள் சில இணைப்புகளுக்கு இயக்கத்தில் உள்ளது",
   },
 };

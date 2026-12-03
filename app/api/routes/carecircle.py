@@ -219,6 +219,8 @@ async def list_mother_requests(
             "share_emergency": access.share_emergency,
             "share_risk_category": access.share_risk_category,
             "share_wellness_summary": access.share_wellness_summary,
+            # Returned so the mother's page can send it back unchanged when she edits other scopes.
+            "share_doctor_notes": access.share_doctor_notes,
             "share_nutrition": access.share_nutrition,
             "share_chat_history": access.share_chat_history,
             "requested_at": access.requested_at.isoformat(),

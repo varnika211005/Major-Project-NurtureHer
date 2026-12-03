@@ -450,7 +450,11 @@ describe("CaregiverPage Component — Educational Library Integration", () => {
     await waitFor(() => {
       expect(screen.getByTestId("caregiver-rag-chatbot")).toBeInTheDocument();
     });
-    expect(screen.getByText(/Care Companion Assistant/i)).toBeInTheDocument();
+    // D1: one chatbot name - tab, page title and chat header all say "Care Companion AI".
+    expect(screen.queryByText(/Care Companion Assistant/i)).not.toBeInTheDocument();
+    expect(screen.getByRole("heading", { level: 1, name: "Care Companion AI" })).toBeInTheDocument();
+    expect(screen.getAllByText("Care Companion AI").length).toBeGreaterThanOrEqual(3);
+    expect(screen.queryByText("Caregiver Companion")).not.toBeInTheDocument();
     expect(screen.getByPlaceholderText(/maternal recovery, warning signs/i)).toBeInTheDocument();
   });
 

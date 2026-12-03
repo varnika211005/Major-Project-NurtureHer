@@ -318,3 +318,62 @@ def test_sqlite_migration_script(tmp_path):
     row = cur.execute("SELECT id, share_nutrition FROM carecircle_access WHERE id='acc-1'").fetchone()
     assert row[1] == 0  # restrictive default
     conn.close()
+
+
+@pytest.mark.asyncio
+async def test_saved_scopes_persist_and_drive_the_caregiver_view(carecircle_api):
+    """C4 follow-up: the mother's page saves scope changes on an approved connection through the
+    existing respond endpoint, reloads them from /requests, and the caregiver sees the same scopes.
+    The hidden doctor-notes scope is returned so the page can send it back unchanged."""
+    client, session_factory, current_user = carecircle_api
+    mother, _ = await create_mother_qr(session_factory)
+    async with session_factory() as db:
+        caregiver = await create_user(db, UserRole.CAREGIVER, "Caregiver")
+        access = CareCircleAccess(
+            user_id=mother.id,
+            requester_id=caregiver.id,
+            relationship_label="Caregiver",
+            status="approved",
+            share_emergency=True,
+            share_risk_category=True,
+            share_wellness_summary=True,
+            share_doctor_notes=True,
+        )
+        db.add(access)
+        await db.commit()
+        access_id = str(access.id)
+
+    current_user["user"] = mother
+    listed = next(i for i in (await client.get("/api/v1/carecircle/requests")).json() if i["id"] == access_id)
+    assert listed["share_doctor_notes"] is True
+
+    # What the page sends when she unticks wellness and ticks nutrition: every scope, others unchanged.
+    scopes = {key: listed[key] for key in (
+        "share_emergency", "share_risk_category", "share_wellness_summary",
+        "share_doctor_notes", "share_nutrition", "share_chat_history",
+    )}
+    scopes.update(share_wellness_summary=False, share_nutrition=True)
+    saved = await client.post(f"/api/v1/carecircle/requests/{access_id}/respond", json={"action": "approve", **scopes})
+    assert saved.status_code == 200 and saved.json()["status"] == "approved"
+
+    # "Reload": the saved values come back from the same list the page reads on open.
+    reloaded = next(i for i in (await client.get("/api/v1/carecircle/requests")).json() if i["id"] == access_id)
+    assert reloaded["share_wellness_summary"] is False
+    assert reloaded["share_nutrition"] is True
+    assert reloaded["share_emergency"] is True and reloaded["share_risk_category"] is True
+    assert reloaded["share_doctor_notes"] is True  # untouched
+    assert reloaded["share_chat_history"] is False
+
+    # The caregiver's view follows the saved scopes.
+    current_user["user"] = caregiver
+    connection = next(c for c in (await client.get("/api/v1/carecircle/connections")).json() if c["access_id"] == access_id)
+    assert connection["permissions"] == {
+        "emergency": True,
+        "risk_category": True,
+        "wellness_summary": False,
+        "nutrition": True,
+        "chat_history": False,
+    }
+    summary = (await client.get(f"/api/v1/carecircle/shared-summary/{access_id}")).json()
+    assert "emergency" in summary and "screenings" in summary
+    assert "wellness" not in summary

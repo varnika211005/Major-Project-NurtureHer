@@ -68,7 +68,7 @@ export const hi: TranslationSchema = {
     caregiverCompanion: "देखभालकर्ता साथी",
     connectToMother: "माँ से जुड़ें",
     facilityFinder: "HerReach सुविधा खोजक",
-    familyCoach: "परिवार कोच",
+    careCompanionAi: "Care Companion AI",
     nutritionGuide: "पोषण मार्गदर्शिका",
     emergencySos: "आपातकालीन SOS",
     herreachHealthcare: "HerReach स्वास्थ्य सेवा",
@@ -410,5 +410,13 @@ export const hi: TranslationSchema = {
     title: "पृष्ठ नहीं मिला",
     heading: "यहाँ कुछ नहीं है",
     text: "जारी रखने के लिए डैशबोर्ड पर वापस जाएं।",
+  },
+  careCircle: {
+    scopesSubtitle: "चुनें कि आपके स्वीकृत देखभालकर्ता क्या देख सकते हैं। बदलाव तुरंत सहेजे जाते हैं और नया अनुरोध स्वीकार करने पर भी लागू होते हैं।",
+    scopesNoneApproved: "अभी तक किसी को स्वीकृति नहीं दी गई है। अनुरोध स्वीकार करने पर ये विकल्प लागू होंगे।",
+    scopesSaving: "आपके साझा करने के विकल्प सहेजे जा रहे हैं…",
+    scopesSaved: "साझा करने के विकल्प सहेजे गए।",
+    scopesSaveError: "आपके साझा करने के विकल्प सहेजे नहीं जा सके। कृपया फिर से प्रयास करें।",
+    scopeMixed: "आपके कुछ कनेक्शनों के लिए चालू",
   },
 };

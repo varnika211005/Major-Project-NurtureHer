@@ -115,6 +115,8 @@ export function CaregiverPage() {
   const navigate = useNavigate();
   const [searchParams, setSearchParams] = useSearchParams();
   const language = useCurrentLanguageSafe();
+  // One name for the caregiver chatbot everywhere (D1); safe without a LanguageProvider.
+  const careCompanionAi = useContext(LanguageContext)?.t?.nav?.careCompanionAi ?? "Care Companion AI";
   const initialLangRef = useRef(language);
   const [availableVideos, setAvailableVideos] = useState<EducationalResource[]>([]);
   const [availableArticles, setAvailableArticles] = useState<EducationalResource[]>([]);
@@ -527,7 +529,7 @@ export function CaregiverPage() {
 
   return (
     <Page
-      title="Caregiver Companion"
+      title={activeTab === "coach" ? careCompanionAi : "Caregiver Companion"}
       subtitle="Empowering husbands and family caregivers with education, warning signs, and support guides"
     >
       {/* Navigation tabs */}
@@ -609,7 +611,7 @@ export function CaregiverPage() {
               : "bg-white text-ink hover:bg-lavender-50 dark:bg-white/10 dark:text-white"
           }`}
         >
-          <Bot className="h-4 w-4 text-primary" /> Care Companion AI
+          <Bot className="h-4 w-4 text-primary" /> {careCompanionAi}
         </button>
       </div>
 

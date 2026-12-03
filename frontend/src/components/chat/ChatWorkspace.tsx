@@ -89,7 +89,7 @@ const ROLE_CONFIG: Record<
   },
   caregiver: {
     testId: "caregiver-rag-chatbot",
-    title: "Care Companion Assistant",
+    title: "Care Companion AI",
     subtitle: "Maternal care guidance + updates on your connected mother (respecting CareCircle permissions).",
     placeholder: "Ask about maternal recovery, warning signs, or how she's doing...",
     badgeText: "Consent-Gated Mother Updates • Multilingual Auto-Detect",

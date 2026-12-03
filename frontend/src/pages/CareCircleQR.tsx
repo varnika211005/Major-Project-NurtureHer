@@ -1,9 +1,10 @@
 import { Check, Copy, Download, KeyRound, Lock, QrCode, RefreshCw, ShieldCheck, Trash2, UserCheck, Users, X } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
-import { api, CareCircleRequestItem } from "@/lib/api";
+import { api, CareCircleRequestItem, CareCircleScopes } from "@/lib/api";
 import { formatDate } from "@/lib/locale";
 import { useAuth } from "@/context/useAuth";
+import { useLanguage } from "@/context/useLanguage";
 import { Page } from "@/components/common/Page";
 import { SectionHeader } from "@/components/common/Premium";
 import { EmptyState, LoadingSkeleton } from "@/components/common/States";
@@ -12,13 +13,61 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 
-const NO_SCOPES_SELECTED = {
+type ScopeKey = "share_emergency" | "share_risk_category" | "share_wellness_summary" | "share_nutrition" | "share_chat_history";
+
+const NO_SCOPES_SELECTED: Record<ScopeKey, boolean> = {
   share_emergency: false,
   share_risk_category: false,
   share_wellness_summary: false,
   share_nutrition: false,
   share_chat_history: false,
 };
+
+const SCOPE_OPTIONS: { key: ScopeKey; title: string; text: string }[] = [
+  { key: "share_emergency", title: "Emergency Details & Blood Group", text: "Emergency contacts and SOS escalation info" },
+  { key: "share_risk_category", title: "Screening Risk Category", text: "Broad category (Low, Moderate, High) without raw symptom details" },
+  { key: "share_wellness_summary", title: "High-Level Wellness & Energy Trends", text: "Recent mood and fatigue indicators to help caregivers assist with daily care" },
+  { key: "share_nutrition", title: "Nutrition Preferences & Plans", text: "Dietary preferences, restrictions, allergies, and active nutrition plans" },
+  { key: "share_chat_history", title: "Conversation History", text: "Chat messages with the AI coach, shared only when you explicitly allow it" },
+];
+
+/** Every scope stored on a connection, so an edit to one scope sends the others back unchanged. */
+function storedScopes(access: CareCircleRequestItem): CareCircleScopes {
+  return {
+    share_emergency: access.share_emergency,
+    share_risk_category: access.share_risk_category,
+    share_wellness_summary: access.share_wellness_summary,
+    share_nutrition: access.share_nutrition,
+    share_chat_history: Boolean(access.share_chat_history),
+    share_doctor_notes: Boolean(access.share_doctor_notes),
+  };
+}
+
+const isActiveConnection = (access: CareCircleRequestItem) => access.status === "approved" && !access.revoked_at;
+
+function ScopeCheckbox({ checked, mixed, disabled, describedBy, onChange }: {
+  checked: boolean;
+  mixed: boolean;
+  disabled: boolean;
+  describedBy?: string;
+  onChange: (value: boolean) => void;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  useEffect(() => {
+    if (ref.current) ref.current.indeterminate = mixed;
+  }, [mixed]);
+  return (
+    <input
+      ref={ref}
+      type="checkbox"
+      checked={checked}
+      disabled={disabled}
+      aria-describedby={describedBy}
+      onChange={(e) => onChange(e.target.checked)}
+      className="h-5 w-5 accent-primary disabled:opacity-60"
+    />
+  );
+}
 
 export function CareCircleQRPage() {
   const { user } = useAuth();
@@ -35,9 +84,13 @@ export function CareCircleQRPage() {
   const [requestStatusMsg, setRequestStatusMsg] = useState("");
   const [activeTab, setActiveTab] = useState<"my-qr" | "requests" | "simulate-scan">("my-qr");
 
-  // Sharing permissions for approving requests. Every scope starts off, matching the backend
-  // (CareCircleAccess defaults all six scopes to False); the mother opts in to each one.
-  const [shareConfig, setShareConfig] = useState(NO_SCOPES_SELECTED);
+  const { t } = useLanguage();
+  // Sharing scopes. They are saved on the mother's approved connections (the same CareCircleAccess
+  // rows the caregiver permission checks read) and loaded from them when the page opens. With no
+  // approved connection yet nothing is saved, so every scope starts off, matching the backend
+  // default, and the choices are applied when she approves a request.
+  const [draftScopes, setDraftScopes] = useState(NO_SCOPES_SELECTED);
+  const [scopeStatus, setScopeStatus] = useState<"idle" | "saving" | "saved" | "error">("idle");
 
   useEffect(() => {
     if (!qrPayload) {
@@ -103,10 +156,43 @@ export function CareCircleQRPage() {
     }
   }
 
+  const activeConnections = requests.filter(isActiveConnection);
+  const scopeState = (key: ScopeKey) => {
+    if (activeConnections.length === 0) return { checked: draftScopes[key], mixed: false };
+    const on = activeConnections.filter((access) => access[key]).length;
+    return { checked: on === activeConnections.length, mixed: on > 0 && on < activeConnections.length };
+  };
+  const panelScopes = Object.fromEntries(SCOPE_OPTIONS.map(({ key }) => [key, scopeState(key).checked])) as Record<ScopeKey, boolean>;
+
+  async function handleScopeChange(key: ScopeKey, value: boolean) {
+    if (activeConnections.length === 0) {
+      setDraftScopes((current) => ({ ...current, [key]: value }));
+      return;
+    }
+    const previous = requests;
+    const targets = activeConnections;
+    setRequests((current) => current.map((access) => (isActiveConnection(access) ? { ...access, [key]: value } : access)));
+    setScopeStatus("saving");
+    try {
+      // The existing consent endpoint; only approved connections are updated, so pending,
+      // rejected and revoked requests are never re-approved.
+      await Promise.all(targets.map((access) => api.respondCareCircleRequest(access.id, "approve", { ...storedScopes(access), [key]: value })));
+      setRequests(await api.careCircleRequests());
+      setScopeStatus("saved");
+    } catch {
+      setRequests(previous);
+      setScopeStatus("error");
+      try {
+        setRequests(await api.careCircleRequests());
+      } catch {
+        /* keep the previous values on screen */
+      }
+    }
+  }
+
   async function handleRespondRequest(requestId: string, action: "approve" | "reject") {
     try {
-      await api.respondCareCircleRequest(requestId, action, shareConfig);
-      setShareConfig(NO_SCOPES_SELECTED); // the next request starts unselected too
+      await api.respondCareCircleRequest(requestId, action, panelScopes);
       await loadQRAndRequests();
     } catch (err) {
       alert("Could not process request: " + (err instanceof Error ? err.message : "Unknown error"));
@@ -310,78 +396,53 @@ export function CareCircleQRPage() {
                   </div>
                 </Card>
 
-                {/* Default Sharing Scope Preferences */}
+                {/* Sharing scopes: saved on approved connections and loaded on open */}
                 <Card>
-                  <SectionHeader
-                    title="Configured Information Scope"
-                    subtitle="Select what information is permitted when you approve a caregiver request"
-                  />
-                  <div className="space-y-3">
-                    <label className="flex items-center justify-between gap-3 rounded-2xl border border-lavender-200 bg-lavender-50/70 p-4 dark:border-white/10 dark:bg-white/5">
-                      <div>
-                        <p className="text-sm font-black text-ink dark:text-white">Emergency Details & Blood Group</p>
-                        <p className="text-xs text-muted">Emergency contacts and SOS escalation info</p>
-                      </div>
-                      <input
-                        type="checkbox"
-                        checked={shareConfig.share_emergency}
-                        onChange={(e) => setShareConfig({ ...shareConfig, share_emergency: e.target.checked })}
-                        className="h-5 w-5 accent-primary"
-                      />
-                    </label>
-
-                    <label className="flex items-center justify-between gap-3 rounded-2xl border border-lavender-200 bg-lavender-50/70 p-4 dark:border-white/10 dark:bg-white/5">
-                      <div>
-                        <p className="text-sm font-black text-ink dark:text-white">Screening Risk Category</p>
-                        <p className="text-xs text-muted">Broad category (Low, Moderate, High) without raw symptom details</p>
-                      </div>
-                      <input
-                        type="checkbox"
-                        checked={shareConfig.share_risk_category}
-                        onChange={(e) => setShareConfig({ ...shareConfig, share_risk_category: e.target.checked })}
-                        className="h-5 w-5 accent-primary"
-                      />
-                    </label>
-
-                    <label className="flex items-center justify-between gap-3 rounded-2xl border border-lavender-200 bg-lavender-50/70 p-4 dark:border-white/10 dark:bg-white/5">
-                      <div>
-                        <p className="text-sm font-black text-ink dark:text-white">High-Level Wellness & Energy Trends</p>
-                        <p className="text-xs text-muted">Recent mood and fatigue indicators to help caregivers assist with daily care</p>
-                      </div>
-                      <input
-                        type="checkbox"
-                        checked={shareConfig.share_wellness_summary}
-                        onChange={(e) => setShareConfig({ ...shareConfig, share_wellness_summary: e.target.checked })}
-                        className="h-5 w-5 accent-primary"
-                      />
-                    </label>
-
-                    <label className="flex items-center justify-between gap-3 rounded-2xl border border-lavender-200 bg-lavender-50/70 p-4 dark:border-white/10 dark:bg-white/5">
-                      <div>
-                        <p className="text-sm font-black text-ink dark:text-white">Nutrition Preferences & Plans</p>
-                        <p className="text-xs text-muted">Dietary preferences, restrictions, allergies, and active nutrition plans</p>
-                      </div>
-                      <input
-                        type="checkbox"
-                        checked={shareConfig.share_nutrition}
-                        onChange={(e) => setShareConfig({ ...shareConfig, share_nutrition: e.target.checked })}
-                        className="h-5 w-5 accent-primary"
-                      />
-                    </label>
-
-                    <label className="flex items-center justify-between gap-3 rounded-2xl border border-lavender-200 bg-lavender-50/70 p-4 dark:border-white/10 dark:bg-white/5">
-                      <div>
-                        <p className="text-sm font-black text-ink dark:text-white">Conversation History</p>
-                        <p className="text-xs text-muted">Chat messages with the AI coach, shared only when you explicitly allow it</p>
-                      </div>
-                      <input
-                        type="checkbox"
-                        checked={shareConfig.share_chat_history}
-                        onChange={(e) => setShareConfig({ ...shareConfig, share_chat_history: e.target.checked })}
-                        className="h-5 w-5 accent-primary"
-                      />
-                    </label>
+                  <SectionHeader title="Configured Information Scope" subtitle={t.careCircle.scopesSubtitle} />
+                  {activeConnections.length === 0 ? (
+                    <p className="-mt-1 mb-3 text-xs font-semibold text-muted">{t.careCircle.scopesNoneApproved}</p>
+                  ) : null}
+                  <div className="space-y-3" data-testid="carecircle-scopes">
+                    {SCOPE_OPTIONS.map((option) => {
+                      const state = scopeState(option.key);
+                      const mixedId = `scope-mixed-${option.key}`;
+                      return (
+                        <label
+                          key={option.key}
+                          className="flex items-center justify-between gap-3 rounded-2xl border border-lavender-200 bg-lavender-50/70 p-4 dark:border-white/10 dark:bg-white/5"
+                        >
+                          <div>
+                            <p className="text-sm font-black text-ink dark:text-white">{option.title}</p>
+                            <p className="text-xs text-muted">{option.text}</p>
+                            {state.mixed ? (
+                              <p id={mixedId} className="mt-1 text-[11px] font-bold text-primary">
+                                {t.careCircle.scopeMixed}
+                              </p>
+                            ) : null}
+                          </div>
+                          <ScopeCheckbox
+                            checked={state.checked}
+                            mixed={state.mixed}
+                            disabled={scopeStatus === "saving"}
+                            describedBy={state.mixed ? mixedId : undefined}
+                            onChange={(value) => void handleScopeChange(option.key, value)}
+                          />
+                        </label>
+                      );
+                    })}
                   </div>
+                  <p
+                    role="status"
+                    className={`mt-3 min-h-[1rem] text-xs font-bold ${scopeStatus === "error" ? "text-danger" : "text-muted"}`}
+                  >
+                    {scopeStatus === "saving"
+                      ? t.careCircle.scopesSaving
+                      : scopeStatus === "saved"
+                        ? t.careCircle.scopesSaved
+                        : scopeStatus === "error"
+                          ? t.careCircle.scopesSaveError
+                          : ""}
+                  </p>
                 </Card>
               </div>
             </div>
