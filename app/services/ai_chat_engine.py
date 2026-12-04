@@ -40,6 +40,7 @@ from app.models.pcos import PCOSPrediction
 from app.models.ppd import PPDAssessment
 from app.models.user import MotherProfile, User
 from app.models.wellness import Cycle, Mood, Symptom
+from app.services.care_alerts import raise_alert_safely
 from app.services.escalation import escalate_from_chat
 from app.services.gemini_service import GeminiService
 from app.services.knowledge_retriever import RetrievedChunk, get_knowledge_retriever
@@ -648,7 +649,10 @@ class AIChatEngine:
                 )
             except Exception as exc:
                 logger.warning("Chat urgent escalation failed for user=%s: %s", user.id, exc)
-            return self._row_to_reply(row, role="mother", fallback_session_id=sess.id)
+            reply = self._row_to_reply(row, role="mother", fallback_session_id=sess.id)
+            # Live care-team pop-up (E4); reuses the gate's verdict and never blocks the reply.
+            await raise_alert_safely(self.db, mother=user, alert_type=urgent_kind, source="chat")
+            return reply
 
         # 2. Scope guard & conversational greeting handling
         if _is_greeting_only(english_query):

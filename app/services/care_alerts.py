@@ -1,0 +1,266 @@
+"""Live care-team alerts (E4): create, deliver and acknowledge pop-up alerts.
+
+Triggers reuse existing signals only (nothing here decides what is risky):
+- the chat safety gate's verdict kind ("urgent_medical" / "self_harm");
+- an EPDS result at the scoring engine's HIGH level, or any non-zero answer to item 10 (self-harm).
+
+Recipients:
+- every doctor with an active DoctorPatient link: always;
+- a caregiver only while the CareCircle link is approved, not revoked, and the mother shares the
+  Emergency scope (plus the Wellness scope for depression alerts). Consent is checked both when an
+  alert is raised and again when it is delivered, so revoking it stops caregiver alerts at once;
+- the mother herself, for a gentle "your care team has been notified" note, when anyone was notified.
+
+Repeated triggers of the same type for the same mother within GROUP_WINDOW are grouped into one
+alert. Alerts never hold the trigger text. Every create/deliver/acknowledge is audit-logged.
+"""
+
+from __future__ import annotations
+
+import json
+import logging
+from dataclasses import dataclass
+from datetime import datetime, timedelta, timezone
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from app.core.security import UserRole
+from app.models.audit import AuditLog
+from app.models.care_alert import CareAlert, CareAlertPreference, CareAlertRecipient
+from app.models.carecircle import CareCircleAccess
+from app.models.doctor import DoctorPatient
+from app.models.enums import RiskLevel
+from app.models.user import User
+
+logger = logging.getLogger(__name__)
+
+URGENT_MEDICAL = "urgent_medical"
+SELF_HARM = "self_harm"
+HIGH_DEPRESSION = "high_depression"
+ALERT_TYPES = (URGENT_MEDICAL, SELF_HARM, HIGH_DEPRESSION)
+GROUP_WINDOW = timedelta(minutes=30)
+EPDS_SELF_HARM_ITEM = 9  # zero-based index of EPDS question 10
+
+
+def _now() -> datetime:
+    return datetime.now(timezone.utc)
+
+
+def _aware(value: datetime) -> datetime:
+    # SQLite returns naive datetimes; treat them as UTC.
+    return value if value.tzinfo else value.replace(tzinfo=timezone.utc)
+
+
+def caregiver_may_receive(access: CareCircleAccess, alert_type: str) -> bool:
+    if access.status != "approved" or access.revoked_at is not None or not access.share_emergency:
+        return False
+    if alert_type == HIGH_DEPRESSION:
+        return bool(access.share_wellness_summary)
+    return True
+
+
+async def _doctor_ids(db: AsyncSession, mother_id: UUID) -> set[UUID]:
+    rows = await db.scalars(
+        select(DoctorPatient.doctor_id).where(
+            DoctorPatient.patient_id == mother_id,
+            DoctorPatient.status == "active",
+            DoctorPatient.deleted_at.is_(None),
+        )
+    )
+    return set(rows.all())
+
+
+async def _caregiver_access(db: AsyncSession, mother_id: UUID, caregiver_id: UUID | None = None) -> list[CareCircleAccess]:
+    stmt = (
+        select(CareCircleAccess)
+        .join(User, User.id == CareCircleAccess.requester_id)
+        .where(CareCircleAccess.user_id == mother_id, User.role == UserRole.CAREGIVER, User.is_active.is_(True))
+    )
+    if caregiver_id is not None:
+        stmt = stmt.where(CareCircleAccess.requester_id == caregiver_id)
+    return list((await db.scalars(stmt)).all())
+
+
+async def eligible_recipients(db: AsyncSession, mother_id: UUID, alert_type: str) -> dict[UUID, str]:
+    recipients: dict[UUID, str] = {doctor_id: "doctor" for doctor_id in await _doctor_ids(db, mother_id)}
+    for access in await _caregiver_access(db, mother_id):
+        if caregiver_may_receive(access, alert_type):
+            recipients.setdefault(access.requester_id, "caregiver")
+    return recipients
+
+
+def _audit(db: AsyncSession, actor_id: UUID | None, action: str, alert: CareAlert, **extra: str) -> None:
+    db.add(
+        AuditLog(
+            user_id=actor_id,
+            action=action,
+            resource=f"/care-alerts/{alert.id}",
+            metadata_json=json.dumps(
+                {"alert_id": str(alert.id), "mother_id": str(alert.mother_id), "alert_type": alert.alert_type, **extra}
+            ),
+        )
+    )
+
+
+async def raise_alert(db: AsyncSession, *, mother: User, alert_type: str, source: str) -> CareAlert | None:
+    """Create (or group into) a care alert and its recipient rows. Commits. Returns None if nobody to notify."""
+    if alert_type not in ALERT_TYPES:
+        raise ValueError(f"unknown alert type {alert_type!r}")
+    recipients = await eligible_recipients(db, mother.id, alert_type)
+    now = _now()
+    existing = (
+        await db.scalars(
+            select(CareAlert)
+            .where(
+                CareAlert.mother_id == mother.id,
+                CareAlert.alert_type == alert_type,
+                CareAlert.last_triggered_at >= now - GROUP_WINDOW,
+            )
+            .order_by(CareAlert.last_triggered_at.desc())
+        )
+    ).first()
+    if existing is not None:
+        existing.trigger_count += 1
+        existing.last_triggered_at = now
+        alert = existing
+        have = set((await db.scalars(select(CareAlertRecipient.recipient_id).where(CareAlertRecipient.alert_id == alert.id))).all())
+        _audit(db, mother.id, "care_alert.grouped", alert, source=source, trigger_count=str(alert.trigger_count))
+    else:
+        if not recipients:
+            logger.info("Care alert not raised for mother=%s type=%s: no eligible recipients", mother.id, alert_type)
+            return None
+        alert = CareAlert(mother_id=mother.id, alert_type=alert_type, source=source, created_at=now, last_triggered_at=now)
+        db.add(alert)
+        await db.flush()
+        have = set()
+        _audit(db, mother.id, "care_alert.created", alert, source=source, recipients=str(len(recipients)))
+    # Newly eligible recipients (e.g. consent granted since the alert was first raised) join the group.
+    for recipient_id, role in recipients.items():
+        if recipient_id not in have:
+            db.add(CareAlertRecipient(alert_id=alert.id, recipient_id=recipient_id, recipient_role=role, created_at=now))
+            _audit(db, mother.id, "care_alert.recipient_added", alert, recipient_id=str(recipient_id), recipient_role=role)
+    if recipients and mother.id not in have:
+        db.add(CareAlertRecipient(alert_id=alert.id, recipient_id=mother.id, recipient_role="mother", created_at=now))
+    await db.commit()
+    return alert
+
+
+async def raise_alert_safely(db: AsyncSession, *, mother: User, alert_type: str, source: str) -> None:
+    """Never let alerting break the caller (chat reply / EPDS submission)."""
+    try:
+        await raise_alert(db, mother=mother, alert_type=alert_type, source=source)
+    except Exception as exc:  # pragma: no cover - defensive
+        logger.warning("Care alert failed for mother=%s type=%s: %s", mother.id, alert_type, exc)
+        await db.rollback()
+
+
+def epds_alert_type(answers: list[int], risk: RiskLevel) -> str | None:
+    """Map an EPDS submission to an alert type using the existing scoring outcome."""
+    if len(answers) > EPDS_SELF_HARM_ITEM and answers[EPDS_SELF_HARM_ITEM] > 0:
+        return SELF_HARM
+    if risk == RiskLevel.HIGH:
+        return HIGH_DEPRESSION
+    return None
+
+
+@dataclass
+class AlertView:
+    id: UUID
+    alert_type: str
+    created_at: datetime
+    last_triggered_at: datetime
+    trigger_count: int
+    mother_id: UUID
+    mother_name: str
+    recipient_role: str
+    delivered_at: datetime | None
+    acknowledged_at: datetime | None
+
+
+async def _still_allowed(db: AsyncSession, user: User, rec: CareAlertRecipient, alert: CareAlert) -> bool:
+    if rec.recipient_role == "mother":
+        return user.id == alert.mother_id
+    if rec.recipient_role == "doctor":
+        return user.id in await _doctor_ids(db, alert.mother_id)
+    if rec.recipient_role == "caregiver":
+        rows = await _caregiver_access(db, alert.mother_id, user.id)
+        return any(caregiver_may_receive(a, alert.alert_type) for a in rows)
+    return False
+
+
+async def list_for_user(db: AsyncSession, user: User, limit: int = 30) -> list[AlertView]:
+    """The user's alerts, newest first; marks undelivered ones delivered (audit-logged)."""
+    rows = (
+        await db.execute(
+            select(CareAlertRecipient, CareAlert, User)
+            .join(CareAlert, CareAlert.id == CareAlertRecipient.alert_id)
+            .join(User, User.id == CareAlert.mother_id)
+            .where(CareAlertRecipient.recipient_id == user.id)
+            .order_by(CareAlert.last_triggered_at.desc())
+            .limit(limit)
+        )
+    ).all()
+    views: list[AlertView] = []
+    now = _now()
+    changed = False
+    for rec, alert, mother in rows:
+        if not await _still_allowed(db, user, rec, alert):
+            continue
+        if rec.delivered_at is None:
+            rec.delivered_at = now
+            _audit(db, user.id, "care_alert.delivered", alert, recipient_role=rec.recipient_role)
+            changed = True
+        views.append(
+            AlertView(
+                id=alert.id,
+                alert_type=alert.alert_type,
+                created_at=_aware(alert.created_at),
+                last_triggered_at=_aware(alert.last_triggered_at),
+                trigger_count=alert.trigger_count,
+                mother_id=alert.mother_id,
+                mother_name=mother.name,
+                recipient_role=rec.recipient_role,
+                delivered_at=_aware(rec.delivered_at),
+                acknowledged_at=_aware(rec.acknowledged_at) if rec.acknowledged_at else None,
+            )
+        )
+    if changed:
+        await db.commit()
+    return views
+
+
+async def acknowledge(db: AsyncSession, user: User, alert_id: UUID) -> bool:
+    row = (
+        await db.execute(
+            select(CareAlertRecipient, CareAlert)
+            .join(CareAlert, CareAlert.id == CareAlertRecipient.alert_id)
+            .where(CareAlertRecipient.alert_id == alert_id, CareAlertRecipient.recipient_id == user.id)
+        )
+    ).first()
+    if row is None:
+        return False
+    rec, alert = row
+    if not await _still_allowed(db, user, rec, alert):
+        return False
+    if rec.acknowledged_at is None:
+        rec.acknowledged_at = _now()
+        _audit(db, user.id, "care_alert.acknowledged", alert, recipient_role=rec.recipient_role)
+        await db.commit()
+    return True
+
+
+async def get_sound_enabled(db: AsyncSession, user: User) -> bool:
+    pref = await db.scalar(select(CareAlertPreference).where(CareAlertPreference.user_id == user.id))
+    return True if pref is None else bool(pref.sound_enabled)
+
+
+async def set_sound_enabled(db: AsyncSession, user: User, enabled: bool) -> bool:
+    pref = await db.scalar(select(CareAlertPreference).where(CareAlertPreference.user_id == user.id))
+    if pref is None:
+        db.add(CareAlertPreference(user_id=user.id, sound_enabled=enabled))
+    else:
+        pref.sound_enabled = enabled
+    await db.commit()
+    return enabled

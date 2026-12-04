@@ -6,12 +6,14 @@ from fastapi import status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.exceptions import AppError
+from app.core.security import UserRole
 from app.ml.prediction_service import PCOSPredictionService
 from app.models.caregiver import CaregiverContent
 from app.models.user import User
 from app.repositories.health import CaregiverContentRepository, PCOSRepository, PPDRepository
-from app.schemas.health import CaregiverContentCreate, CaregiverContentUpdate, ChatRequest, PCOSPredictRequest, PPDAssessmentRequest
+from app.schemas.health import CaregiverContentCreate, CaregiverContentUpdate, ChatRequest, PCOSPredictRequest, PPDAssessmentRead, PPDAssessmentRequest
 from app.services.ai_chat_engine import AIChatEngine
+from app.services.care_alerts import epds_alert_type, raise_alert_safely
 from app.services.ppd_service import PPDRiskDetectionService
 from app.services.risk import RiskService
 
@@ -59,6 +61,12 @@ class PPDService:
         )
         await RiskService(self.db).handle_high_risk(user, "ppd", risk, f"EPDS score {score}; sentiment {sentiment}")
         await self.db.commit()
+        alert_type = epds_alert_type(payload.answers, risk)
+        if alert_type is not None and user.role == UserRole.MOTHER:
+            # Snapshot first: a failed alert rolls the session back, which would expire the ORM row.
+            result = PPDAssessmentRead.model_validate(assessment)
+            await raise_alert_safely(self.db, mother=user, alert_type=alert_type, source="epds")
+            return result
         return assessment
 
     async def history(self, user: User, limit: int = 50, offset: int = 0):
