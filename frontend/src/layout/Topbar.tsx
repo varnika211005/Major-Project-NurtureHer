@@ -2,6 +2,7 @@ import { Moon, PhoneCall, Sun } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { CareAlertCenter } from "@/components/alerts/CareAlertCenter";
 import { LanguageSelector } from "@/components/common/LanguageSelector";
 import { useAuth } from "@/context/useAuth";
 import { useLanguage } from "@/context/useLanguage";
@@ -53,6 +54,8 @@ export function Topbar() {
             <PhoneCall className="h-3.5 w-3.5 animate-pulse text-rose-500" />
             <span className="hidden sm:inline">{t.topbar.sosLabel}</span>
           </button>
+
+          <CareAlertCenter />
 
           <LanguageSelector />
 

@@ -483,6 +483,32 @@ export interface TranslationSchema {
     translating: string;
     unavailable: string;
   };
+  careAlerts: {
+    title: string;
+    bellLabel: string;
+    unreadCount: string;
+    empty: string;
+    popupHeading: string;
+    popupBody: string;
+    raisedAt: string;
+    repeated: string;
+    typeUrgent: string;
+    typeSelfHarm: string;
+    typeDepression: string;
+    openPatient: string;
+    openStatus: string;
+    acknowledge: string;
+    acknowledged: string;
+    decisionSupport: string;
+    motherNoteTitle: string;
+    motherNoteBody: string;
+    openSos: string;
+    soundTitle: string;
+    soundDesc: string;
+    soundOn: string;
+    soundOff: string;
+    saveFailed: string;
+  };
   messages: {
     title: string;
     open: string;

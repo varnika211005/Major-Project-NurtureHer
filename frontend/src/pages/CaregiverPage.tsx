@@ -163,6 +163,7 @@ export function CaregiverPage() {
   const [chatHistoryDenied, setChatHistoryDenied] = useState(false);
   // The URL's ?tab= is the single source of truth, so the sidebar highlight and the visible tab always agree.
   const tabParam = searchParams.get("tab");
+  const initialMotherRef = useRef(searchParams.get("mother"));
   const activeTab: CaregiverTab = CAREGIVER_TABS.find((tab) => tab === tabParam) ?? "education";
   const setActiveTab = (tab: CaregiverTab) =>
     setSearchParams((prev) => {
@@ -262,10 +263,12 @@ export function CaregiverPage() {
         setEducationalArticle(article);
 
         if (conns.length > 0) {
-          setSelectedConnection(conns[0].access_id);
-          const summary = await api.careCircleSharedSummary(conns[0].access_id).catch(() => null);
+          // A care-team alert links here with ?mother=<id>; prefer that mother's connection.
+          const wanted = conns.find((c) => c.mother_id === initialMotherRef.current) ?? conns[0];
+          setSelectedConnection(wanted.access_id);
+          const summary = await api.careCircleSharedSummary(wanted.access_id).catch(() => null);
           setSharedSummary(summary);
-          await loadSharedChatHistory(conns[0].access_id);
+          await loadSharedChatHistory(wanted.access_id);
         }
       } finally {
         setLoading(false);
@@ -466,6 +469,14 @@ export function CaregiverPage() {
       setChatHistoryDenied(true);
     }
   }
+
+  // Following a care-team alert while already on this page: switch to that mother's connection.
+  const motherParam = searchParams.get("mother");
+  useEffect(() => {
+    const target = connections.find((c) => c.mother_id === motherParam);
+    if (target && target.access_id !== selectedConnection) void handleSelectConnection(target.access_id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- react only to the link changing
+  }, [motherParam]);
 
   async function handleSelectConnection(accessId: string) {
     setSelectedConnection(accessId);

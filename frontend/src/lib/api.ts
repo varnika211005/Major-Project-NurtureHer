@@ -356,6 +356,23 @@ export type CareCircleScopes = {
   share_doctor_notes?: boolean;
 };
 
+export type CareAlertType = "urgent_medical" | "self_harm" | "high_depression";
+
+export type CareAlert = {
+  id: string;
+  alert_type: CareAlertType;
+  created_at: string;
+  last_triggered_at: string;
+  trigger_count: number;
+  mother_id: string;
+  mother_name: string;
+  recipient_role: "doctor" | "caregiver" | "mother";
+  delivered_at: string | null;
+  acknowledged_at: string | null;
+};
+
+export type CareAlertList = { alerts: CareAlert[]; unread_count: number; sound_enabled: boolean };
+
 export type CareCircleConnectionItem = {
   access_id: string;
   mother_id: string;
@@ -667,6 +684,11 @@ export const api = {
     ),
   caregiverNutrition: (accessId: string) =>
     request<CaregiverNutritionData>(`/nutrition/caregiver/connections/${accessId}`),
+  careAlerts: () => request<CareAlertList>("/care-alerts"),
+  acknowledgeCareAlert: (alertId: string) => request<void>(`/care-alerts/${alertId}/acknowledge`, { method: "POST" }),
+  careAlertPreferences: () => request<{ sound_enabled: boolean }>("/care-alerts/preferences"),
+  setCareAlertSound: (sound_enabled: boolean) =>
+    request<{ sound_enabled: boolean }>("/care-alerts/preferences", { method: "PUT", body: JSON.stringify({ sound_enabled }) }),
   conversations: () => request<{ conversations: Conversation[]; total_unread: number }>("/messages/conversations"),
   conversationMessages: (conversationId: string) =>
     request<{ conversation_id: string; kind: ConversationKind; messages: DirectMessage[] }>(

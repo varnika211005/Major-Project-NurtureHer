@@ -94,6 +94,13 @@ export function DoctorDashboard() {
     api.doctorEscalations().then(setEscalations).catch(() => setEscalations([]));
   }, []);
 
+  // A care-team alert links here with ?patient=<id>; open that patient's view once.
+  const patientParam = searchParams.get("patient");
+  useEffect(() => {
+    if (patientParam && patientParam !== selectedPatientId) void selectPatient(patientParam);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- react only to the link changing
+  }, [patientParam]);
+
   async function fetchPatients() {
     setLoading(true);
     setError("");
