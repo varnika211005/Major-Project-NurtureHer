@@ -72,3 +72,16 @@ class EducationalResourceUpdate(BaseModel):
 class EducationCategoriesRead(BaseModel):
     video_categories: list[str]
     article_categories: list[str]
+
+
+class ArticleTranslationRead(BaseModel):
+    """An article in the requested language: a stored machine translation, or the English original as a fallback."""
+
+    resource_id: UUID
+    requested_language: str
+    language: str
+    title: str
+    description: str
+    article_content: str | None
+    machine_translated: bool
+    source_language: str

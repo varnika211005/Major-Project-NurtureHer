@@ -461,4 +461,11 @@ export const kn: TranslationSchema = {
     gentleStep: "ಸೌಮ್ಯ ಹೆಜ್ಜೆ {n} / {total}",
     gentleSteps: "ಮುಂದಿನ ಸೌಮ್ಯ ಹೆಜ್ಜೆಗಳು",
   },
+  article: {
+    readIn: "ಈ ಭಾಷೆಯಲ್ಲಿ ಓದಿ",
+    machineTranslated: "ಇಂಗ್ಲಿಷ್‌ನಿಂದ ಯಂತ್ರ ಅನುವಾದ.",
+    readOriginal: "ಮೂಲ ಇಂಗ್ಲಿಷ್ ಓದಿ",
+    translating: "ಅನುವಾದಿಸಲಾಗುತ್ತಿದೆ… ಇದು ಪ್ರತಿ ಭಾಷೆಗೆ ಒಮ್ಮೆ ಮಾತ್ರ ನಡೆಯುತ್ತದೆ.",
+    unavailable: "ಈ ಲೇಖನ ಈಗ {language} ನಲ್ಲಿ ಲಭ್ಯವಿಲ್ಲ, ಆದ್ದರಿಂದ ಇಂಗ್ಲಿಷ್‌ನಲ್ಲಿ ತೋರಿಸಲಾಗಿದೆ.",
+  },
 };

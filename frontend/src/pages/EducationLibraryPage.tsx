@@ -20,7 +20,12 @@ import {
 import { useContext, useEffect, useMemo, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { Page } from "@/components/common/Page";
+import { MarkdownMessage } from "@/components/chat/MarkdownMessage";
+import { ArticleLanguageBar } from "@/components/library/ArticleLanguageBar";
+import type { LanguageCode } from "@/i18n/languages";
+import { useArticleTranslation } from "@/lib/useArticleTranslation";
 import { AuthContext } from "@/context/auth-context";
+import { LanguageContext } from "@/context/language-context";
 import { EmptyState, ErrorState, LoadingSkeleton } from "@/components/common/States";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -94,6 +99,7 @@ export function EducationLibraryPage() {
 
   // Initial language selection: defaults to "all" so all six regional videos are displayed immediately
   const [selectedLanguage, setSelectedLanguage] = useState<string>("all");
+  const appLanguage = useContext(LanguageContext)?.language ?? "en";
   const [resources, setResources] = useState<EducationalResource[]>([]);
   const [offlineRecords, setOfflineRecords] = useState<OfflineResourceRecord[]>([]);
   const [loading, setLoading] = useState(true);
@@ -114,6 +120,18 @@ export function EducationLibraryPage() {
   // Active viewing modals
   const [playingVideo, setPlayingVideo] = useState<{ resource?: EducationalResource; offlineRecord?: OfflineResourceRecord; blobUrl?: string } | null>(null);
   const [readingArticle, setReadingArticle] = useState<{ resource?: EducationalResource; offlineRecord?: OfflineResourceRecord } | null>(null);
+  // E1: articles are read in the chosen language (stored machine translation, English fallback).
+  const articleView = useArticleTranslation(
+    readingArticle
+      ? {
+          id: readingArticle.resource?.id ?? readingArticle.offlineRecord?.id,
+          title: readingArticle.resource?.title || readingArticle.offlineRecord?.title || "",
+          content: readingArticle.resource?.article_content || readingArticle.offlineRecord?.article_content || "",
+          language: readingArticle.resource?.language || readingArticle.offlineRecord?.language,
+        }
+      : null,
+    (selectedLanguage !== "all" ? selectedLanguage : appLanguage) as LanguageCode,
+  );
 
   // Sync tab with URL
   useEffect(() => {
@@ -212,7 +230,8 @@ export function EducationLibraryPage() {
     return resources.filter((r) => {
       if (r.content_type !== "article") return false;
 
-      if (selectedLanguage !== "all") {
+      // English articles can be read in every language (E1), so a language filter keeps them.
+      if (selectedLanguage !== "all" && r.language?.toLowerCase().trim() !== "en") {
         if (!r.language || !r.language.trim()) return false;
         if (r.language.toLowerCase().trim() !== selectedLanguage.toLowerCase().trim()) return false;
       }
@@ -1116,10 +1135,10 @@ export function EducationLibraryPage() {
             <div className="flex items-center justify-between border-b border-border/40 px-6 py-4 dark:border-slate-800">
               <div className="space-y-0.5">
                 <span className="text-[11px] font-bold uppercase tracking-wider text-primary">
-                  Language: {getLanguageDisplay(readingArticle.resource?.language || readingArticle.offlineRecord?.language).label}
+                  Language: {getLanguageDisplay(articleView.shownLanguage).label}
                 </span>
-                <h2 className="text-base font-bold text-ink dark:text-white line-clamp-1">
-                  {readingArticle.resource?.title || readingArticle.offlineRecord?.title}
+                <h2 className="text-base font-bold text-ink dark:text-white line-clamp-1" lang={articleView.shownLanguage}>
+                  {articleView.title}
                 </h2>
               </div>
               <button
@@ -1141,8 +1160,9 @@ export function EducationLibraryPage() {
               </div>
 
               {/* Render formatted markdown/content */}
-              <div className="prose prose-sm dark:prose-invert max-w-none text-ink dark:text-slate-200 whitespace-pre-wrap font-sans leading-relaxed text-sm">
-                {readingArticle.resource?.article_content || readingArticle.offlineRecord?.article_content}
+              <ArticleLanguageBar view={articleView} />
+              <div lang={articleView.shownLanguage} data-testid="article-body" className="text-sm leading-relaxed text-ink dark:text-slate-200">
+                <MarkdownMessage content={articleView.content} />
               </div>
 
               {/* Sources */}

@@ -335,6 +335,18 @@ export type CareCircleConnectionItem = {
   permissions: Record<string, boolean> & { nutrition?: boolean };
 };
 
+/** An article in a requested language: a stored machine translation, or the English original as a fallback (E1). */
+export type ArticleTranslation = {
+  resource_id: string;
+  requested_language: string;
+  language: string;
+  title: string;
+  description: string;
+  article_content: string | null;
+  machine_translated: boolean;
+  source_language: string;
+};
+
 export interface EducationalResource {
   id: string;
   title: string;
@@ -745,6 +757,8 @@ export const api = {
     return request<EducationalResource[]>(qs ? `/education/articles?${qs}` : "/education/articles");
   },
   educationResource: (id: string) => request<EducationalResource>(`/education/resources/${id}`),
+  articleTranslation: (id: string, language: string) =>
+    request<ArticleTranslation>(`/education/articles/${id}/translation?language=${encodeURIComponent(language)}`),
 };
 
 async function uploadMultipart<T>(path: string, file: File, fallbackErr: string, retry = true): Promise<T> {

@@ -461,4 +461,11 @@ export const te: TranslationSchema = {
     gentleStep: "సున్నితమైన అడుగు {n} / {total}",
     gentleSteps: "తదుపరి సున్నితమైన అడుగులు",
   },
+  article: {
+    readIn: "ఈ భాషలో చదవండి",
+    machineTranslated: "ఆంగ్లం నుండి యంత్ర అనువాదం.",
+    readOriginal: "అసలు ఆంగ్లాన్ని చదవండి",
+    translating: "అనువదిస్తోంది… ఇది ప్రతి భాషకు ఒక్కసారి మాత్రమే జరుగుతుంది.",
+    unavailable: "ఈ వ్యాసం ప్రస్తుతం {language}లో అందుబాటులో లేదు, కాబట్టి ఆంగ్లంలో చూపబడింది.",
+  },
 };

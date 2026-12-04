@@ -462,4 +462,11 @@ export interface TranslationSchema {
     gentleStep: string;
     gentleSteps: string;
   };
+  article: {
+    readIn: string;
+    machineTranslated: string;
+    readOriginal: string;
+    translating: string;
+    unavailable: string;
+  };
 }

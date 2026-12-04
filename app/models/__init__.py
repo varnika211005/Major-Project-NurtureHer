@@ -6,7 +6,7 @@ from app.models.carecircle import CareCircleAccess, CareCircleQR
 from app.models.chat import ChatMessage, ChatSession
 from app.models.doctor import DoctorNote, DoctorPatient
 from app.models.doctor_chat import DoctorChatMessage
-from app.models.education import EducationalResource
+from app.models.education import EducationalResource, EducationalResourceTranslation
 from app.models.nutrition import HydrationLog, NutritionCarePlan, NutritionInteraction, NutritionPlan, NutritionProfile
 from app.models.pcos import PCOSPrediction
 from app.models.ppd import PPDAssessment
@@ -27,6 +27,7 @@ __all__ = [
     "DoctorNote",
     "DoctorPatient",
     "EducationalResource",
+    "EducationalResourceTranslation",
     "HighRiskCase",
     "HydrationLog",
     "Journal",

@@ -461,4 +461,11 @@ export const ml: TranslationSchema = {
     gentleStep: "സൗമ്യമായ ചുവട് {n} / {total}",
     gentleSteps: "അടുത്ത സൗമ്യമായ ചുവടുകൾ",
   },
+  article: {
+    readIn: "ഈ ഭാഷയിൽ വായിക്കുക",
+    machineTranslated: "ഇംഗ്ലീഷിൽ നിന്ന് യന്ത്രവിവർത്തനം ചെയ്തത്.",
+    readOriginal: "യഥാർത്ഥ ഇംഗ്ലീഷ് വായിക്കുക",
+    translating: "വിവർത്തനം ചെയ്യുന്നു… ഇത് ഓരോ ഭാഷയ്ക്കും ഒരിക്കൽ മാത്രം നടക്കുന്നു.",
+    unavailable: "ഈ ലേഖനം ഇപ്പോൾ {language}-ൽ ലഭ്യമല്ല, അതിനാൽ ഇംഗ്ലീഷിൽ കാണിക്കുന്നു.",
+  },
 };

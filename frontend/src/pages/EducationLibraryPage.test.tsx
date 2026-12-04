@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EducationLibraryPage } from "./EducationLibraryPage";
@@ -214,7 +214,8 @@ describe("EducationLibraryPage Component", () => {
     fireEvent.click(hindiButton);
 
     expect(screen.getByText("Maternal Nutrition Roadmap Hindi")).toBeInTheDocument();
-    expect(screen.queryByText("Postpartum Recovery Protocol")).not.toBeInTheDocument();
+    // E1: English articles stay listed because they can be read in Hindi (machine-translated).
+    expect(screen.getByText("Postpartum Recovery Protocol")).toBeInTheDocument();
   });
 
   it("switches to My Offline Library tab and shows all saved resources regardless of language filter", async () => {
@@ -328,6 +329,56 @@ describe("EducationLibraryPage Component", () => {
       await waitFor(() => expect(screen.getAllByText("Educational Video Library")[0]).toBeInTheDocument());
       expect(screen.getByRole("button", { name: /My Offline Library/i })).toBeInTheDocument();
       expect(screen.getAllByRole("button", { name: /Download for Offline Use/i }).length).toBeGreaterThan(0);
+    });
+  });
+
+  describe("reading articles in six languages (E1)", () => {
+    const openPostpartumArticle = async () => {
+      render(
+        <MemoryRouter initialEntries={["/library?tab=articles"]}>
+          <LanguageProvider>
+            <EducationLibraryPage />
+          </LanguageProvider>
+        </MemoryRouter>,
+      );
+      await screen.findByText("Postpartum Recovery Protocol");
+      fireEvent.click(screen.getByRole("button", { name: /^Hindi/i }));
+      const card = screen.getByText("Postpartum Recovery Protocol").closest("div[class*='rounded']")?.parentElement ?? document.body;
+      const read = Array.from(card.querySelectorAll("button")).find((b) => /Read Article/.test(b.textContent ?? ""));
+      fireEvent.click(read ?? screen.getAllByRole("button", { name: /Read Article/ })[0]);
+    };
+
+    it("shows the stored translation with a machine-translated note and a link back to English", async () => {
+      const translation = vi.spyOn(api, "articleTranslation").mockResolvedValue({
+        resource_id: "article-1",
+        requested_language: "hi",
+        language: "hi",
+        title: "प्रसवोत्तर स्वास्थ्य लाभ",
+        description: "विवरण",
+        article_content: "# प्रसवोत्तर स्वास्थ्य लाभ\n\n- आराम करें\n- पानी पिएँ",
+        machine_translated: true,
+        source_language: "en",
+      });
+      await openPostpartumArticle();
+      expect(await screen.findByText("Machine-translated from English.")).toBeInTheDocument();
+      expect(translation).toHaveBeenCalledWith("article-1", "hi");
+      const body = screen.getByTestId("article-body");
+      expect(body).toHaveAttribute("lang", "hi");
+      expect(body.querySelectorAll("li")).toHaveLength(2); // Markdown list kept and rendered
+      expect(body.textContent).not.toContain("# ");
+
+      fireEvent.click(screen.getByRole("button", { name: "Read the original English" }));
+      await waitFor(() => expect(screen.getByTestId("article-body")).toHaveTextContent("Detailed guidance on lochia"));
+      expect(within(screen.getByRole("group", { name: "Read in" })).getByRole("button", { name: "English" })).toHaveAttribute("aria-pressed", "true");
+      expect(screen.queryByText("Machine-translated from English.")).not.toBeInTheDocument();
+    });
+
+    it("falls back to English without an error when no translation is available", async () => {
+      vi.spyOn(api, "articleTranslation").mockRejectedValue(new Error("offline"));
+      await openPostpartumArticle();
+      expect(await screen.findByText(/isn't available in हिन्दी right now/)).toBeInTheDocument();
+      expect(screen.getByTestId("article-body")).toHaveTextContent("Detailed guidance on lochia");
+      expect(screen.queryByText("Machine-translated from English.")).not.toBeInTheDocument();
     });
   });
 });

@@ -13,6 +13,9 @@ import {
   saveArticleForOffline,
 } from "@/lib/offlineLibraryStore";
 import { Page } from "@/components/common/Page";
+import { ArticleLanguageBar } from "@/components/library/ArticleLanguageBar";
+import type { LanguageCode } from "@/i18n/languages";
+import { useArticleTranslation } from "@/lib/useArticleTranslation";
 import { SectionHeader } from "@/components/common/Premium";
 import { EmptyState, LoadingSkeleton } from "@/components/common/States";
 import { Badge } from "@/components/ui/badge";
@@ -139,6 +142,18 @@ export function CaregiverPage() {
     resource?: EducationalResource;
     offlineRecord?: OfflineResourceRecord;
   } | null>(null);
+  // E1: articles are read in the chosen language (stored machine translation, English fallback).
+  const articleView = useArticleTranslation(
+    readingArticle
+      ? {
+          id: readingArticle.resource?.id ?? readingArticle.offlineRecord?.id,
+          title: readingArticle.resource?.title || readingArticle.offlineRecord?.title || "",
+          content: readingArticle.resource?.article_content || readingArticle.offlineRecord?.article_content || "",
+          language: readingArticle.resource?.language || readingArticle.offlineRecord?.language,
+        }
+      : null,
+    language as LanguageCode,
+  );
   const [isOnline, setIsOnline] = useState<boolean>(typeof navigator !== "undefined" ? navigator.onLine : true);
 
   const [connections, setConnections] = useState<CaregiverConnection[]>([]);
@@ -1400,8 +1415,8 @@ export function CaregiverPage() {
                 <span className="text-[11px] font-bold uppercase tracking-wider text-primary">
                   {readingArticle.resource?.category || readingArticle.offlineRecord?.category}
                 </span>
-                <h2 className="text-base font-bold text-ink dark:text-white line-clamp-1">
-                  {readingArticle.resource?.title || readingArticle.offlineRecord?.title}
+                <h2 className="text-base font-bold text-ink dark:text-white line-clamp-1" lang={articleView.shownLanguage}>
+                  {articleView.title}
                 </h2>
               </div>
               <button
@@ -1419,8 +1434,9 @@ export function CaregiverPage() {
                 </span>
                 <span>Reviewed: {readingArticle.resource?.review_date || readingArticle.offlineRecord?.review_date}</span>
               </div>
-              <div className="prose prose-sm dark:prose-invert max-w-none text-ink dark:text-slate-200 whitespace-pre-wrap font-sans leading-relaxed text-sm">
-                {readingArticle.resource?.article_content || readingArticle.offlineRecord?.article_content}
+              <ArticleLanguageBar view={articleView} />
+              <div lang={articleView.shownLanguage} data-testid="article-body" className="text-sm leading-relaxed text-ink dark:text-slate-200">
+                <MarkdownMessage content={articleView.content} />
               </div>
               {((readingArticle.resource?.sources_json || readingArticle.offlineRecord?.sources_json)) && (
                 <div className="mt-6 rounded-2xl border border-lavender-200/80 bg-lavender-50/50 p-4 text-xs dark:bg-white/5 dark:border-white/10">

@@ -461,4 +461,11 @@ export const hi: TranslationSchema = {
     gentleStep: "सौम्य कदम {n} / {total}",
     gentleSteps: "अगले सौम्य कदम",
   },
+  article: {
+    readIn: "इस भाषा में पढ़ें",
+    machineTranslated: "अंग्रेज़ी से मशीन द्वारा अनुवादित।",
+    readOriginal: "मूल अंग्रेज़ी पढ़ें",
+    translating: "अनुवाद हो रहा है… यह हर भाषा के लिए एक बार होता है।",
+    unavailable: "यह लेख अभी {language} में उपलब्ध नहीं है, इसलिए अंग्रेज़ी में दिखाया गया है।",
+  },
 };

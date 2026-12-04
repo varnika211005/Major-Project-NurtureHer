@@ -5699,6 +5699,62 @@
         }
       }
     },
+    "/api/v1/education/articles/{resource_id}/translation": {
+      "get": {
+        "tags": [
+          "Educational Library"
+        ],
+        "summary": "Get Article Translation",
+        "description": "The article in the requested language. Translated once with Gemini and stored; English if unavailable.",
+        "operationId": "get_article_translation_api_v1_education_articles__resource_id__translation_get",
+        "parameters": [
+          {
+            "name": "resource_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Resource Id"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "description": "Language code: 'en', 'hi', 'kn', 'ta', 'te' or 'ml'",
+              "default": "en",
+              "title": "Language"
+            },
+            "description": "Language code: 'en', 'hi', 'kn', 'ta', 'te' or 'ml'"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArticleTranslationRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/": {
       "get": {
         "tags": [
@@ -5919,6 +5975,63 @@
           "sent_at"
         ],
         "title": "AlertRead"
+      },
+      "ArticleTranslationRead": {
+        "properties": {
+          "resource_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Resource Id"
+          },
+          "requested_language": {
+            "type": "string",
+            "title": "Requested Language"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "description": {
+            "type": "string",
+            "title": "Description"
+          },
+          "article_content": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Article Content"
+          },
+          "machine_translated": {
+            "type": "boolean",
+            "title": "Machine Translated"
+          },
+          "source_language": {
+            "type": "string",
+            "title": "Source Language"
+          }
+        },
+        "type": "object",
+        "required": [
+          "resource_id",
+          "requested_language",
+          "language",
+          "title",
+          "description",
+          "article_content",
+          "machine_translated",
+          "source_language"
+        ],
+        "title": "ArticleTranslationRead",
+        "description": "An article in the requested language: a stored machine translation, or the English original as a fallback."
       },
       "AuditLogRead": {
         "properties": {

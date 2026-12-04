@@ -485,4 +485,11 @@ export const en: TranslationSchema = {
     gentleStep: "Gentle step {n} of {total}",
     gentleSteps: "Gentle next steps",
   },
+  article: {
+    readIn: "Read in",
+    machineTranslated: "Machine-translated from English.",
+    readOriginal: "Read the original English",
+    translating: "Translating… this happens once per language.",
+    unavailable: "This article isn't available in {language} right now, so it is shown in English.",
+  },
 };
