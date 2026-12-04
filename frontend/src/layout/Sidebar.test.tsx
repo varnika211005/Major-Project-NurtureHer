@@ -103,6 +103,17 @@ describe("Sidebar responsive layout", () => {
     expect(wordmark.className).toContain("motion-reduce:transition-none");
   });
 
+  it("keeps the wordmark visible while expanded, even after the page scrolls", () => {
+    mockViewport(true);
+    renderSidebar({ collapsed: false });
+    Object.defineProperty(window, "scrollY", { value: 500, configurable: true });
+    fireEvent.scroll(window);
+    const wordmark = screen.getByTestId("sidebar-wordmark");
+    expect(wordmark.className).toContain("opacity-100");
+    expect(wordmark).not.toHaveAttribute("aria-hidden");
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+  });
+
   it("keeps full labels inside the mobile drawer even when collapsed", () => {
     mockViewport(false);
     renderSidebar({ collapsed: true, open: true });

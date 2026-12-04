@@ -287,8 +287,11 @@ export type DoctorNutritionData = {
     allergies: string[];
   };
   plans: NutritionCarePlan[];
+  can_assign: boolean;
   disclaimer: string;
 };
+
+export type NutritionGuidelineCategory = "pregnancy" | "postpartum" | "pcos";
 
 export type HealthMythItem = {
   id: string;
@@ -638,7 +641,12 @@ export const api = {
     ),
   caregiverNutrition: (accessId: string) =>
     request<CaregiverNutritionData>(`/nutrition/caregiver/connections/${accessId}`),
-  doctorNutritionPatients: () => request<{ id: string; name: string }[]>("/nutrition/doctor/patients"),
+  doctorNutritionPatients: () => request<{ id: string; name: string; assigned: boolean }[]>("/nutrition/doctor/patients"),
+  assignStandardNutrition: (patientId: string, category: NutritionGuidelineCategory, note: string | null) =>
+    request<NutritionCarePlan>(`/nutrition/doctor/patients/${patientId}/assign-standard`, {
+      method: "POST",
+      body: JSON.stringify({ category, note }),
+    }),
   doctorPatientNutrition: (patientId: string) =>
     request<DoctorNutritionData>(`/nutrition/doctor/patients/${patientId}`),
   createDoctorNutritionDraft: (patientId: string, payload: NutritionDraftPayload) =>

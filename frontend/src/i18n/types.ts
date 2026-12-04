@@ -368,6 +368,19 @@ export interface TranslationSchema {
     subtitle: string;
     guideUnavailable: string;
     guideUnavailableDesc: string;
+    assignTitle: string;
+    assignDesc: string;
+    guidelineLabel: string;
+    guidelinePregnancy: string;
+    guidelinePostpartum: string;
+    guidelinePcos: string;
+    notesLabel: string;
+    assignBtn: string;
+    assigning: string;
+    assignSuccess: string;
+    assignConfirm: string;
+    onlyAssignedDoctor: string;
+    assignedPatient: string;
   };
   reports: {
     title: string;

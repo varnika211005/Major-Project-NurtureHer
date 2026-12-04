@@ -36,7 +36,6 @@ export function Sidebar({
   const location = useLocation();
   const isDesktop = useIsDesktop();
   const iconOnly = collapsed && isDesktop;
-  const scrolled = usePageScrolled();
   // Re-keying the logo replays its short slide-in on every page change and collapse toggle.
   const logoKey = `${location.pathname}${location.search}`;
 
@@ -112,7 +111,7 @@ export function Sidebar({
                   aria-hidden={iconOnly || undefined}
                   className={cn(
                     "flex items-center overflow-hidden transition-[max-width,opacity,transform] duration-[250ms] ease-out motion-reduce:transition-none",
-                    iconOnly || scrolled ? "max-w-0 -translate-x-2 opacity-0" : "max-w-[12rem] translate-x-0 opacity-100",
+                    iconOnly ? "max-w-0 -translate-x-2 opacity-0" : "max-w-[12rem] translate-x-0 opacity-100",
                   )}
                 >
                   <BrandWordmark className="text-[1.7rem]" />
@@ -221,19 +220,6 @@ export function Sidebar({
       ) : null}
     </>
   );
-}
-
-/** True once the page has scrolled past the top, so the sidebar logo can slide to its compact form. */
-function usePageScrolled(threshold = 24): boolean {
-  const [scrolled, setScrolled] = useState(false);
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const onScroll = () => setScrolled(window.scrollY > threshold);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
-  }, [threshold]);
-  return scrolled;
 }
 
 /** Tracks the desktop (lg+) breakpoint so collapsed mode never hits the drawer. */

@@ -4638,6 +4638,63 @@
         }
       }
     },
+    "/api/v1/nutrition/doctor/patients/{patient_id}/assign-standard": {
+      "post": {
+        "tags": [
+          "Nutrition & Wellness Guide"
+        ],
+        "summary": "Assign Standard Nutrition Guideline",
+        "description": "Assign a Nutrition Standards guideline to a patient as her active plan (assigned doctor only).",
+        "operationId": "assign_standard_nutrition_guideline_api_v1_nutrition_doctor_patients__patient_id__assign_standard_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NutritionStandardAssignInput"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/nutrition/plans": {
       "get": {
         "tags": [
@@ -8593,6 +8650,33 @@
         },
         "type": "object",
         "title": "NutritionPreferencesUpdate"
+      },
+      "NutritionStandardAssignInput": {
+        "properties": {
+          "category": {
+            "type": "string",
+            "maxLength": 64,
+            "minLength": 1,
+            "title": "Category"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 5000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "category"
+        ],
+        "title": "NutritionStandardAssignInput"
       },
       "OfficialHelpline": {
         "properties": {

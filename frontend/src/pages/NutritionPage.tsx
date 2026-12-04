@@ -13,7 +13,7 @@ import {
   Utensils,
   X,
 } from "lucide-react";
-import { api, CareCircleConnectionItem, CaregiverNutritionData, DoctorNutritionData, HealthMythItem, NutritionCarePlan, NutritionDraftPayload, NutritionMeal, NutritionPreferences, NutritionSuggestion } from "@/lib/api";
+import { api, CareCircleConnectionItem, CaregiverNutritionData, DoctorNutritionData, HealthMythItem, NutritionGuidelineCategory, NutritionCarePlan, NutritionDraftPayload, NutritionMeal, NutritionPreferences, NutritionSuggestion } from "@/lib/api";
 import { formatDate, formatDateTime } from "@/lib/locale";
 import { useAuth } from "@/context/useAuth";
 import { useLanguage } from "@/context/useLanguage";
@@ -593,7 +593,10 @@ function CaregiverNutritionPage() {
 
 function DoctorNutritionPage() {
   const { t } = useLanguage();
-  const [patients, setPatients] = useState<{ id: string; name: string }[]>([]);
+  const [patients, setPatients] = useState<{ id: string; name: string; assigned: boolean }[]>([]);
+  const [guideline, setGuideline] = useState<NutritionGuidelineCategory>("pregnancy");
+  const [assignNote, setAssignNote] = useState("");
+  const [assigning, setAssigning] = useState(false);
   const [patientId, setPatientId] = useState("");
   const [data, setData] = useState<DoctorNutritionData | null>(null);
   const [loading, setLoading] = useState(true);
@@ -725,6 +728,24 @@ function DoctorNutritionPage() {
     }
   }
 
+  async function assignGuideline(event: FormEvent) {
+    event.preventDefault();
+    if (!patientId || !window.confirm(t.nutrition.assignConfirm)) return;
+    setAssigning(true);
+    setError("");
+    setNotice("");
+    try {
+      await api.assignStandardNutrition(patientId, guideline, assignNote.trim() || null);
+      setNotice(t.nutrition.assignSuccess);
+      setAssignNote("");
+      await loadPatientNutrition(patientId);
+    } catch (reason) {
+      setError(reason instanceof Error ? reason.message : "Guideline could not be assigned.");
+    } finally {
+      setAssigning(false);
+    }
+  }
+
   async function discontinue(planId: string) {
     if (!patientId || !window.confirm("Discontinue this active nutrition plan?")) return;
     setError("");
@@ -745,10 +766,10 @@ function DoctorNutritionPage() {
       {error && <p role="alert" className="mb-4 rounded-xl bg-rose-50 p-3 text-sm text-rose-800 dark:bg-rose-950/30 dark:text-rose-200">{error}</p>}
       {notice && <p role="status" className="mb-4 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-800 dark:bg-emerald-950/30 dark:text-emerald-200">{notice}</p>}
       {patients.length > 0 && <label className="mb-5 block max-w-xl text-sm font-bold text-muted">Authorized patient
-        <select className="mt-1 h-11 w-full rounded-2xl border border-lavender-200 bg-white px-3 text-ink dark:border-white/10 dark:bg-[#271b30] dark:text-white" value={patientId} onChange={(event) => { setPatientId(event.target.value); setEditingPlanId(null); }}><option value="">Select patient</option>{patients.map((patient) => <option key={patient.id} value={patient.id}>{patient.name}</option>)}</select>
+        <select className="mt-1 h-11 w-full rounded-2xl border border-lavender-200 bg-white px-3 text-ink dark:border-white/10 dark:bg-[#271b30] dark:text-white" value={patientId} onChange={(event) => { setPatientId(event.target.value); setEditingPlanId(null); }}><option value="">Select patient</option>{patients.map((patient) => <option key={patient.id} value={patient.id}>{patient.assigned ? `${patient.name} · ${t.nutrition.assignedPatient}` : patient.name}</option>)}</select>
       </label>}
       {loading && patients.length > 0 && <LoadingSkeleton />}
-      {!loading && !patients.length && <EmptyState title="No authorized nutrition patients" text="Only mothers who have an approved doctor connection and enabled nutrition sharing are listed." />}
+      {!loading && !patients.length && <EmptyState title="No authorized nutrition patients" text="Your assigned patients, and mothers who share nutrition with you through CareCircle, are listed here." />}
       {data && !loading && selectedPatient && (
         <div className="space-y-5">
           <Card>
@@ -770,23 +791,41 @@ function DoctorNutritionPage() {
             </div>
           </Card>
 
+          <Card>
+            <h2 className="text-lg font-black text-ink dark:text-white">{t.nutrition.assignTitle}</h2>
+            {data.can_assign ? (
+              <form className="mt-3 grid gap-3 md:grid-cols-2" onSubmit={(event) => void assignGuideline(event)}>
+                <p className="text-xs text-muted md:col-span-2">{t.nutrition.assignDesc}</p>
+                <label className="text-xs font-bold text-muted">{t.nutrition.guidelineLabel}
+                  <select className="mt-1 h-11 w-full rounded-2xl border border-lavender-200 bg-white px-3 text-ink dark:border-white/10 dark:bg-[#271b30] dark:text-white" value={guideline} onChange={(event) => setGuideline(event.target.value as NutritionGuidelineCategory)}>
+                    <option value="pregnancy">{t.nutrition.guidelinePregnancy}</option>
+                    <option value="postpartum">{t.nutrition.guidelinePostpartum}</option>
+                    <option value="pcos">{t.nutrition.guidelinePcos}</option>
+                  </select>
+                </label>
+                <label className="text-xs font-bold text-muted md:col-span-2">{t.nutrition.notesLabel}<textarea className="mt-1 min-h-20 w-full rounded-2xl border border-lavender-200 bg-white p-3 text-sm text-ink dark:border-white/10 dark:bg-white/5 dark:text-white" value={assignNote} maxLength={5000} onChange={(event) => setAssignNote(event.target.value)} /></label>
+                <Button type="submit" disabled={assigning} className="md:justify-self-start"><Utensils className="mr-2 h-4 w-4" />{assigning ? t.nutrition.assigning : t.nutrition.assignBtn}</Button>
+              </form>
+            ) : <p className="mt-2 text-sm text-muted">{t.nutrition.onlyAssignedDoctor}</p>}
+          </Card>
+
           <section className="space-y-3">
-            <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-black text-ink dark:text-white">Nutrition plan history</h2><Button type="button" onClick={() => startDraft()}><Plus className="mr-2 h-4 w-4" />Create draft</Button></div>
+            <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="text-lg font-black text-ink dark:text-white">Nutrition plan history</h2>{data.can_assign && <Button type="button" onClick={() => startDraft()}><Plus className="mr-2 h-4 w-4" />Create draft</Button>}</div>
             {data.plans.length ? data.plans.map((plan) => (
               <Card key={plan.id}>
                 <div className="flex flex-wrap items-start justify-between gap-3">
                   <div><div className="flex flex-wrap items-center gap-2"><h3 className="font-black text-ink dark:text-white">{plan.title}</h3><Badge>{plan.status}</Badge><Badge>{sourceLabel(plan.source)}</Badge></div><p className="mt-1 text-xs text-muted">Version {plan.version}{plan.reviewed_at ? ` · Reviewed ${formatDateTime(plan.reviewed_at)}` : ""}</p></div>
-                  <div className="flex flex-wrap gap-2">
+                  {data.can_assign && <div className="flex flex-wrap gap-2">
                     {plan.status === "draft" && <><Button type="button" size="sm" variant="secondary" onClick={() => startDraft(plan)}>Edit draft</Button><Button type="button" size="sm" onClick={() => void publish(plan.id)}>Review & publish</Button></>}
                     {plan.status === "active" && <Button type="button" size="sm" variant="secondary" onClick={() => void discontinue(plan.id)}>Discontinue</Button>}
-                  </div>
+                  </div>}
                 </div>
                 {plan.meals.map((meal, index) => <details key={`${meal.name}-${index}`} className="mt-3 rounded-xl bg-lavender-50 p-3 dark:bg-white/5"><summary className="cursor-pointer text-sm font-bold text-ink dark:text-white">{meal.meal_type}: {meal.name}</summary><div className="mt-3"><MealCard meal={meal} /></div></details>)}
               </Card>
             )) : <EmptyState title="No nutrition plans yet" text="Create a draft, review its content, and explicitly publish it before it becomes active for the mother." />}
           </section>
 
-          <form id="nutrition-plan-editor" className="space-y-4" onSubmit={(event) => void saveDraft(event)}>
+          {data.can_assign && <form id="nutrition-plan-editor" className="space-y-4" onSubmit={(event) => void saveDraft(event)}>
             <Card>
               <h2 className="text-lg font-black text-ink dark:text-white">{editingPlanId ? "Edit nutrition draft" : "Create nutrition draft"}</h2>
               <p className="mt-1 text-xs text-muted">Saving creates a draft only. Publishing requires explicit confirmation and archives the previous active plan.</p>
@@ -813,7 +852,7 @@ function DoctorNutritionPage() {
                 <Button type="submit" disabled={saving || !patientId} className="md:justify-self-start"><Save className="mr-2 h-4 w-4" />{saving ? "Saving…" : "Save draft"}</Button>
               </div>
             </Card>
-          </form>
+          </form>}
           <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-100">{data.disclaimer}</p>
         </div>
       )}

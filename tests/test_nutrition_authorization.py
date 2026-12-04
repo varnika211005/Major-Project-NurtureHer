@@ -14,6 +14,7 @@ from app.core.database import Base, get_db
 from app.core.security import UserRole
 from app.main import app
 from app.models.carecircle import CareCircleAccess
+from app.models.doctor import DoctorPatient
 from app.models.nutrition import NutritionCarePlan, NutritionProfile
 from app.models.user import MotherProfile, User
 
@@ -167,7 +168,10 @@ async def test_doctor_patient_scope_draft_publish_and_cross_patient_denial(nutri
         mother = await create_user(db, UserRole.MOTHER, "Mother")
         other_mother = await create_user(db, UserRole.MOTHER, "Other Mother")
         db.add(MotherProfile(user_id=mother.id, pregnancy_status="Second trimester"))
+        link = DoctorPatient(doctor_id=doctor.id, patient_id=mother.id, status="active")
+        db.add(link)
         await db.commit()
+        link_id = link.id
     access_id = await create_authorized_connection(session_factory, doctor, mother, nutrition=True)
     current_user["user"] = doctor
 
@@ -225,6 +229,13 @@ async def test_doctor_patient_scope_draft_publish_and_cross_patient_denial(nutri
     )
     assert denied_cross_patient_publish.status_code == 404
 
+    # From here on the doctor relies on the CareCircle nutrition scope alone.
+    async with session_factory() as db:
+        ended = await db.get(DoctorPatient, link_id)
+        assert ended is not None
+        ended.status = "ended"
+        await db.commit()
+
     async with session_factory() as db:
         access = await db.get(CareCircleAccess, access_id)
         assert access is not None
@@ -249,3 +260,141 @@ async def test_doctor_patient_scope_draft_publish_and_cross_patient_denial(nutri
         plan = await db.scalar(select(NutritionCarePlan).where(NutritionCarePlan.mother_id == mother.id))
         assert access is not None and access.share_nutrition
         assert plan is not None and plan.reviewer_id == doctor.id
+
+
+async def create_doctor_link(session_factory: async_sessionmaker[AsyncSession], doctor: User, mother: User) -> None:
+    async with session_factory() as db:
+        db.add(DoctorPatient(doctor_id=doctor.id, patient_id=mother.id, status="active"))
+        await db.commit()
+
+
+@pytest.mark.asyncio
+async def test_assigned_doctor_assigns_standard_guideline_and_mother_sees_it(nutrition_api):
+    client, session_factory, current_user = nutrition_api
+    async with session_factory() as db:
+        doctor = await create_user(db, UserRole.DOCTOR, "Assigned Doctor")
+        mother = await create_user(db, UserRole.MOTHER, "Mother")
+        await db.commit()
+    await create_doctor_link(session_factory, doctor, mother)
+    current_user["user"] = doctor
+
+    roster = await client.get("/api/v1/nutrition/doctor/patients")
+    assert roster.json() == [{"id": str(mother.id), "name": "Mother", "assigned": True}]
+    detail = await client.get(f"/api/v1/nutrition/doctor/patients/{mother.id}")
+    assert detail.status_code == 200
+    assert detail.json()["can_assign"] is True
+
+    unknown = await client.post(
+        f"/api/v1/nutrition/doctor/patients/{mother.id}/assign-standard", json={"category": "unknown"}
+    )
+    assert unknown.status_code == 404
+
+    first = await client.post(
+        f"/api/v1/nutrition/doctor/patients/{mother.id}/assign-standard",
+        json={"category": "pregnancy", "note": "Small frequent meals."},
+    )
+    assert first.status_code == 200
+    assert first.json()["status"] == "active"
+    assert first.json()["source"] == "doctor_reviewed"
+    assert first.json()["clinician_note"] == "Small frequent meals."
+    assert len(first.json()["meals"]) >= 1
+
+    second = await client.post(
+        f"/api/v1/nutrition/doctor/patients/{mother.id}/assign-standard", json={"category": "postpartum"}
+    )
+    assert second.status_code == 200
+    assert second.json()["clinician_note"] is None
+
+    current_user["user"] = mother
+    mother_view = (await client.get("/api/v1/nutrition/me")).json()
+    assert mother_view["active_plan"]["id"] == second.json()["id"]
+    async with session_factory() as db:
+        previous = await db.get(NutritionCarePlan, UUID(first.json()["id"]))
+        assert previous is not None and previous.status == "archived"
+
+
+@pytest.mark.asyncio
+async def test_only_assigned_doctor_can_assign_nutrition_plans(nutrition_api):
+    client, session_factory, current_user = nutrition_api
+    async with session_factory() as db:
+        assigned = await create_user(db, UserRole.DOCTOR, "Assigned Doctor")
+        consented = await create_user(db, UserRole.DOCTOR, "Consented Doctor")
+        stranger = await create_user(db, UserRole.DOCTOR, "Other Doctor")
+        admin = await create_user(db, UserRole.ADMIN, "Admin")
+        caregiver = await create_user(db, UserRole.CAREGIVER, "Caregiver")
+        mother = await create_user(db, UserRole.MOTHER, "Mother")
+        await db.commit()
+    await create_doctor_link(session_factory, assigned, mother)
+    await create_authorized_connection(session_factory, consented, mother, nutrition=True)
+    assign_url = f"/api/v1/nutrition/doctor/patients/{mother.id}/assign-standard"
+    draft_url = f"/api/v1/nutrition/doctor/patients/{mother.id}/plans"
+    draft_payload = {
+        "title": "Draft",
+        "meals": [{"name": "Dal", "meal_type": "lunch", "ingredients": ["dal"], "preparation_instructions": ["Cook."]}],
+    }
+
+    # A doctor with only a CareCircle nutrition scope may view but not assign.
+    current_user["user"] = consented
+    roster = await client.get("/api/v1/nutrition/doctor/patients")
+    assert roster.json() == [{"id": str(mother.id), "name": "Mother", "assigned": False}]
+    detail = await client.get(f"/api/v1/nutrition/doctor/patients/{mother.id}")
+    assert detail.status_code == 200 and detail.json()["can_assign"] is False
+    assert (await client.post(assign_url, json={"category": "pregnancy"})).status_code == 403
+    assert (await client.post(draft_url, json=draft_payload)).status_code == 403
+
+    # An unrelated doctor cannot see or assign.
+    current_user["user"] = stranger
+    assert (await client.get("/api/v1/nutrition/doctor/patients")).json() == []
+    assert (await client.post(assign_url, json={"category": "pregnancy"})).status_code == 404
+
+    # Admin oversight can view but cannot assign.
+    current_user["user"] = admin
+    assert (await client.get(f"/api/v1/nutrition/doctor/patients/{mother.id}")).status_code == 200
+    assert (await client.post(assign_url, json={"category": "pregnancy"})).status_code == 403
+
+    # Caregivers and mothers cannot use the doctor endpoint.
+    for user in (caregiver, mother):
+        current_user["user"] = user
+        assert (await client.post(assign_url, json={"category": "pregnancy"})).status_code == 403
+
+    # An ended assignment removes the right to assign.
+    current_user["user"] = assigned
+    assert (await client.post(assign_url, json={"category": "pregnancy"})).status_code == 200
+    async with session_factory() as db:
+        link = await db.scalar(select(DoctorPatient).where(DoctorPatient.doctor_id == assigned.id))
+        assert link is not None
+        link.status = "ended"
+        await db.commit()
+    assert (await client.post(assign_url, json={"category": "pcos"})).status_code == 404
+
+
+@pytest.mark.asyncio
+async def test_caregiver_sees_assigned_plan_only_with_nutrition_scope(nutrition_api):
+    client, session_factory, current_user = nutrition_api
+    async with session_factory() as db:
+        doctor = await create_user(db, UserRole.DOCTOR, "Assigned Doctor")
+        caregiver = await create_user(db, UserRole.CAREGIVER, "Caregiver")
+        mother = await create_user(db, UserRole.MOTHER, "Mother")
+        await db.commit()
+    await create_doctor_link(session_factory, doctor, mother)
+    access_id = await create_authorized_connection(session_factory, caregiver, mother, nutrition=False)
+
+    current_user["user"] = doctor
+    assigned = await client.post(
+        f"/api/v1/nutrition/doctor/patients/{mother.id}/assign-standard",
+        json={"category": "pcos", "note": "Discuss at next visit."},
+    )
+    assert assigned.status_code == 200
+
+    current_user["user"] = caregiver
+    assert (await client.get(f"/api/v1/nutrition/caregiver/connections/{access_id}")).status_code == 403
+
+    async with session_factory() as db:
+        access = await db.get(CareCircleAccess, access_id)
+        assert access is not None
+        access.share_nutrition = True
+        await db.commit()
+    permitted = await client.get(f"/api/v1/nutrition/caregiver/connections/{access_id}")
+    assert permitted.status_code == 200
+    assert permitted.json()["active_plan"]["id"] == assigned.json()["id"]
+    assert permitted.json()["active_plan"]["clinician_note"] == "Discuss at next visit."
