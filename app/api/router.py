@@ -3,6 +3,7 @@ from fastapi import APIRouter
 from app.api.routes import (
     admin,
     auth,
+    care_alerts,
     carecircle,
     caregiver,
     caregiver_chat,
@@ -38,3 +39,4 @@ api_router.include_router(admin.router)
 api_router.include_router(notifications.router)
 api_router.include_router(education.router)
 api_router.include_router(messages.router)
+api_router.include_router(care_alerts.router)

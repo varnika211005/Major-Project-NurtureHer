@@ -5948,6 +5948,167 @@
         }
       }
     },
+    "/api/v1/care-alerts": {
+      "get": {
+        "tags": [
+          "Care-team alerts"
+        ],
+        "summary": "List Alerts",
+        "operationId": "list_alerts_api_v1_care_alerts_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "limit",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "integer",
+              "maximum": 100,
+              "minimum": 1,
+              "default": 30,
+              "title": "Limit"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CareAlertList"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/care-alerts/{alert_id}/acknowledge": {
+      "post": {
+        "tags": [
+          "Care-team alerts"
+        ],
+        "summary": "Acknowledge Alert",
+        "operationId": "acknowledge_alert_api_v1_care_alerts__alert_id__acknowledge_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "alert_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Alert Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/care-alerts/preferences": {
+      "get": {
+        "tags": [
+          "Care-team alerts"
+        ],
+        "summary": "Get Preferences",
+        "operationId": "get_preferences_api_v1_care_alerts_preferences_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CareAlertPreferences"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Care-team alerts"
+        ],
+        "summary": "Put Preferences",
+        "operationId": "put_preferences_api_v1_care_alerts_preferences_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CareAlertPreferences"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CareAlertPreferences"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/": {
       "get": {
         "tags": [
@@ -6346,6 +6507,123 @@
           "file"
         ],
         "title": "Body_voice_api_v1_chat_voice_post"
+      },
+      "CareAlertList": {
+        "properties": {
+          "alerts": {
+            "items": {
+              "$ref": "#/components/schemas/CareAlertRead"
+            },
+            "type": "array",
+            "title": "Alerts"
+          },
+          "unread_count": {
+            "type": "integer",
+            "title": "Unread Count"
+          },
+          "sound_enabled": {
+            "type": "boolean",
+            "title": "Sound Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "alerts",
+          "unread_count",
+          "sound_enabled"
+        ],
+        "title": "CareAlertList"
+      },
+      "CareAlertPreferences": {
+        "properties": {
+          "sound_enabled": {
+            "type": "boolean",
+            "title": "Sound Enabled"
+          }
+        },
+        "type": "object",
+        "required": [
+          "sound_enabled"
+        ],
+        "title": "CareAlertPreferences"
+      },
+      "CareAlertRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "alert_type": {
+            "type": "string",
+            "title": "Alert Type"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "last_triggered_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Last Triggered At"
+          },
+          "trigger_count": {
+            "type": "integer",
+            "title": "Trigger Count"
+          },
+          "mother_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Mother Id"
+          },
+          "mother_name": {
+            "type": "string",
+            "title": "Mother Name"
+          },
+          "recipient_role": {
+            "type": "string",
+            "title": "Recipient Role"
+          },
+          "delivered_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Delivered At"
+          },
+          "acknowledged_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acknowledged At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "alert_type",
+          "created_at",
+          "last_triggered_at",
+          "trigger_count",
+          "mother_id",
+          "mother_name",
+          "recipient_role",
+          "delivered_at",
+          "acknowledged_at"
+        ],
+        "title": "CareAlertRead"
       },
       "CaregiverChatRequest": {
         "properties": {
