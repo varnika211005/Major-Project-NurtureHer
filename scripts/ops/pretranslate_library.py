@@ -35,6 +35,14 @@ NATIVE = r"ऀ-ൿ"  # Devanagari through Malayalam
 STRAY_LATIN = re.compile(rf"[{NATIVE}][A-Za-z]+[{NATIVE}]|[{NATIVE}][A-Za-z]\b|\b[A-Za-z][{NATIVE}]")
 
 
+SCRIPT = {"hi": "\u0900-\u097F", "kn": "\u0C80-\u0CFF", "ta": "\u0B80-\u0BFF", "te": "\u0C00-\u0C7F", "ml": "\u0D00-\u0D7F"}
+
+
+def in_script(text: str, language: str) -> bool:
+    """True when the text is written in the target language's own script (not just any Indian script)."""
+    return bool(re.search(f"[{SCRIPT[language]}]", text))
+
+
 class ThrottledGemini:
     """One call at a time, `gap` seconds apart; empty replies are retried with backoff."""
 
@@ -61,8 +69,8 @@ class ThrottledGemini:
 def problems(row: EducationalResourceTranslation) -> list[str]:
     found = []
     title = best_title(heading_title(row.article_content), row.title)
-    if not re.search(f"[{NATIVE}]", title):
-        found.append("English title")
+    if not in_script(title, row.language):
+        found.append("title not in target script")
     stray = sorted({m.group(0) for m in STRAY_LATIN.finditer(row.article_content + "\n" + row.description)})
     if stray:
         found.append("stray Latin letters: " + ", ".join(stray[:5]))
@@ -123,9 +131,46 @@ async def redo(suspects: list[tuple[str, str, list[str]]], gemini: ThrottledGemi
             print(f"re-translated {lang} {res.title[:50]}: {'ok' if result['machine_translated'] else 'FAILED (English kept)'}", flush=True)
 
 
+LANGUAGE_NAMES = {"hi": "Hindi", "kn": "Kannada", "ta": "Tamil", "te": "Telugu", "ml": "Malayalam"}
+
+
+async def fix_titles(gemini: ThrottledGemini) -> None:
+    """Translate only the titles still in English, with a short title-only Gemini call each."""
+    async with AsyncSessionLocal() as db:
+        titles = {str(r.id): r.title for r in await articles(db)}
+        for row in await stored_rows(db):
+            current = best_title(heading_title(row.article_content), row.title)
+            if in_script(current, row.language):
+                continue
+            english = titles.get(str(row.resource_id), row.title)
+            prompt = (
+                f"Translate this maternal health article title from English into {LANGUAGE_NAMES[row.language]}. "
+                f"Write it in {LANGUAGE_NAMES[row.language]} script. You may keep a common medical abbreviation in Latin letters. "
+                "Reply with only the translated title, on one line, without quotes.\n\n"
+                f"Title: {english}"
+            )
+            translated = None
+            async with gemini.lock:
+                for attempt in range(3):
+                    await asyncio.sleep(gemini.gap if attempt == 0 else 15 * attempt)
+                    gemini.calls += 1
+                    reply = await gemini.inner._post_generate_content(
+                        prompt, temperature=0.0, max_output_tokens=256, timeout=30.0, log_label=f"Gemini title translation (->{row.language})"
+                    )
+                    reply = (reply or "").strip().strip('"').splitlines()[0].strip() if reply and reply.strip() else ""
+                    if in_script(reply, row.language):
+                        translated = reply.lstrip("# ").strip()
+                        break
+            if translated:
+                row.title = translated[:500]
+                await db.commit()
+            print(f"title {row.language} {english[:50]}: {translated or 'STILL ENGLISH'}", flush=True)
+
+
 async def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true", help="only list suspect translations")
+    parser.add_argument("--fix-titles", action="store_true", help="translate titles still in English (title-only calls)")
     parser.add_argument("--redo-suspect", action="store_true", help="re-translate suspect translations once")
     parser.add_argument("--gap", type=float, default=4.0, help="seconds between Gemini calls")
     args = parser.parse_args()
@@ -138,7 +183,9 @@ async def main() -> None:
     if not args.check and not gemini.is_configured:
         print("Gemini is not configured; nothing translated.")
         return
-    if args.redo_suspect:
+    if args.fix_titles:
+        await fix_titles(gemini)
+    elif args.redo_suspect:
         await redo(await report(), gemini)
     elif not args.check:
         await translate_missing(gemini)
