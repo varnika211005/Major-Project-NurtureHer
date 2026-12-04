@@ -175,6 +175,72 @@ def ensure_sqlite_schema(sync_conn) -> None:
             sync_conn.execute(text("CREATE INDEX IF NOT EXISTS ix_chat_sessions_user_id ON chat_sessions (user_id)"))
             sync_conn.execute(text("CREATE INDEX IF NOT EXISTS ix_chat_sessions_role ON chat_sessions (role)"))
 
+        # Live care-team alerts (migration 0018). create_all normally builds these; this keeps an
+        # older SQLite fallback file working if it was created before the tables existed.
+        if "care_alerts" not in tables:
+            sync_conn.execute(
+                text(
+                    """
+                    CREATE TABLE IF NOT EXISTS care_alerts (
+                        id CHAR(36) PRIMARY KEY,
+                        mother_id CHAR(36) NOT NULL,
+                        alert_type VARCHAR(32) NOT NULL,
+                        source VARCHAR(32) NOT NULL,
+                        trigger_count INTEGER NOT NULL DEFAULT 1,
+                        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        last_triggered_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        deleted_at DATETIME NULL,
+                        FOREIGN KEY (mother_id) REFERENCES users(id) ON DELETE CASCADE
+                    )
+                    """
+                )
+            )
+            sync_conn.execute(text("CREATE INDEX IF NOT EXISTS ix_care_alerts_mother_id ON care_alerts (mother_id)"))
+        if "care_alert_recipients" not in tables:
+            sync_conn.execute(
+                text(
+                    """
+                    CREATE TABLE IF NOT EXISTS care_alert_recipients (
+                        id CHAR(36) PRIMARY KEY,
+                        alert_id CHAR(36) NOT NULL,
+                        recipient_id CHAR(36) NOT NULL,
+                        recipient_role VARCHAR(32) NOT NULL,
+                        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        delivered_at DATETIME NULL,
+                        acknowledged_at DATETIME NULL,
+                        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        deleted_at DATETIME NULL,
+                        CONSTRAINT uq_care_alert_recipient UNIQUE (alert_id, recipient_id),
+                        FOREIGN KEY (alert_id) REFERENCES care_alerts(id) ON DELETE CASCADE,
+                        FOREIGN KEY (recipient_id) REFERENCES users(id) ON DELETE CASCADE
+                    )
+                    """
+                )
+            )
+            sync_conn.execute(text("CREATE INDEX IF NOT EXISTS ix_care_alert_recipients_alert_id ON care_alert_recipients (alert_id)"))
+            sync_conn.execute(
+                text("CREATE INDEX IF NOT EXISTS ix_care_alert_recipients_recipient_id ON care_alert_recipients (recipient_id)")
+            )
+        if "care_alert_preferences" not in tables:
+            sync_conn.execute(
+                text(
+                    """
+                    CREATE TABLE IF NOT EXISTS care_alert_preferences (
+                        id CHAR(36) PRIMARY KEY,
+                        user_id CHAR(36) NOT NULL UNIQUE,
+                        sound_enabled BOOLEAN NOT NULL DEFAULT 1,
+                        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        deleted_at DATETIME NULL,
+                        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                    )
+                    """
+                )
+            )
+            sync_conn.execute(
+                text("CREATE UNIQUE INDEX IF NOT EXISTS ix_care_alert_preferences_user_id ON care_alert_preferences (user_id)")
+            )
+
         for tbl_name in ("chat_messages", "caregiver_chat_messages", "doctor_chat_messages"):
             if tbl_name in tables:
                 t_cols = [c[1] for c in sync_conn.execute(text(f"PRAGMA table_info({tbl_name})")).fetchall()]

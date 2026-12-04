@@ -1,5 +1,6 @@
 from app.models.audit import AuditLog, RefreshToken
 from app.models.alert import Alert, HighRiskCase
+from app.models.care_alert import CareAlert, CareAlertPreference, CareAlertRecipient
 from app.models.caregiver import CaregiverContent
 from app.models.caregiver_chat import CaregiverChatMessage
 from app.models.carecircle import CareCircleAccess, CareCircleQR
@@ -17,6 +18,9 @@ from app.models.wellness import Cycle, Journal, Mood, Symptom
 __all__ = [
     "Alert",
     "AuditLog",
+    "CareAlert",
+    "CareAlertPreference",
+    "CareAlertRecipient",
     "CareCircleAccess",
     "CareCircleQR",
     "CaregiverChatMessage",
