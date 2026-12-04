@@ -35,8 +35,7 @@
   flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
-  padding-top: 24px;
-  padding-bottom: 40px;
+  padding: 24px 16px 32px;
 }
 
 /* Viewport background, applied to <body> only while an auth page is mounted
@@ -250,8 +249,7 @@ body.nh-auth-bg {
 /* ---- Responsive + reduced motion ---- */
 @media (max-width: 480px) {
   .nh-auth {
-    padding-top: 20px;
-    padding-bottom: 32px;
+    padding: 72px 12px 24px; /* clears the fixed language selector */
   }
 
   .nh-auth-card {

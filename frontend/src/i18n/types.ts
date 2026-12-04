@@ -107,6 +107,7 @@ export interface TranslationSchema {
     connecting: string;
     alreadyHaveAccount: string;
     newToNurtureHer: string;
+    goBackHome: string;
     authError: string;
     roleLabel: string;
     roleMother: string;

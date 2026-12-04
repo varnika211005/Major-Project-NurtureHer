@@ -109,6 +109,7 @@ export const te: TranslationSchema = {
     connecting: "కనెక్ట్ అవుతోంది...",
     alreadyHaveAccount: "ఇప్పటికే ఖాతా ఉందా? సైన్ ఇన్ చేయండి",
     newToNurtureHer: "నర్చర్హెర్‌కు కొత్తవారా? ఖాతా సృష్టించండి",
+    goBackHome: "హోమ్ పేజీకి తిరిగి వెళ్ళండి",
     authError: "ప్రామాణీకరణ పూర్తి చేయడం సాధ్యం కాలేదు",
     roleLabel: "వినియోగదారు పాత్ర / పని",
     roleMother: "తల్లి (వ్యక్తిగత ఆరోగ్యం మరియు పరీక్షలు)",

@@ -109,6 +109,7 @@ export const hi: TranslationSchema = {
     connecting: "कनेक्ट हो रहा है...",
     alreadyHaveAccount: "पहले से खाता है? साइन इन करें",
     newToNurtureHer: "नर्चरहर पर नए हैं? खाता बनाएं",
+    goBackHome: "होम पेज पर वापस जाएं",
     authError: "प्रमाणीकरण पूरा करने में असमर्थ",
     roleLabel: "उपयोगकर्ता भूमिका / कार्य",
     roleMother: "माँ (व्यक्तिगत स्वास्थ्य और जाँच)",

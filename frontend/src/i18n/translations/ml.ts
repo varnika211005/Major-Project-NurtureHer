@@ -109,6 +109,7 @@ export const ml: TranslationSchema = {
     connecting: "കണക്റ്റുചെയ്യുന്നു...",
     alreadyHaveAccount: "ഇതിനകം അക്കൗണ്ട് ഉണ്ടോ? സൈൻ ഇൻ ചെയ്യുക",
     newToNurtureHer: "നർച്ചർഹെറിൽ പുതിയതാണോ? അക്കൗണ്ട് നിർമ്മിക്കുക",
+    goBackHome: "ഹോം പേജിലേക്ക് മടങ്ങുക",
     authError: "പ്രാമാണീകരണം പൂർത്തിയാക്കാൻ കഴിഞ്ഞില്ല",
     roleLabel: "ഉപയോക്തൃ റോൾ / ചുമതല",
     roleMother: "അമ്മ (വ്യക്തിഗത ആരോഗ്യവും സ്ക്രീനിംഗും)",

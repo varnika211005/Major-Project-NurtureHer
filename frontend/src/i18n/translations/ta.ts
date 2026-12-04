@@ -109,6 +109,7 @@ export const ta: TranslationSchema = {
     connecting: "இணைக்கிறது...",
     alreadyHaveAccount: "ஏற்கனவே கணக்கு உள்ளதா? உள்நுழைக",
     newToNurtureHer: "நர்ச்சர்ஹெருக்கு புதியவரா? கணக்கை உருவாக்கவும்",
+    goBackHome: "முகப்புப் பக்கத்திற்குத் திரும்பு",
     authError: "அங்கீகாரத்தை முடிக்க முடியவில்லை",
     roleLabel: "பயனர் பங்கு / செயல்பாடு",
     roleMother: "தாய் (தனிப்பட்ட சுகாதாரம் மற்றும் பரிசோதனைகள்)",

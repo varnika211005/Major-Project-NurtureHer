@@ -369,4 +369,14 @@ describe("AuthPage Component", () => {
       resetSpy.mockRestore();
     });
   });
+
+  describe("Go back to home link", () => {
+    it("sits directly below the register link and points to the landing page", () => {
+      renderAuthPage();
+      const register = screen.getByRole("button", { name: "Don't have an account? Register" });
+      const home = screen.getByRole("link", { name: "Go back to home" });
+      expect(home).toHaveAttribute("href", "/");
+      expect(register.nextElementSibling).toBe(home);
+    });
+  });
 });

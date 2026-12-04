@@ -38,7 +38,7 @@ export function Sidebar({
   const iconOnly = collapsed && isDesktop;
   const scrolled = usePageScrolled();
   // Re-keying the logo replays its short slide-in on every page change and collapse toggle.
-  const logoKey = `${location.pathname}${location.search}-${iconOnly ? "compact" : "full"}`;
+  const logoKey = `${location.pathname}${location.search}`;
 
   // Mobile drawer: Escape closes it and page scrolling stays locked while open.
   useEffect(() => {
@@ -93,30 +93,9 @@ export function Sidebar({
           open ? "translate-x-0" : "-translate-x-full",
         )}
       >
-        {/* Header: official logo sits beside the sidebar toggle */}
-        <div
-          className={cn(
-            "mb-5 flex items-center justify-between gap-2 px-1",
-            iconOnly && "flex-col justify-center gap-3 px-0",
-          )}
-        >
-          {iconOnly ? (
-            <Tooltip content={t.common.appName}>
-              <NavLink
-                to="/"
-                aria-label={t.common.appName}
-                title={t.common.appName}
-                onClick={() => {
-                  if (window.innerWidth < 1024) onClose();
-                }}
-                className="flex shrink-0 items-center justify-center rounded-2xl outline-none transition hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary/30"
-              >
-                <span key={logoKey} className="flex motion-safe:animate-logo-slide">
-                  <BrandEmblem compact className="h-10 w-10 rounded-xl" />
-                </span>
-              </NavLink>
-            </Tooltip>
-          ) : (
+        {/* Header: the same logo mark in both modes; only the wordmark slides/fades out when collapsed. */}
+        <div className={cn("mb-5 flex items-center justify-between gap-2 px-1", iconOnly && "flex-col items-start gap-3")}>
+          <Tooltip content={t.common.appName}>
             <NavLink
               to="/"
               aria-label={t.common.appName}
@@ -124,23 +103,24 @@ export function Sidebar({
               onClick={() => {
                 if (window.innerWidth < 1024) onClose();
               }}
-              className="flex min-w-0 items-center rounded-2xl outline-none transition hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary/30"
+              className="flex min-w-0 flex-1 items-center rounded-2xl outline-none transition hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary/30"
             >
-              {/* Full logo; on scroll the wordmark slides away, leaving the compact emblem. */}
               <span key={logoKey} className="flex min-w-0 items-center gap-2.5 motion-safe:animate-logo-slide">
                 <BrandEmblem />
                 <span
+                  data-testid="sidebar-wordmark"
+                  aria-hidden={iconOnly || undefined}
                   className={cn(
-                    "overflow-hidden transition-[max-width,opacity,transform] duration-[250ms] ease-out motion-reduce:transition-none",
-                    scrolled ? "max-w-0 -translate-x-2 opacity-0" : "max-w-[12rem] translate-x-0 opacity-100",
+                    "flex items-center overflow-hidden transition-[max-width,opacity,transform] duration-[250ms] ease-out motion-reduce:transition-none",
+                    iconOnly || scrolled ? "max-w-0 -translate-x-2 opacity-0" : "max-w-[12rem] translate-x-0 opacity-100",
                   )}
                 >
-                  <BrandWordmark />
+                  <BrandWordmark className="text-[1.7rem]" />
                 </span>
               </span>
             </NavLink>
-          )}
-          <div className={cn("flex shrink-0 items-center gap-1", iconOnly && "justify-center")}>
+          </Tooltip>
+          <div className={cn("flex shrink-0 items-center gap-1", iconOnly && "self-center")}>
             <button
               type="button"
               onClick={onToggleCollapsed}

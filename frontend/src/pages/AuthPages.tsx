@@ -299,9 +299,9 @@ export function AuthPage({
         <LanguageSelector />
       </div>
 
-      <Card className="nh-auth-card w-full max-w-lg border-lavender-100 p-8 shadow-card dark:border-white/10">
+      <Card className="nh-auth-card w-full max-w-[30rem] border-lavender-100 p-5 shadow-card dark:border-white/10 sm:p-7">
         {/* Brand Header */}
-        <div className="nh-auth-brand mb-6 flex items-center gap-3">
+        <div className="nh-auth-brand mb-5 flex items-center gap-3">
           <div className="flex h-12 w-12 items-center justify-center rounded-2xl bg-gradient-to-br from-primary to-accent text-white shadow-glow">
             <HeartPulse className="h-6 w-6" />
           </div>
@@ -560,7 +560,7 @@ export function AuthPage({
             ) : null}
 
             {/* Credentials Form */}
-            <form className="nh-auth-form mt-6 space-y-3.5" onSubmit={submit}>
+            <form className="nh-auth-form mt-5 space-y-3.5" onSubmit={submit}>
               {registering ? (
                 <>
                   <FormField
@@ -773,6 +773,9 @@ export function AuthPage({
                 {registering ? t.auth.alreadyHaveAccount : t.auth.newToNurtureHer}
               </button>
             )}
+            <Link to="/" className="mt-2.5 block w-full text-center text-xs font-semibold text-muted hover:text-primary hover:underline dark:text-white/60">
+              {t.auth.goBackHome}
+            </Link>
           </>
         )}
       </Card>

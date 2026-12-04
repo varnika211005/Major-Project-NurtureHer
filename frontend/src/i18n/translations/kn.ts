@@ -109,6 +109,7 @@ export const kn: TranslationSchema = {
     connecting: "ಸಂಪರ್ಕಿಸಲಾಗುತ್ತಿದೆ...",
     alreadyHaveAccount: "ಈಗಾಗಲೇ ಖಾತೆ ಇದೆಯೇ? ಸೈನ್ ಇನ್ ಮಾಡಿ",
     newToNurtureHer: "ನರ್ಚರ್‌ಹರ್‌ಗೆ ಹೊಸಬರೇ? ಖಾತೆ ರಚಿಸಿ",
+    goBackHome: "ಮುಖಪುಟಕ್ಕೆ ಹಿಂತಿರುಗಿ",
     authError: "ದೃಢೀಕರಣ ಪೂರ್ಣಗೊಳಿಸಲು ಸಾಧ್ಯವಾಗುತ್ತಿಲ್ಲ",
     roleLabel: "ಬಳಕೆದಾರ ಪಾತ್ರ / ಕಾರ್ಯ",
     roleMother: "ತಾಯಿ (ವೈಯಕ್ತಿಕ ಆರೋಗ್ಯ ಮತ್ತು ಸ್ಕ್ರೀನಿಂಗ್)",

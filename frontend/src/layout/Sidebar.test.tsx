@@ -93,8 +93,14 @@ describe("Sidebar responsive layout", () => {
     expect(screen.queryByRole("link", { name: "Logout" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "NurtureHer" })).toBeInTheDocument();
-    expect(screen.getByTestId("brand-icon").querySelector("img")).toHaveAttribute("src", "/nurtureher-icon.png");
-    expect(screen.queryByTestId("brand-wordmark")).not.toBeInTheDocument();
+    // Same logo mark as when expanded; only the wordmark is hidden (slid/faded out).
+    expect(screen.getByTestId("brand-emblem").querySelector("img")).toHaveAttribute("src", "/nurtureher-logo.png");
+    expect(screen.queryByTestId("brand-icon")).not.toBeInTheDocument();
+    const wordmark = screen.getByTestId("sidebar-wordmark");
+    expect(wordmark).toHaveAttribute("aria-hidden", "true");
+    expect(wordmark.className).toContain("opacity-0");
+    expect(wordmark.className).toContain("duration-[250ms]");
+    expect(wordmark.className).toContain("motion-reduce:transition-none");
   });
 
   it("keeps full labels inside the mobile drawer even when collapsed", () => {

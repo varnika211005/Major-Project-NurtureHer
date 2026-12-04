@@ -109,6 +109,7 @@ export const en: TranslationSchema = {
     connecting: "Connecting...",
     alreadyHaveAccount: "Already registered? Sign In",
     newToNurtureHer: "Don't have an account? Register",
+    goBackHome: "Go back to home",
     authError: "Unable to complete authentication",
     roleLabel: "User role / function",
     roleMother: "Mother (personal health and screenings)",
