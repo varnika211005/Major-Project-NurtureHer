@@ -26,6 +26,7 @@ import { useAuth } from "@/context/useAuth";
 import { useLanguage } from "@/context/useLanguage";
 
 import { CaregiverProfile } from "@/components/caregiver/CaregiverProfile";
+import { AlertSoundSetting } from "@/components/alerts/AlertSoundSetting";
 
 export { CaregiverProfile };
 
@@ -742,7 +743,7 @@ function StandardProfilePage() {
 
 export function SettingsPage() {
   const { t } = useLanguage();
-  const { signOut } = useAuth();
+  const { signOut, user } = useAuth();
   const navigate = useNavigate();
 
   async function handleSignOut() {
@@ -759,6 +760,7 @@ export function SettingsPage() {
             <LanguageSelector />
           </div>
         </Card>
+        {(user?.role === "doctor" || user?.role === "caregiver") && <AlertSoundSetting />}
         <Card className="p-6">
           <SectionHeader title="Account Session" subtitle="Sign out of your active NurtureHer account on this device" />
           <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
