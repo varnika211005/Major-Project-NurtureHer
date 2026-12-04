@@ -27,7 +27,13 @@ from sqlalchemy import delete, select  # noqa: E402
 import app.models  # noqa: E402,F401
 from app.core.database import AsyncSessionLocal, Base, engine  # noqa: E402
 from app.models.education import EducationalResource, EducationalResourceTranslation  # noqa: E402
-from app.services.article_translation_service import TRANSLATABLE_LANGUAGES, ArticleTranslationService, best_title, heading_title  # noqa: E402
+from app.services.article_translation_service import (  # noqa: E402
+    TRANSLATABLE_LANGUAGES,
+    ArticleTranslationService,
+    best_title,
+    heading_title,
+    structure,
+)
 from app.services.gemini_service import GeminiService  # noqa: E402
 
 LANGUAGES = ["hi", "kn", "ta", "te", "ml"]
@@ -167,9 +173,42 @@ async def fix_titles(gemini: ThrottledGemini) -> None:
             print(f"title {row.language} {english[:50]}: {translated or 'STILL ENGLISH'}", flush=True)
 
 
+def blocks(markdown: str) -> list[str]:
+    """Paragraphs and lists: the pieces separated by blank lines."""
+    return [b for b in re.split(r"\n\s*\n", markdown.strip()) if b.strip()]
+
+
+async def fix_stray(gemini: ThrottledGemini) -> None:
+    """Re-translate only the block (paragraph or list) that contains a stray Latin letter."""
+    async with AsyncSessionLocal() as db:
+        by_id = {str(r.id): r for r in await articles(db)}
+        for row in await stored_rows(db):
+            res = by_id.get(str(row.resource_id))
+            translated = blocks(row.article_content)
+            bad = [i for i, block in enumerate(translated) if STRAY_LATIN.search(block)]
+            if not bad or res is None:
+                continue
+            english = blocks(res.article_content or "")
+            if len(english) != len(translated):
+                print(f"stray {row.language} {res.title[:50]}: SKIPPED (block counts differ: {len(english)} vs {len(translated)})", flush=True)
+                continue
+            for i in bad:
+                new = await gemini.translate_markdown(english[i], row.language)
+                new = (new or "").strip()
+                if new and structure(new) == structure(english[i]) and not STRAY_LATIN.search(new):
+                    translated[i] = new
+                    status = "fixed"
+                else:
+                    status = "NOT fixed (reply still had a stray letter or different formatting)"
+                print(f"stray {row.language} {res.title[:50]} block {i + 1}/{len(translated)}: {status}", flush=True)
+            row.article_content = "\n\n".join(translated)
+            await db.commit()
+
+
 async def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true", help="only list suspect translations")
+    parser.add_argument("--fix-stray", action="store_true", help="re-translate only blocks with stray Latin letters")
     parser.add_argument("--fix-titles", action="store_true", help="translate titles still in English (title-only calls)")
     parser.add_argument("--redo-suspect", action="store_true", help="re-translate suspect translations once")
     parser.add_argument("--gap", type=float, default=4.0, help="seconds between Gemini calls")
@@ -183,7 +222,9 @@ async def main() -> None:
     if not args.check and not gemini.is_configured:
         print("Gemini is not configured; nothing translated.")
         return
-    if args.fix_titles:
+    if args.fix_stray:
+        await fix_stray(gemini)
+    elif args.fix_titles:
         await fix_titles(gemini)
     elif args.redo_suspect:
         await redo(await report(), gemini)
