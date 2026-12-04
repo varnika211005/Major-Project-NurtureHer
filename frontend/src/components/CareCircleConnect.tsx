@@ -2,6 +2,7 @@ import type { IScannerControls } from "@zxing/browser";
 import { Camera, LoaderCircle, QrCode, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
+import { decodeQrImageFile, QR_DECODE_HINTS } from "@/lib/careCircleQr";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
@@ -174,8 +175,13 @@ export function CareCircleConnect({ onApproved }: { onApproved: (accessId: strin
     setState("starting-camera");
     try {
       const { BrowserQRCodeReader } = await import("@zxing/browser");
-      const reader = new BrowserQRCodeReader();
-      const controls = await reader.decodeFromVideoDevice(undefined, videoElement, (result, _error, scannerControls) => {
+      const reader = new BrowserQRCodeReader(QR_DECODE_HINTS as ConstructorParameters<typeof BrowserQRCodeReader>[0]);
+      // Rear camera at a moderate resolution: full-resolution frames blur each module across
+      // many pixels and zxing's binarizer then misses the code.
+      const constraints: MediaStreamConstraints = {
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      };
+      const controls = await reader.decodeFromConstraints(constraints, videoElement, (result, _error, scannerControls) => {
         if (result && !processingRef.current) {
           scannerControls.stop();
           void submitDecodedText(result.getText());
@@ -200,24 +206,25 @@ export function CareCircleConnect({ onApproved }: { onApproved: (accessId: strin
     if (!file) return;
     stopCamera();
     const extension = file.name.toLowerCase().split(".").pop();
-    const allowed = new Set(["png", "jpg", "jpeg", "webp"]);
-    const allowedTypes = new Set(["image/png", "image/jpeg", "image/webp"]);
+    const allowed = new Set(["png", "jpg", "jpeg", "webp", "heic", "heif"]);
+    const allowedTypes = new Set(["image/png", "image/jpeg", "image/webp", "image/heic", "image/heif"]);
     if (!extension || !allowed.has(extension) || (file.type && !allowedTypes.has(file.type))) {
       setState("invalid");
       return;
     }
 
     setState("decoding");
-    const imageUrl = URL.createObjectURL(file);
+    let decoded: string | null = null;
     try {
-      const { BrowserQRCodeReader } = await import("@zxing/browser");
-      const result = await new BrowserQRCodeReader().decodeFromImageUrl(imageUrl);
-      await submitDecodedText(result.getText());
+      decoded = await decodeQrImageFile(file);
     } catch {
-      setState("invalid");
-    } finally {
-      URL.revokeObjectURL(imageUrl);
+      decoded = null;
     }
+    if (!decoded) {
+      setState("invalid");
+      return;
+    }
+    await submitDecodedText(decoded);
   }
 
   const busy = state === "starting-camera" || state === "decoding" || state === "submitting" || state === "checking-status";
@@ -243,7 +250,7 @@ export function CareCircleConnect({ onApproved }: { onApproved: (accessId: strin
           Upload QR image
           <input
             type="file"
-            accept="image/png,image/jpeg,image/webp"
+            accept="image/png,image/jpeg,image/webp,image/heic,image/heif"
             className="sr-only"
             disabled={busy}
             onChange={(event) => {

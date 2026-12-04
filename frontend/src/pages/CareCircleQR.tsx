@@ -1,7 +1,7 @@
 import { Check, Copy, Download, KeyRound, Lock, QrCode, RefreshCw, ShieldCheck, Trash2, UserCheck, Users, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import QRCode from "qrcode";
 import { api, CareCircleRequestItem, CareCircleScopes } from "@/lib/api";
+import { renderCareCircleQr } from "@/lib/careCircleQr";
 import { formatDate } from "@/lib/locale";
 import { useAuth } from "@/context/useAuth";
 import { useLanguage } from "@/context/useLanguage";
@@ -99,7 +99,7 @@ export function CareCircleQRPage() {
     }
 
     let active = true;
-    void QRCode.toDataURL(qrPayload, { width: 220, margin: 1, errorCorrectionLevel: "M" })
+    void renderCareCircleQr(qrPayload)
       .then((dataUrl) => {
         if (active) {
           setQrImageDataUrl(dataUrl);
