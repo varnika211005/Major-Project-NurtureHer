@@ -1,5 +1,5 @@
 import { useEffect, useState, useMemo } from "react";
-import { useSearchParams } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
 import {
   Activity,
   Bot,
@@ -12,6 +12,7 @@ import {
   LocateFixed,
   Mail,
   MapPin,
+  MessageCircle,
   Navigation,
   Phone,
   Plus,
@@ -23,6 +24,7 @@ import {
   Users,
   X,
 } from "lucide-react";
+import { useLanguage } from "@/context/useLanguage";
 import { api, ChatMessage, DoctorPatientItem, FacilityItem, OfficialHelpline } from "@/lib/api";
 import { ChatWorkspace } from "@/components/chat/ChatWorkspace";
 import { MarkdownMessage } from "@/components/chat/MarkdownMessage";
@@ -58,6 +60,8 @@ interface PatientTimelineData {
 }
 
 export function DoctorDashboard() {
+  const { t } = useLanguage();
+  const navigate = useNavigate();
   const [patients, setPatients] = useState<DoctorPatientItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -535,6 +539,14 @@ export function DoctorDashboard() {
                         className="gap-1.5"
                       >
                         <Download className="h-3.5 w-3.5" /> Printable Summary
+                      </Button>
+                      <Button
+                        variant="secondary"
+                        size="sm"
+                        onClick={() => navigate(`/messages?patient=${encodeURIComponent(timelineData.patient.id)}`)}
+                        className="gap-1.5"
+                      >
+                        <MessageCircle className="h-3.5 w-3.5" /> {t.messages.messageButton}
                       </Button>
                       <Button
                         variant="ghost"

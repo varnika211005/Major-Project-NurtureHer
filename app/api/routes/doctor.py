@@ -20,6 +20,7 @@ from app.models.ppd import PPDAssessment
 from app.models.user import MotherProfile, User
 from app.models.wellness import Mood, Symptom
 from app.schemas.health import parse_pcos_factors
+from app.services.messaging import sync_mother_conversations
 
 router = APIRouter(prefix="/doctor", tags=["Doctor Portal"])
 doctor_or_admin = Depends(require_roles(UserRole.DOCTOR, UserRole.ADMIN))
@@ -444,6 +445,8 @@ async def assign_patient_to_doctor(
         }),
     )
     db.add(audit)
+    await db.flush()
+    await sync_mother_conversations(db, patient.id, actor_id=doctor.id)
 
     await db.commit()
     await db.refresh(assignment)
@@ -496,6 +499,8 @@ async def end_patient_care(
         }),
     )
     db.add(audit)
+    await db.flush()
+    await sync_mother_conversations(db, patient_id, actor_id=doctor.id)
 
     await db.commit()
     return {

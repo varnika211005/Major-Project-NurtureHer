@@ -58,6 +58,7 @@ export interface TranslationSchema {
     reportsZone: string;
     clinicalAssistant: string;
     nutritionStandards: string;
+    messages: string;
     emergencyProtocols: string;
     adminConsole: string;
     systemAnalytics: string;
@@ -481,5 +482,31 @@ export interface TranslationSchema {
     readOriginal: string;
     translating: string;
     unavailable: string;
+  };
+  messages: {
+    title: string;
+    open: string;
+    close: string;
+    careTeam: string;
+    careTeamLabel: string;
+    privateWith: string;
+    doctorName: string;
+    empty: string;
+    emptyDoctor: string;
+    noMessages: string;
+    placeholder: string;
+    send: string;
+    sendFailed: string;
+    loadFailed: string;
+    back: string;
+    unread: string;
+    notAi: string;
+    messageButton: string;
+    you: string;
+    selectConversation: string;
+    patients: string;
+    roleMother: string;
+    roleDoctor: string;
+    roleCaregiver: string;
   };
 }

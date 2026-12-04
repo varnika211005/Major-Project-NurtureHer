@@ -11,6 +11,7 @@ import {
   LifeBuoy,
   LogOut,
   LucideIcon,
+  MessageCircle,
   MapPin,
   Moon,
   QrCode,
@@ -44,6 +45,7 @@ export function getNavigationSections(t: TranslationSchema, role = "mother"): Na
         title: t.nav.sections.clinicalPractice,
         items: [
           { key: "doctor", label: t.nav.doctorDashboard, path: "/doctor", icon: Stethoscope },
+          { key: "messages", label: t.nav.messages, path: "/messages", icon: MessageCircle },
           { key: "herreach", label: t.nav.herreachFinder, path: "/herreach", icon: Compass },
           { key: "reports", label: t.nav.reportsZone, path: "/reports", icon: BarChart3 },
           { key: "district-analytics", label: t.nav.districtAnalytics, path: "/district-analytics", icon: MapPin },

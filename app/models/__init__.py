@@ -7,6 +7,7 @@ from app.models.chat import ChatMessage, ChatSession
 from app.models.doctor import DoctorNote, DoctorPatient
 from app.models.doctor_chat import DoctorChatMessage
 from app.models.education import EducationalResource, EducationalResourceTranslation
+from app.models.messaging import Conversation, ConversationParticipant, DirectMessage
 from app.models.nutrition import HydrationLog, NutritionCarePlan, NutritionInteraction, NutritionPlan, NutritionProfile
 from app.models.pcos import PCOSPrediction
 from app.models.ppd import PPDAssessment
@@ -22,7 +23,10 @@ __all__ = [
     "CaregiverContent",
     "ChatMessage",
     "ChatSession",
+    "Conversation",
+    "ConversationParticipant",
     "Cycle",
+    "DirectMessage",
     "DoctorChatMessage",
     "DoctorNote",
     "DoctorPatient",

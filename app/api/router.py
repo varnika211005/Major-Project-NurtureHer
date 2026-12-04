@@ -12,6 +12,7 @@ from app.api.routes import (
     doctor_chat,
     education,
     herreach,
+    messages,
     notifications,
     nutrition,
     pcos,
@@ -36,3 +37,4 @@ api_router.include_router(nutrition.router)
 api_router.include_router(admin.router)
 api_router.include_router(notifications.router)
 api_router.include_router(education.router)
+api_router.include_router(messages.router)

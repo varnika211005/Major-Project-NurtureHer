@@ -43,6 +43,32 @@ export type RegisterPayload = {
   mother_id?: string;
 };
 
+export type ConversationKind = "care_team" | "mother_doctor" | "mother_caregiver";
+export type ConversationMember = { id: string; name: string; role: UserRole };
+export type Conversation = {
+  id: string;
+  kind: ConversationKind;
+  mother_id: string;
+  mother_name: string | null;
+  doctor_id: string | null;
+  doctor_name: string | null;
+  caregiver_id: string | null;
+  caregiver_name: string | null;
+  members: ConversationMember[];
+  unread_count: number;
+  last_message: { body: string; created_at: string; sender_id: string } | null;
+};
+export type DirectMessage = {
+  id: string;
+  conversation_id: string;
+  sender_id: string | null;
+  sender_name: string | null;
+  sender_role: UserRole | null;
+  body: string;
+  created_at: string;
+  is_mine: boolean;
+};
+
 export type TokenPair = { access_token: string; refresh_token: string; token_type: string };
 export type AdminUserUpdatePayload = Partial<
   Pick<User, "name" | "phone" | "preferred_language" | "role" | "is_active" | "is_verified">
@@ -641,6 +667,16 @@ export const api = {
     ),
   caregiverNutrition: (accessId: string) =>
     request<CaregiverNutritionData>(`/nutrition/caregiver/connections/${accessId}`),
+  conversations: () => request<{ conversations: Conversation[]; total_unread: number }>("/messages/conversations"),
+  conversationMessages: (conversationId: string) =>
+    request<{ conversation_id: string; kind: ConversationKind; messages: DirectMessage[] }>(
+      `/messages/conversations/${conversationId}/messages`,
+    ),
+  sendDirectMessage: (conversationId: string, body: string) =>
+    request<DirectMessage>(`/messages/conversations/${conversationId}/messages`, {
+      method: "POST",
+      body: JSON.stringify({ body }),
+    }),
   doctorNutritionPatients: () => request<{ id: string; name: string; assigned: boolean }[]>("/nutrition/doctor/patients"),
   assignStandardNutrition: (patientId: string, category: NutritionGuidelineCategory, note: string | null) =>
     request<NutritionCarePlan>(`/nutrition/doctor/patients/${patientId}/assign-standard`, {
