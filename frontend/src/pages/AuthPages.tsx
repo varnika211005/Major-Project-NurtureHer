@@ -173,8 +173,13 @@ export function AuthPage({
   // visible viewport) so this section can stay content-height. Removed on
   // unmount so no other route is affected.
   useEffect(() => {
+    // <html> carries its own theme background inline, so paint it too or it shows under the page.
+    document.documentElement.classList.add("nh-auth-bg");
     document.body.classList.add("nh-auth-bg");
-    return () => document.body.classList.remove("nh-auth-bg");
+    return () => {
+      document.documentElement.classList.remove("nh-auth-bg");
+      document.body.classList.remove("nh-auth-bg");
+    };
   }, []);
 
   function authErrorMessage(reason: unknown) {
@@ -764,7 +769,7 @@ export function AuthPage({
             ) : (
               <button
                 type="button"
-                className="mt-4 w-full text-center text-xs font-bold text-primary hover:underline"
+                className="nh-auth-switch mt-4 w-full text-center text-xs font-bold text-primary hover:underline"
                 onClick={() => {
                   setRegistering((value) => !value);
                   setError("");

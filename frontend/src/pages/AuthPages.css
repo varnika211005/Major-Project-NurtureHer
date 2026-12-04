@@ -18,7 +18,11 @@
 
   position: relative;
   isolation: isolate;
-  overflow-x: clip;
+  /* Clip both axes: the decorative ::after blob sits below the bottom edge
+     and would otherwise add an unneeded scroll and a strip of the <html>
+     background under the card. Content still grows the box (min-height). */
+  overflow: hidden;
+  overflow: clip;
   font-family: var(--nh-font-body);
 
   /* Balanced centering: flex column plus auto margins on the card centers it
@@ -35,18 +39,33 @@
   flex-direction: column;
   min-height: 100vh;
   min-height: 100dvh;
-  padding: 24px 16px 32px;
+  padding: 24px 16px;
 }
 
-/* Viewport background, applied to <body> only while an auth page is mounted
+/* Viewport background, applied to <html> and <body> only while an auth page is mounted
    (toggled by AuthPages.tsx, removed on unmount). Scoped by the class name
    so dashboards, landing, and other routes are unaffected. */
-body.nh-auth-bg {
-  background: linear-gradient(135deg, #f8e8ef 0%, #ede4f3 48%, #fffcfa 100%);
+html.nh-auth-bg,
+html.nh-auth-bg body,
+.nh-auth {
+  background: linear-gradient(135deg, #f8e8ef 0%, #ede4f3 48%, #fffcfa 100%) !important;
+  background-attachment: fixed !important;
 }
 
-.dark body.nh-auth-bg {
-  background: linear-gradient(135deg, #241423 0%, #2c1b33 50%, #1c1020 100%);
+html.dark.nh-auth-bg,
+html.dark.nh-auth-bg body,
+.dark .nh-auth {
+  background: linear-gradient(135deg, #241423 0%, #2c1b33 50%, #1c1020 100%) !important;
+  background-attachment: fixed !important;
+}
+
+/* Higher-contrast "Don't have an account? Register" / "Already have an account?" link. */
+.dark .nh-auth .nh-auth-switch {
+  color: #f0dcfa;
+}
+
+.dark .nh-auth .nh-auth-switch:hover {
+  color: #ffffff;
 }
 
 .nh-auth-card {
@@ -208,10 +227,6 @@ body.nh-auth-bg {
 }
 
 /* ---- Dark mode (kept functional, same palette family) ---- */
-.dark .nh-auth {
-  background: linear-gradient(135deg, #241423 0%, #2c1b33 50%, #1c1020 100%);
-}
-
 .dark .nh-auth-card {
   background: rgba(42, 30, 51, 0.94);
   border-color: rgba(255, 255, 255, 0.1);
