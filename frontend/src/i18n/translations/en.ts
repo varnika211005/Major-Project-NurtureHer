@@ -523,7 +523,7 @@ export const en: TranslationSchema = {
     loadFailed: "Messages could not be loaded.",
     back: "Back",
     unread: "{count} unread",
-    notAi: "Messages go directly to people and are not answered by the AI or watched around the clock. In an emergency, call 108.",
+    notAi: "Messages go directly to people and are not answered by the AI or watched around the clock. In an emergency, call 112 or use the SOS button.",
     messageButton: "Message",
     you: "You",
     selectConversation: "Select a conversation",
