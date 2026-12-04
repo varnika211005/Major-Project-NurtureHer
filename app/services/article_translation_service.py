@@ -53,6 +53,14 @@ def heading_title(markdown: str) -> str | None:
     return first[2:].strip() or None if first.startswith("# ") else None
 
 
+def best_title(heading: str | None, stored: str) -> str:
+    """Prefer whichever title Gemini actually translated (contains non-Latin script)."""
+    for candidate in (heading, stored):
+        if candidate and re.search(r"[^\x00-\x7F]", candidate):
+            return candidate
+    return heading or stored
+
+
 def _strip_fences(text: str) -> str:
     text = text.strip()
     fenced = re.fullmatch(r"```(?:markdown|md)?\s*\n(.*)\n```", text, re.DOTALL)
@@ -112,7 +120,7 @@ class ArticleTranslationService:
             return self._from_row(resource, lang, row) if row is not None else self._original(resource, lang)
 
     def _from_row(self, resource: EducationalResource, language: str, row: EducationalResourceTranslation) -> dict:
-        title = heading_title(row.article_content) or row.title
+        title = best_title(heading_title(row.article_content), row.title)
         return self._payload(resource, language, title=title, description=row.description, content=row.article_content, translated=True)
 
     async def _stored(self, resource: EducationalResource, language: str) -> EducationalResourceTranslation | None:

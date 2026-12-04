@@ -178,3 +178,11 @@ async def test_title_comes_from_the_translated_heading_when_gemini_leaves_it_in_
 
     result = await ArticleTranslationService(db_session, TitleUntouched()).get(resource, "te")
     assert result["title"] == "Newborn Care [te]"
+
+
+def test_best_title_prefers_the_translated_one():
+    from app.services.article_translation_service import best_title
+
+    assert best_title("Newborn Care", "ನವಜಾತ ಆರೈಕೆ") == "ನವಜಾತ ಆರೈಕೆ"
+    assert best_title("ನವಜಾತ ಆರೈಕೆ", "Newborn Care") == "ನವಜಾತ ಆರೈಕೆ"
+    assert best_title(None, "Newborn Care") == "Newborn Care"
