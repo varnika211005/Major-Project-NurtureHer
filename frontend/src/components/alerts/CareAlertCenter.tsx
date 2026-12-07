@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BellRing, HeartHandshake, PhoneCall, ShieldAlert } from "lucide-react";
+import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { fill, usePolling } from "@/components/messages/messaging-utils";
@@ -133,13 +134,18 @@ export function CareAlertCenter() {
         )}
       </div>
 
-      {popup && isCareTeam && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-ink/25 p-4 backdrop-blur-sm">
+      {/* Pop-ups are portalled to <body>: the Topbar header uses backdrop-filter, which would otherwise
+          become the containing block for these fixed elements and clip them to the header's box. */}
+      {popup && isCareTeam && createPortal(
+        <div
+          data-testid="care-alert-overlay"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-ink/25 p-4 backdrop-blur-sm sm:p-6"
+        >
           <div
             role="alertdialog"
             aria-modal="true"
             aria-labelledby="care-alert-title"
-            className="w-full max-w-md rounded-[28px] border border-rose-200 bg-surface p-6 shadow-glow dark:border-rose-900/50"
+            className="max-h-[calc(100dvh-2rem)] w-full max-w-md overflow-y-auto overscroll-contain rounded-[28px] border border-rose-200 bg-surface p-5 shadow-glow sm:max-h-[calc(100dvh-3rem)] sm:p-6 dark:border-rose-900/50"
           >
             <div className="flex items-start gap-3">
               <ShieldAlert className="mt-1 h-6 w-6 shrink-0 text-danger" />
@@ -169,13 +175,14 @@ export function CareAlertCenter() {
               <Button onClick={() => void acknowledge(popup)}>{t.careAlerts.acknowledge}</Button>
             </div>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
 
-      {popup && role === "mother" && (
+      {popup && role === "mother" && createPortal(
         <div
           role="status"
-          className="fixed bottom-24 left-1/2 z-50 w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 rounded-3xl border border-lavender-200 bg-surface p-5 shadow-glow"
+          className="fixed bottom-24 left-1/2 z-50 max-h-[calc(100dvh-8rem)] w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 overflow-y-auto overscroll-contain rounded-3xl border border-lavender-200 bg-surface p-5 shadow-glow"
         >
           <div className="flex items-start gap-3">
             <HeartHandshake className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
@@ -193,7 +200,8 @@ export function CareAlertCenter() {
               {t.careAlerts.acknowledge}
             </Button>
           </div>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

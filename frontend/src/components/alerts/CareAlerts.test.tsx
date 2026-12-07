@@ -120,6 +120,41 @@ describe("CareAlertCenter", () => {
     const { container } = renderCenter();
     expect(list).not.toHaveBeenCalled();
     expect(container.querySelector("[role=alertdialog]")).toBeNull();
+    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+  });
+
+  it("portals the pop-up to the body so a filtered header cannot clip it, and scrolls inside when tall", async () => {
+    auth.role = "doctor";
+    vi.spyOn(api, "careAlerts").mockResolvedValue({ alerts: [alert()], unread_count: 1, sound_enabled: true });
+    vi.spyOn(chime, "playChime").mockReturnValue(true);
+    const { container } = render(
+      <LanguageProvider>
+        <MemoryRouter>
+          <header data-testid="header" className="sticky top-0 backdrop-blur-2xl">
+            <CareAlertCenter />
+          </header>
+        </MemoryRouter>
+      </LanguageProvider>,
+    );
+    const dialog = await screen.findByRole("alertdialog");
+    const overlay = screen.getByTestId("care-alert-overlay");
+    expect(screen.getByTestId("header")).not.toContainElement(dialog);
+    expect(container).not.toContainElement(dialog);
+    expect(overlay.parentElement).toBe(document.body);
+    expect(overlay).toHaveClass("fixed", "inset-0", "flex", "items-center", "justify-center", "p-4");
+    expect(dialog.className).toMatch(/max-h-\[calc\(100dvh-2rem\)\]/);
+    expect(dialog).toHaveClass("overflow-y-auto");
+  });
+
+  it("portals the mother's note to the body too", async () => {
+    auth.role = "mother";
+    vi.spyOn(api, "careAlerts").mockResolvedValue({ alerts: [alert({ recipient_role: "mother" })], unread_count: 1, sound_enabled: true });
+    vi.spyOn(chime, "playChime").mockReturnValue(true);
+    const { container } = renderCenter();
+    const note = await screen.findByRole("status");
+    expect(container).not.toContainElement(note);
+    expect(note.parentElement).toBe(document.body);
+    expect(note).toHaveClass("overflow-y-auto");
   });
 });
 
