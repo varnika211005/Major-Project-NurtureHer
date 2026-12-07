@@ -274,3 +274,162 @@ async def test_admin_cannot_use_care_alert_routes(factory, client):
         await db.commit()
     current["user"] = admin
     assert (await http.get(BASE)).status_code == 403
+
+
+# --- Real-time alerts: every trigger alerts, SSE push ---------------------------------------------------
+
+async def _notified(db: AsyncSession) -> list[tuple[str, int]]:
+    rows = (await db.scalars(select(AuditLog.metadata_json).where(AuditLog.action == "care_alert.notified"))).all()
+    return [(json.loads(m)["recipient_id"], int(json.loads(m)["trigger_count"])) for m in rows]
+
+
+async def test_every_urgent_message_alerts_each_eligible_recipient_every_time(factory, world, monkeypatch):
+    eligible = {world["doctor"].id, world["emergency_cg"].id, world["wellness_cg"].id, world["mother"].id}
+    async with factory() as db:
+        mother = await db.get(User, world["mother"].id)
+        engine = _offline_engine(db, monkeypatch)
+        for n in (1, 2, 3):
+            await engine.send_mother_message(user=mother, message="I have heavy bleeding", language="en")
+            # Each trigger notifies every eligible recipient again...
+            got = await _notified(db)
+            assert {rid for rid, count in got if count == n} == {str(r) for r in eligible}
+            # ...and re-arms the pop-up even after everyone acknowledged the previous one.
+            for rid in eligible:
+                user = await db.get(User, rid)
+                views = await care_alerts.list_for_user(db, user)
+                assert len(views) == 1 and views[0].acknowledged_at is None and views[0].trigger_count == n
+                assert await care_alerts.acknowledge(db, user, views[0].id)
+        alerts = (await db.scalars(select(CareAlert))).all()
+    # Kept under one case for the record.
+    assert len(alerts) == 1 and alerts[0].trigger_count == 3
+    assert len(await _notified_after(factory)) == 3 * len(eligible)
+
+
+async def _notified_after(factory) -> list:
+    async with factory() as db:
+        return await _notified(db)
+
+
+async def test_high_risk_epds_alerts_every_time(factory, world):
+    async with factory() as db:
+        mother = await db.get(User, world["mother"].id)
+        doctor = await db.get(User, world["doctor"].id)
+        for n in (1, 2):
+            await PPDService(db).assess(mother, PPDAssessmentRequest(answers=[2, 2, 2, 2, 2, 2, 2, 0, 0, 0]))
+            views = await care_alerts.list_for_user(db, doctor)
+            assert views[0].trigger_count == n and views[0].acknowledged_at is None
+            await care_alerts.acknowledge(db, doctor, views[0].id)
+
+
+async def test_caregiver_without_consent_gets_no_delivery(factory, world):
+    async with factory() as db:
+        mother = await db.get(User, world["mother"].id)
+        for _ in range(2):
+            await care_alerts.raise_alert(db, mother=mother, alert_type="urgent_medical", source="chat")
+        notified = {rid for rid, _ in await _notified(db)}
+        for key in ("no_consent_cg", "pending_cg", "other_doctor"):
+            assert str(world[key].id) not in notified
+            assert await care_alerts.list_for_user(db, await db.get(User, world[key].id)) == []
+
+
+async def test_revoking_consent_stops_delivery_on_the_same_case(factory, world):
+    async with factory() as db:
+        mother = await db.get(User, world["mother"].id)
+        caregiver = await db.get(User, world["emergency_cg"].id)
+        await care_alerts.raise_alert(db, mother=mother, alert_type="urgent_medical", source="chat")
+        access = await db.scalar(select(CareCircleAccess).where(CareCircleAccess.requester_id == caregiver.id))
+        access.status, access.revoked_at = "revoked", datetime.now(timezone.utc)
+        await db.commit()
+        await care_alerts.raise_alert(db, mother=mother, alert_type="urgent_medical", source="chat")
+        assert (str(caregiver.id), 2) not in await _notified(db)
+        assert (str(world["doctor"].id), 2) in await _notified(db)
+        assert await care_alerts.list_for_user(db, caregiver) == []
+
+
+async def test_caregiver_who_gains_consent_is_alerted_from_then_on(factory, world):
+    async with factory() as db:
+        mother = await db.get(User, world["mother"].id)
+        caregiver = await db.get(User, world["no_consent_cg"].id)
+        await care_alerts.raise_alert(db, mother=mother, alert_type="self_harm", source="chat")
+        assert await care_alerts.list_for_user(db, caregiver) == []
+        access = await db.scalar(select(CareCircleAccess).where(CareCircleAccess.requester_id == caregiver.id))
+        access.share_emergency = True
+        await db.commit()
+        await care_alerts.raise_alert(db, mother=mother, alert_type="self_harm", source="chat")
+        views = await care_alerts.list_for_user(db, caregiver)
+        assert len(views) == 1 and views[0].recipient_role == "caregiver" and views[0].acknowledged_at is None
+        assert (str(caregiver.id), 2) in await _notified(db)
+
+
+async def test_raise_alert_wakes_only_the_recipients_streams(factory, world):
+    from app.services.care_alert_stream import broker
+
+    doctor_wake = broker.subscribe(world["doctor"].id)
+    other_wake = broker.subscribe(world["other_doctor"].id)
+    no_consent_wake = broker.subscribe(world["no_consent_cg"].id)
+    try:
+        async with factory() as db:
+            mother = await db.get(User, world["mother"].id)
+            await care_alerts.raise_alert(db, mother=mother, alert_type="self_harm", source="chat")
+        assert doctor_wake.is_set()
+        assert not other_wake.is_set() and not no_consent_wake.is_set()
+    finally:
+        broker.unsubscribe(world["doctor"].id, doctor_wake)
+        broker.unsubscribe(world["other_doctor"].id, other_wake)
+        broker.unsubscribe(world["no_consent_cg"].id, no_consent_wake)
+
+
+async def test_event_stream_pushes_new_alert_within_seconds(factory, world):
+    import asyncio
+
+    from app.api.routes.care_alerts import alert_snapshot
+    from app.services.care_alert_stream import event_stream
+
+    doctor = world["doctor"]
+
+    async def never() -> bool:
+        return False
+
+    stream = event_stream(doctor.id, alert_snapshot(doctor, factory), never, db_check_seconds=30, max_seconds=60)
+    assert await stream.__anext__() == "retry: 3000\n\n"
+    first = await stream.__anext__()
+    assert '"alerts":[]' in first
+    pending = asyncio.ensure_future(stream.__anext__())
+    await asyncio.sleep(0.05)
+    async with factory() as db:
+        mother = await db.get(User, world["mother"].id)
+        await care_alerts.raise_alert(db, mother=mother, alert_type="urgent_medical", source="chat")
+    # Woken by the broker, not the 30 s database re-check.
+    frame = await asyncio.wait_for(pending, timeout=2)
+    assert frame.startswith("event: alerts\ndata: ")
+    body = json.loads(frame.split("data: ", 1)[1])
+    assert body["alerts"][0]["mother_id"] == str(world["mother"].id) and body["alerts"][0]["trigger_count"] == 1
+    await stream.aclose()
+
+
+async def test_sse_route_delivers_to_the_right_user_only(factory, world, client, monkeypatch):
+    from app.api.routes import care_alerts as routes
+    from app.services.care_alert_stream import event_stream
+
+    http, current = client
+    real_snapshot = routes.alert_snapshot
+    monkeypatch.setattr(routes, "alert_snapshot", lambda user: real_snapshot(user, factory))
+    monkeypatch.setattr(
+        routes, "event_stream", lambda uid, snap, disc: event_stream(uid, snap, disc, db_check_seconds=0.05, max_seconds=0.2)
+    )
+    async with factory() as db:
+        mother = await db.get(User, world["mother"].id)
+        alert = await care_alerts.raise_alert(db, mother=mother, alert_type="self_harm", source="chat")
+
+    current["user"] = world["doctor"]
+    response = await http.get(f"{BASE}/stream")
+    assert response.status_code == 200 and response.headers["content-type"].startswith("text/event-stream")
+    assert str(alert.id) in response.text
+
+    for key in ("other_doctor", "no_consent_cg", "pending_cg"):
+        current["user"] = world[key]
+        response = await http.get(f"{BASE}/stream")
+        assert response.status_code == 200 and str(alert.id) not in response.text and '"alerts":[]' in response.text
+
+    current["user"] = None
+    assert (await http.get(f"{BASE}/stream")).status_code == 401

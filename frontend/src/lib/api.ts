@@ -685,6 +685,8 @@ export const api = {
   caregiverNutrition: (accessId: string) =>
     request<CaregiverNutritionData>(`/nutrition/caregiver/connections/${accessId}`),
   careAlerts: () => request<CareAlertList>("/care-alerts"),
+  /** Live alert stream (SSE over fetch so the Bearer token stays in a header). Resolves when the server closes it. */
+  careAlertStream: (onAlerts: (data: CareAlertList) => void, signal: AbortSignal) => streamCareAlerts(onAlerts, signal),
   acknowledgeCareAlert: (alertId: string) => request<void>(`/care-alerts/${alertId}/acknowledge`, { method: "POST" }),
   careAlertPreferences: () => request<{ sound_enabled: boolean }>("/care-alerts/preferences"),
   setCareAlertSound: (sound_enabled: boolean) =>
@@ -826,6 +828,43 @@ export const api = {
   articleTranslation: (id: string, language: string) =>
     request<ArticleTranslation>(`/education/articles/${id}/translation?language=${encodeURIComponent(language)}`),
 };
+
+async function streamCareAlerts(onAlerts: (data: CareAlertList) => void, signal: AbortSignal, retry = true): Promise<void> {
+  const headers: Record<string, string> = { Accept: "text/event-stream" };
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  const response = await fetch(`${API_BASE}/care-alerts/stream`, { headers, signal, cache: "no-store" });
+  if (response.status === 401 && retry && refreshToken) {
+    try {
+      setTokens(await request<TokenPair>("/auth/refresh", { method: "POST", body: JSON.stringify({ refresh_token: refreshToken }) }, false));
+    } catch {
+      setTokens(null);
+      throw new Error("Session expired");
+    }
+    return streamCareAlerts(onAlerts, signal, false);
+  }
+  if (!response.ok || !response.body) throw new Error(`Alert stream failed (${response.status})`);
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return;
+    buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+    let end = buffer.indexOf("\n\n");
+    while (end >= 0) {
+      const frame = buffer.slice(0, end);
+      buffer = buffer.slice(end + 2);
+      end = buffer.indexOf("\n\n");
+      let event = "message";
+      const data: string[] = [];
+      for (const line of frame.split("\n")) {
+        if (line.startsWith("event:")) event = line.slice(6).trim();
+        else if (line.startsWith("data:")) data.push(line.slice(5).trimStart());
+      }
+      if (event === "alerts" && data.length) onAlerts(JSON.parse(data.join("\n")) as CareAlertList);
+    }
+  }
+}
 
 async function uploadMultipart<T>(path: string, file: File, fallbackErr: string, retry = true): Promise<T> {
   const form = new FormData();

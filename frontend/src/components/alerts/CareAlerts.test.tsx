@@ -1,9 +1,9 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LanguageProvider } from "@/context/LanguageContext";
-import { api, type CareAlert } from "@/lib/api";
+import { api, type CareAlert, type CareAlertList } from "@/lib/api";
 import { AlertSoundSetting } from "./AlertSoundSetting";
 import { CareAlertCenter } from "./CareAlertCenter";
 import * as chime from "./chime";
@@ -13,8 +13,14 @@ vi.mock("@/context/useAuth", () => ({
   useAuth: () => ({ user: { id: `${auth.role}-1`, name: "Me", role: auth.role }, loading: false }),
 }));
 
+beforeEach(() => {
+  // Default: live stream unavailable, so the polling fallback is used.
+  vi.spyOn(api, "careAlertStream").mockRejectedValue(new Error("offline"));
+});
+
 afterEach(() => {
   cleanup();
+  chime.stopAlarm();
   vi.restoreAllMocks();
   window.localStorage.clear();
 });
@@ -58,7 +64,7 @@ describe("CareAlertCenter", () => {
     auth.role = "doctor";
     vi.spyOn(api, "careAlerts").mockResolvedValue({ alerts: [alert()], unread_count: 1, sound_enabled: true });
     const ack = vi.spyOn(api, "acknowledgeCareAlert").mockResolvedValue(undefined);
-    const play = vi.spyOn(chime, "playChime").mockReturnValue(true);
+    const play = vi.spyOn(chime, "startAlarm").mockImplementation(() => undefined);
     renderCenter();
 
     const dialog = await screen.findByRole("alertdialog");
@@ -77,7 +83,7 @@ describe("CareAlertCenter", () => {
     auth.role = "doctor";
     vi.spyOn(api, "careAlerts").mockResolvedValue({ alerts: [alert()], unread_count: 1, sound_enabled: true });
     vi.spyOn(api, "acknowledgeCareAlert").mockResolvedValue(undefined);
-    vi.spyOn(chime, "playChime").mockReturnValue(true);
+    vi.spyOn(chime, "startAlarm").mockImplementation(() => undefined);
     renderCenter();
     await userEvent.click(await screen.findByRole("button", { name: "Open patient view" }));
     expect(screen.getByTestId("where")).toHaveTextContent("/doctor?patient=m1");
@@ -90,7 +96,7 @@ describe("CareAlertCenter", () => {
       unread_count: 1,
       sound_enabled: false,
     });
-    const play = vi.spyOn(chime, "playChime").mockReturnValue(true);
+    const play = vi.spyOn(chime, "startAlarm").mockImplementation(() => undefined);
     renderCenter();
     const dialog = await screen.findByRole("alertdialog");
     expect(dialog).toHaveTextContent("High depression risk");
@@ -105,7 +111,7 @@ describe("CareAlertCenter", () => {
       unread_count: 1,
       sound_enabled: true,
     });
-    const play = vi.spyOn(chime, "playChime").mockReturnValue(true);
+    const play = vi.spyOn(chime, "startAlarm").mockImplementation(() => undefined);
     renderCenter();
     const note = await screen.findByRole("status");
     expect(note).toHaveTextContent("Your care team has been notified");
@@ -126,7 +132,7 @@ describe("CareAlertCenter", () => {
   it("portals the pop-up to the body so a filtered header cannot clip it, and scrolls inside when tall", async () => {
     auth.role = "doctor";
     vi.spyOn(api, "careAlerts").mockResolvedValue({ alerts: [alert()], unread_count: 1, sound_enabled: true });
-    vi.spyOn(chime, "playChime").mockReturnValue(true);
+    vi.spyOn(chime, "startAlarm").mockImplementation(() => undefined);
     const { container } = render(
       <LanguageProvider>
         <MemoryRouter>
@@ -149,7 +155,7 @@ describe("CareAlertCenter", () => {
   it("portals the mother's note to the body too", async () => {
     auth.role = "mother";
     vi.spyOn(api, "careAlerts").mockResolvedValue({ alerts: [alert({ recipient_role: "mother" })], unread_count: 1, sound_enabled: true });
-    vi.spyOn(chime, "playChime").mockReturnValue(true);
+    vi.spyOn(chime, "startAlarm").mockImplementation(() => undefined);
     const { container } = renderCenter();
     const note = await screen.findByRole("status");
     expect(container).not.toContainElement(note);
@@ -177,5 +183,122 @@ describe("AlertSoundSetting", () => {
     expect(screen.getByText("Sound off")).toBeInTheDocument();
     expect(heard).toHaveBeenCalled();
     window.removeEventListener(chime.SOUND_PREF_EVENT, heard);
+  });
+});
+
+/** A controllable live stream: push(data) delivers an SSE "alerts" event to the component. */
+function liveStream() {
+  let send: ((data: CareAlertList) => void) | null = null;
+  vi.spyOn(api, "careAlertStream").mockImplementation(
+    (onAlerts, signal) =>
+      new Promise<void>((resolve) => {
+        send = onAlerts;
+        signal.addEventListener("abort", () => resolve());
+      }),
+  );
+  return {
+    push: (alerts: CareAlert[], sound_enabled = true) =>
+      act(() => send!({ alerts, unread_count: alerts.filter((a) => !a.acknowledged_at).length, sound_enabled })),
+    ready: () => waitFor(() => expect(send).not.toBeNull()),
+  };
+}
+
+describe("CareAlertCenter live delivery", () => {
+  it("shows a pushed alert, and every new trigger on the same case pops up and alarms again", async () => {
+    auth.role = "doctor";
+    vi.spyOn(api, "careAlerts").mockResolvedValue({ alerts: [], unread_count: 0, sound_enabled: true });
+    vi.spyOn(api, "acknowledgeCareAlert").mockResolvedValue(undefined);
+    const start = vi.spyOn(chime, "startAlarm").mockImplementation(() => undefined);
+    const stop = vi.spyOn(chime, "stopAlarm");
+    const stream = liveStream();
+    renderCenter();
+    await stream.ready();
+
+    stream.push([alert({ alert_type: "urgent_medical" })]);
+    expect(await screen.findByRole("alertdialog")).toHaveTextContent("Asha Rao may need attention now.");
+    expect(start).toHaveBeenCalledTimes(1);
+
+    await userEvent.click(screen.getByRole("button", { name: "Acknowledge" }));
+    await waitFor(() => expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument());
+    expect(stop).toHaveBeenCalled();
+
+    // Third trigger on the same case 10 minutes later: re-armed by the server, so it alerts again.
+    stream.push([alert({ alert_type: "urgent_medical", trigger_count: 3, last_triggered_at: "2026-12-04T10:10:00Z" })]);
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Alert 3 for her in 10 min");
+    expect(start).toHaveBeenCalledTimes(2);
+  });
+
+  it("does not sound the alarm when muted", async () => {
+    auth.role = "caregiver";
+    vi.spyOn(api, "careAlerts").mockResolvedValue({ alerts: [], unread_count: 0, sound_enabled: false });
+    const start = vi.spyOn(chime, "startAlarm").mockImplementation(() => undefined);
+    const stream = liveStream();
+    renderCenter();
+    await stream.ready();
+    stream.push([alert({ recipient_role: "caregiver" })], false);
+    expect(await screen.findByRole("alertdialog")).toBeInTheDocument();
+    expect(start).not.toHaveBeenCalled();
+  });
+
+  it("shows the mother her note again for each new trigger, without an alarm", async () => {
+    auth.role = "mother";
+    vi.spyOn(api, "careAlerts").mockResolvedValue({ alerts: [], unread_count: 0, sound_enabled: true });
+    vi.spyOn(api, "acknowledgeCareAlert").mockResolvedValue(undefined);
+    const start = vi.spyOn(chime, "startAlarm").mockImplementation(() => undefined);
+    const stream = liveStream();
+    renderCenter();
+    await stream.ready();
+    stream.push([alert({ recipient_role: "mother" })]);
+    await userEvent.click(await screen.findByRole("button", { name: "Acknowledge" }));
+    await waitFor(() => expect(screen.queryByRole("status")).not.toBeInTheDocument());
+    stream.push([alert({ recipient_role: "mother", trigger_count: 2 })]);
+    expect(await screen.findByRole("status")).toHaveTextContent("Your care team has been notified");
+    expect(start).not.toHaveBeenCalled();
+  });
+});
+
+describe("care alert alarm", () => {
+  it("beeps every 10 seconds for at most a minute, restarts on a new alert, and stops on demand", () => {
+    vi.useFakeTimers();
+    const beeps: number[] = [];
+    class FakeCtx {
+      state = "running";
+      currentTime = 0;
+      destination = {};
+      resume = () => Promise.resolve();
+      createOscillator = () => {
+        beeps.push(1);
+        return { type: "", frequency: { value: 0 }, connect: (n: unknown) => n, start: () => undefined, stop: () => undefined };
+      };
+      createGain = () => ({
+        gain: { setValueAtTime: () => undefined, exponentialRampToValueAtTime: () => undefined },
+        connect: (n: unknown) => n,
+      });
+    }
+    vi.stubGlobal("AudioContext", FakeCtx);
+    try {
+      chime.unlockChime();
+      const bursts = () => beeps.length / 8;
+      chime.startAlarm();
+      expect(bursts()).toBe(1);
+      vi.advanceTimersByTime(chime.ALARM_MAX_MS + 30_000);
+      expect(bursts()).toBe(6); // 0, 10, 20, 30, 40, 50 s
+      expect(chime.isAlarmActive()).toBe(false);
+
+      chime.startAlarm();
+      vi.advanceTimersByTime(25_000);
+      chime.startAlarm(); // a new alert restarts the cycle
+      vi.advanceTimersByTime(chime.ALARM_MAX_MS);
+      expect(bursts()).toBe(6 + 3 + 6);
+      chime.startAlarm();
+      chime.stopAlarm();
+      vi.advanceTimersByTime(30_000);
+      expect(bursts()).toBe(16);
+    } finally {
+      chime.stopAlarm();
+      vi.unstubAllGlobals();
+      vi.useRealTimers();
+    }
   });
 });

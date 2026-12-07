@@ -1,7 +1,19 @@
 import { TranslationSchema } from "@/i18n/types";
 import { CareAlert, CareAlertType } from "@/lib/api";
 
+/** Fallback polling interval, used only while the live (SSE) stream is down. */
 export const CARE_ALERT_POLL_MS = 17_000;
+
+/** One key per trigger: a repeated trigger on the same case bumps trigger_count and must alert again. */
+export function triggerKey(alert: CareAlert): string {
+  return `${alert.id}:${alert.trigger_count}`;
+}
+
+/** Whole minutes (at least 1) from the case's first trigger to its latest one. */
+export function minutesSpan(alert: CareAlert): number {
+  const ms = new Date(alert.last_triggered_at).getTime() - new Date(alert.created_at).getTime();
+  return Math.max(1, Math.ceil(ms / 60_000));
+}
 
 export function alertTypeLabel(type: CareAlertType, t: TranslationSchema): string {
   if (type === "self_harm") return t.careAlerts.typeSelfHarm;

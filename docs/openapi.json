@@ -5998,6 +5998,29 @@
         }
       }
     },
+    "/api/v1/care-alerts/stream": {
+      "get": {
+        "tags": [
+          "Care-team alerts"
+        ],
+        "summary": "Stream Alerts",
+        "description": "Live alert stream for the signed-in user (Bearer token, same roles as the list).",
+        "operationId": "stream_alerts_api_v1_care_alerts_stream_get",
+        "responses": {
+          "200": {
+            "description": "Server-Sent Events: `alerts` events carry a CareAlertList",
+            "content": {
+              "text/event-stream": {}
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
     "/api/v1/care-alerts/{alert_id}/acknowledge": {
       "post": {
         "tags": [

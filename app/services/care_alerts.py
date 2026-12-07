@@ -11,8 +11,12 @@ Recipients:
   alert is raised and again when it is delivered, so revoking it stops caregiver alerts at once;
 - the mother herself, for a gentle "your care team has been notified" note, when anyone was notified.
 
-Repeated triggers of the same type for the same mother within GROUP_WINDOW are grouped into one
-alert. Alerts never hold the trigger text. Every create/deliver/acknowledge is audit-logged.
+Every trigger alerts, every time: repeated triggers of the same type for the same mother within
+GROUP_WINDOW are kept under one alert (the "case", with ``trigger_count``) for the record, but each new
+trigger re-arms the pop-up for every currently eligible recipient (clears their acknowledgement and
+delivery) and is audit-logged per recipient as ``care_alert.notified``. Nothing is ever suppressed.
+After each commit the recipients' open live streams are woken (``care_alert_stream``).
+Alerts never hold the trigger text. Every create/notify/deliver/acknowledge is audit-logged.
 """
 
 from __future__ import annotations
@@ -33,6 +37,7 @@ from app.models.carecircle import CareCircleAccess
 from app.models.doctor import DoctorPatient
 from app.models.enums import RiskLevel
 from app.models.user import User
+from app.services.care_alert_stream import broker
 
 logger = logging.getLogger(__name__)
 
@@ -125,7 +130,6 @@ async def raise_alert(db: AsyncSession, *, mother: User, alert_type: str, source
         existing.trigger_count += 1
         existing.last_triggered_at = now
         alert = existing
-        have = set((await db.scalars(select(CareAlertRecipient.recipient_id).where(CareAlertRecipient.alert_id == alert.id))).all())
         _audit(db, mother.id, "care_alert.grouped", alert, source=source, trigger_count=str(alert.trigger_count))
     else:
         if not recipients:
@@ -134,16 +138,29 @@ async def raise_alert(db: AsyncSession, *, mother: User, alert_type: str, source
         alert = CareAlert(mother_id=mother.id, alert_type=alert_type, source=source, created_at=now, last_triggered_at=now)
         db.add(alert)
         await db.flush()
-        have = set()
         _audit(db, mother.id, "care_alert.created", alert, source=source, recipients=str(len(recipients)))
-    # Newly eligible recipients (e.g. consent granted since the alert was first raised) join the group.
-    for recipient_id, role in recipients.items():
-        if recipient_id not in have:
+    existing_rows = {
+        r.recipient_id: r for r in (await db.scalars(select(CareAlertRecipient).where(CareAlertRecipient.alert_id == alert.id))).all()
+    }
+    targets = dict(recipients)
+    if recipients:
+        targets[mother.id] = "mother"
+    count = str(alert.trigger_count)
+    for recipient_id, role in targets.items():
+        row = existing_rows.get(recipient_id)
+        if row is None:
+            # Newly eligible recipients (e.g. consent granted since the case opened) join it from now on.
             db.add(CareAlertRecipient(alert_id=alert.id, recipient_id=recipient_id, recipient_role=role, created_at=now))
-            _audit(db, mother.id, "care_alert.recipient_added", alert, recipient_id=str(recipient_id), recipient_role=role)
-    if recipients and mother.id not in have:
-        db.add(CareAlertRecipient(alert_id=alert.id, recipient_id=mother.id, recipient_role="mother", created_at=now))
+            if role != "mother":
+                _audit(db, mother.id, "care_alert.recipient_added", alert, recipient_id=str(recipient_id), recipient_role=role)
+        else:
+            # Re-arm: a new trigger always means a new pop-up and alarm, even if the last one was acknowledged.
+            row.recipient_role = role
+            row.acknowledged_at = None
+            row.delivered_at = None
+        _audit(db, mother.id, "care_alert.notified", alert, recipient_id=str(recipient_id), recipient_role=role, trigger_count=count)
     await db.commit()
+    broker.publish(targets.keys())
     return alert
 
 

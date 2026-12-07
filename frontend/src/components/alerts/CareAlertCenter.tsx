@@ -6,14 +6,15 @@ import { Button } from "@/components/ui/button";
 import { fill, usePolling } from "@/components/messages/messaging-utils";
 import { useAuth } from "@/context/useAuth";
 import { useLanguage } from "@/context/useLanguage";
-import { api, CareAlert } from "@/lib/api";
+import { api, CareAlert, CareAlertList } from "@/lib/api";
 import { formatDateTime } from "@/lib/locale";
-import { alertLink, alertTypeLabel, CARE_ALERT_POLL_MS } from "./care-alert-utils";
-import { playChime, SOUND_PREF_EVENT, unlockChime } from "./chime";
+import { alertLink, alertTypeLabel, CARE_ALERT_POLL_MS, minutesSpan, triggerKey } from "./care-alert-utils";
+import { SOUND_PREF_EVENT, startAlarm, stopAlarm, unlockChime } from "./chime";
 
 /**
- * Live care-team alerts: polls for alerts, shows a pop-up that stays until acknowledged, a bell with
- * the unread count and an alert list, and plays a soft chime for new alerts (doctor/caregiver only).
+ * Live care-team alerts, pushed by the server (SSE) with polling as a fallback: a pop-up that stays
+ * until acknowledged, a bell with the unread count and an alert list, and a repeating alarm for every
+ * new trigger (doctor/caregiver only, respects the mute setting).
  * The mother gets a gentle "your care team has been notified" note with the emergency guidance.
  */
 export function CareAlertCenter() {
@@ -26,8 +27,9 @@ export function CareAlertCenter() {
 
   const [alerts, setAlerts] = useState<CareAlert[]>([]);
   const [listOpen, setListOpen] = useState(false);
+  const [live, setLive] = useState(false);
   const soundRef = useRef(true);
-  const seenRef = useRef<Set<string> | null>(null);
+  const seenRef = useRef<Set<string>>(new Set());
 
   useEffect(() => {
     const unlock = () => unlockChime();
@@ -35,36 +37,74 @@ export function CareAlertCenter() {
     window.addEventListener("keydown", unlock, { once: true });
     const onPref = (e: Event) => {
       soundRef.current = Boolean((e as CustomEvent<boolean>).detail);
+      if (!soundRef.current) stopAlarm();
     };
     window.addEventListener(SOUND_PREF_EVENT, onPref);
     return () => {
       window.removeEventListener("pointerdown", unlock);
       window.removeEventListener("keydown", unlock);
       window.removeEventListener(SOUND_PREF_EVENT, onPref);
+      stopAlarm();
     };
   }, []);
 
+  const apply = useCallback(
+    (data: CareAlertList) => {
+      soundRef.current = data.sound_enabled;
+      // Every trigger is a new event: the server bumps trigger_count and re-arms the alert, so the key
+      // includes it. Each new unacknowledged trigger (re)starts the alarm; nothing is suppressed.
+      const seen = seenRef.current;
+      const fresh = data.alerts.filter((a) => !a.acknowledged_at && !seen.has(triggerKey(a)));
+      data.alerts.forEach((a) => seen.add(triggerKey(a)));
+      if (isCareTeam) {
+        if (!data.sound_enabled || data.alerts.every((a) => a.acknowledged_at)) stopAlarm();
+        else if (fresh.length > 0) startAlarm();
+      }
+      setAlerts(data.alerts);
+    },
+    [isCareTeam],
+  );
+
   const refresh = useCallback(async () => {
     try {
-      const data = await api.careAlerts();
-      soundRef.current = data.sound_enabled;
-      const seen = seenRef.current ?? new Set<string>();
-      const fresh = data.alerts.filter((a) => !a.acknowledged_at && !seen.has(a.id));
-      data.alerts.forEach((a) => seen.add(a.id));
-      seenRef.current = seen;
-      // Chime once per new alert event; grouped repeats keep the same id and stay silent.
-      if (fresh.length > 0 && isCareTeam && soundRef.current) playChime();
-      setAlerts(data.alerts);
+      apply(await api.careAlerts());
     } catch {
       /* keep the last known alerts; the next poll retries */
     }
-  }, [isCareTeam]);
+  }, [apply]);
 
-  usePolling(() => void refresh(), CARE_ALERT_POLL_MS, enabled);
+  // Real-time push (SSE); polling runs only while the stream is down.
+  useEffect(() => {
+    if (!enabled) return undefined;
+    const abort = new AbortController();
+    let attempt = 0;
+    void (async () => {
+      while (!abort.signal.aborted) {
+        try {
+          await api.careAlertStream((data) => {
+            attempt = 0;
+            setLive(true);
+            apply(data);
+          }, abort.signal);
+        } catch {
+          /* fall through to back-off and polling */
+        }
+        setLive(false);
+        if (abort.signal.aborted) break;
+        attempt += 1;
+        await new Promise((r) => window.setTimeout(r, Math.min(30_000, 1_000 * 2 ** Math.min(attempt, 5))));
+      }
+    })();
+    return () => abort.abort();
+  }, [enabled, apply]);
+
+  usePolling(() => void refresh(), CARE_ALERT_POLL_MS, enabled && !live);
 
   async function acknowledge(alert: CareAlert) {
     const now = new Date().toISOString();
-    setAlerts((list) => list.map((a) => (a.id === alert.id ? { ...a, acknowledged_at: now } : a)));
+    const next = alerts.map((a) => (a.id === alert.id ? { ...a, acknowledged_at: now } : a));
+    setAlerts(next);
+    if (next.every((a) => a.acknowledged_at)) stopAlarm();
     await api.acknowledgeCareAlert(alert.id).catch(() => undefined);
   }
 
@@ -157,7 +197,9 @@ export function CareAlertCenter() {
                 <p className="mt-1 text-sm text-ink">{fill(t.careAlerts.popupBody, { name: popup.mother_name })}</p>
                 <p className="mt-1 text-xs text-muted">{fill(t.careAlerts.raisedAt, { time: formatDateTime(popup.last_triggered_at) })}</p>
                 {popup.trigger_count > 1 && (
-                  <p className="text-xs text-muted">{fill(t.careAlerts.repeated, { count: popup.trigger_count })}</p>
+                  <p className="text-xs font-bold text-danger">
+                    {fill(t.careAlerts.repeated, { count: popup.trigger_count, minutes: minutesSpan(popup) })}
+                  </p>
                 )}
                 <p className="mt-3 text-[11px] text-muted">{t.careAlerts.decisionSupport}</p>
               </div>

@@ -1,4 +1,4 @@
-"""Live care-team alert routes (E4): polled by the doctor, caregiver and mother apps.
+"""Live care-team alert routes (E4): pushed over Server-Sent Events, with polling as the fallback.
 
 The pop-up only ever carries the alert type, time and the mother's name; never chat text.
 """
@@ -6,15 +6,17 @@ The pop-up only ever carries the alert type, time and the mother's name; never c
 from datetime import datetime
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, Depends, HTTPException, Query, Request, status
+from fastapi.responses import StreamingResponse
 from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import require_roles
-from app.core.database import get_db
+from app.core.database import AsyncSessionLocal, get_db
 from app.core.security import UserRole
 from app.models.user import User
 from app.services import care_alerts
+from app.services.care_alert_stream import event_stream
 
 router = APIRouter(prefix="/care-alerts", tags=["Care-team alerts"])
 participant = Depends(require_roles(UserRole.MOTHER, UserRole.DOCTOR, UserRole.CAREGIVER))
@@ -49,12 +51,45 @@ async def list_alerts(
     user: User = participant,
     db: AsyncSession = Depends(get_db),
 ):
+    return await _alert_list(db, user, limit)
+
+
+async def _alert_list(db: AsyncSession, user: User, limit: int = 30) -> CareAlertList:
     views = await care_alerts.list_for_user(db, user, limit)
     alerts = [CareAlertRead.model_validate(v, from_attributes=True) for v in views]
     return CareAlertList(
         alerts=alerts,
         unread_count=sum(1 for a in alerts if a.acknowledged_at is None),
         sound_enabled=await care_alerts.get_sound_enabled(db, user),
+    )
+
+
+def _signature(payload: CareAlertList) -> str:
+    # What the client reacts to; delivered_at is left out so marking delivery does not re-send.
+    parts = [f"{a.id}:{a.trigger_count}:{a.acknowledged_at is not None}" for a in payload.alerts]
+    return f"{payload.sound_enabled}|" + ",".join(parts)
+
+
+def alert_snapshot(user: User, session_factory=AsyncSessionLocal):
+    async def snapshot() -> tuple[str, str]:
+        async with session_factory() as db:
+            payload = await _alert_list(db, user)
+        return _signature(payload), payload.model_dump_json()
+
+    return snapshot
+
+
+@router.get(
+    "/stream",
+    response_class=StreamingResponse,
+    responses={200: {"content": {"text/event-stream": {}}, "description": "Server-Sent Events: `alerts` events carry a CareAlertList"}},
+)
+async def stream_alerts(request: Request, user: User = participant):
+    """Live alert stream for the signed-in user (Bearer token, same roles as the list)."""
+    return StreamingResponse(
+        event_stream(user.id, alert_snapshot(user), request.is_disconnected),
+        media_type="text/event-stream",
+        headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no", "Connection": "keep-alive"},
     )
 
 
