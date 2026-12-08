@@ -19,6 +19,7 @@ python -m pytest -q                                                     # full s
 python -m pytest tests/test_auth_portals.py --no-cov -p no:cacheprovider -q   # focused run
 python -m pytest tests/test_triage.py::test_name --no-cov -q            # single test
 python scripts/ops/generate_openapi.py                                  # regenerate docs/openapi.json
+python -m eval.run_all                                                  # paper evaluation (eval/README.md); Gemini replayed from eval/cache
 ```
 
 `pyproject.toml` adds `--cov ... --cov-fail-under=80` to every pytest run, so **always pass `--no-cov` when running a subset** or it fails on coverage. Tests use an in-memory SQLite `db_session` fixture (`tests/conftest.py`); `asyncio_mode = "auto"`. CI (`.github/workflows/ci.yml`) runs `ruff check .`, `pytest -q` against Postgres 16 + Redis 7, then `generate_openapi.py` — when API routes/schemas change, regenerate and commit `docs/openapi.json`.

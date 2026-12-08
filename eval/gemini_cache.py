@@ -2,8 +2,10 @@
 
 - Uses the production GeminiService (same prompts, same model fallback chain), so the
   evaluation measures what the app actually does.
-- Every response is cached in eval/cache/gemini.jsonl with the model that produced it,
-  so reruns are free and reproducible. The API key is never written or printed.
+- Every response is cached in eval/cache/gemini.jsonl with the model that produced it.
+  The API key is never written or printed.
+- Replay mode (no GEMINI_API_KEY, or NURTUREHER_EVAL_REPLAY=1): answers come only from the cache,
+  no network call is made, and a cache miss stops the run instead of silently changing a result.
 - httpx request logging is silenced because it would include the key in the URL.
 """
 
@@ -13,12 +15,13 @@ import asyncio
 import hashlib
 import json
 import logging
+import os
 import time
 from collections import Counter
 from pathlib import Path
 from typing import Any
 
-from common import EVAL_DIR
+from eval.common import EVAL_DIR
 
 for noisy in ("httpx", "httpcore"):
     logging.getLogger(noisy).setLevel(logging.WARNING)
@@ -26,15 +29,25 @@ for noisy in ("httpx", "httpcore"):
 from app.services.gemini_service import GeminiService  # noqa: E402
 
 CACHE_PATH = EVAL_DIR / "cache" / "gemini.jsonl"
+# Non-secret placeholder so app code that checks `gemini.api_key` takes the same branch it took
+# when the cached responses were recorded. It is never sent anywhere in replay mode.
+REPLAY_KEY = "replay-from-eval-cache"
+
+
+class CacheMiss(SystemExit):
+    pass
+
+
+def replay_requested() -> bool:
+    return os.environ.get("NURTUREHER_EVAL_REPLAY", "") == "1"
 
 
 class CachedGemini:
     def __init__(self, min_interval_s: float = 4.5, cache_path: Path = CACHE_PATH) -> None:
         self._svc = GeminiService()
-        if not self._svc.is_configured:
-            raise SystemExit("GEMINI_API_KEY is not configured in .env; this experiment needs it.")
-        # TranslationService checks `gemini.api_key`; keep it in memory only.
-        self.api_key = self._svc.api_key
+        self.replay = replay_requested() or not self._svc.is_configured
+        # TranslationService and the safety classifier check `gemini.api_key`; keep it in memory only.
+        self.api_key = REPLAY_KEY if self.replay else self._svc.api_key
         self.min_interval_s = min_interval_s
         self.cache_path = cache_path
         self.cache_path.parent.mkdir(parents=True, exist_ok=True)
@@ -51,6 +64,8 @@ class CachedGemini:
         self.cache_hits = 0
         self.failures = 0
         self.last_model: str | None = None  # model that produced the most recent output (None on failure)
+        print(f"Gemini: {'replaying saved responses from ' + cache_path.name if self.replay else 'live API with cache'}"
+              f" ({len(self._cache)} cached responses)")
 
     @staticmethod
     def _key(method: str, args: tuple, kwargs: dict) -> str:
@@ -65,6 +80,11 @@ class CachedGemini:
             self.models_used[row.get("model") or "unknown"] += 1
             self.last_model = row.get("model")
             return row["output"]
+        if self.replay:
+            raise CacheMiss(
+                f"Replay mode: no saved Gemini response for {method} (key {key[:12]}). "
+                "Set GEMINI_API_KEY and unset NURTUREHER_EVAL_REPLAY to fetch it live."
+            )
         async with self._lock:
             wait = self.min_interval_s - (time.monotonic() - self._last_call)
             if wait > 0:
@@ -107,6 +127,7 @@ class CachedGemini:
 
     def stats(self) -> dict[str, Any]:
         return {
+            "mode": "replay" if self.replay else "live+cache",
             "live_calls": self.live_calls,
             "cache_hits": self.cache_hits,
             "failures": self.failures,

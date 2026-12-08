@@ -1,13 +1,37 @@
-# Evaluation-only dependencies (not needed to run the app).
-# Install into the app venv with:  python -m pip install -r eval/requirements-eval.txt
-# numpy is pinned to the app's version (requirements.txt) so eval packages cannot upgrade it.
+# Everything `python -m eval.run_all` needs, pinned to the versions that produced eval/results.
+# Self-contained: no PostgreSQL, Redis or the full app requirements needed.  Tested with Python 3.12.
+#   pip install -r eval/requirements-eval.txt
+
+# Numerics and ML (numpy and scikit-learn match the app's requirements.txt; the saved model was trained with them)
 numpy==1.26.4
+scipy==1.17.1
 pandas==2.2.3
-matplotlib==3.9.2
-rank-bm25==0.2.2
-langdetect==1.0.9
-lingua-language-detector==2.0.2
+scikit-learn==1.5.1
+joblib==1.6.0
+threadpoolctl==3.8.0
 xgboost==2.1.3
 shap==0.46.0
 numba==0.60.0
 llvmlite==0.43.0
+matplotlib==3.9.2
+
+# Baselines
+rank-bm25==0.2.2
+langdetect==1.0.9
+lingua-language-detector==2.0.2
+
+# App modules imported by the evaluation (settings, chat engine, Gemini client), same pins as requirements.txt
+fastapi==0.111.0
+SQLAlchemy[asyncio]==2.0.31
+asyncpg==0.29.0          # imported when the DB engine is created; no database is contacted
+aiosqlite==0.20.0
+pydantic==2.8.2
+pydantic-settings==2.3.4
+python-jose[cryptography]==3.3.0
+cryptography==42.0.8
+passlib[bcrypt]==1.7.4
+bcrypt==4.0.1
+python-multipart==0.0.9
+email-validator==2.2.0
+redis==5.0.7
+httpx==0.27.0

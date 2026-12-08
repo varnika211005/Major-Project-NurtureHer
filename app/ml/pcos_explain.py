@@ -16,7 +16,7 @@ Shapley value has a closed form,
 
 so we precompute the leaf intervals and b once per model, and at request time evaluate the
 polynomials for all ~35k leaves at once. Results equal shap.TreeExplainer(feature_perturbation=
-"tree_path_dependent"); eval/exp_d_pcos.py and tests/test_pcos_explain.py check this.
+"tree_path_dependent"); eval/pcos/run.py and tests/test_pcos_explain.py check this.
 
 Keeping this in NumPy avoids shipping `shap`/`numba` in the API image, and gives the doctor portal
 the same numbers that appear in the paper.

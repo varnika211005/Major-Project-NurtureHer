@@ -1,4 +1,4 @@
-"""Shared paths and statistics helpers for the NurtureHer evaluation scripts."""
+"""Shared paths, seeds and statistics helpers for the NurtureHer evaluation."""
 
 from __future__ import annotations
 
@@ -16,13 +16,22 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
 EVAL_DIR = ROOT / "eval"
-DATA_DIR = EVAL_DIR / "data"
-RESULTS_DIR = EVAL_DIR / "results"
-FIG_DIR = EVAL_DIR / "figures"
-for _d in (DATA_DIR, RESULTS_DIR, FIG_DIR):
-    _d.mkdir(parents=True, exist_ok=True)
+RESULTS_ROOT = EVAL_DIR / "results"
 
 SEED = 42
+
+# Shared test sets (the language-ID and latency experiments reuse the safety messages).
+SAFETY_TESTSET = EVAL_DIR / "safety" / "data" / "safety_testset.csv"
+SAFETY_SPLIT = EVAL_DIR / "safety" / "data" / "safety_split.csv"
+RAG_QUESTIONS = EVAL_DIR / "retrieval" / "data" / "rag_questions.json"
+
+
+def experiment_dirs(name: str) -> tuple[Path, Path]:
+    """Return (data_dir, results_dir) for one experiment; results_dir holds tables and figures."""
+    data_dir = EVAL_DIR / name / "data"
+    results_dir = RESULTS_ROOT / name
+    results_dir.mkdir(parents=True, exist_ok=True)
+    return data_dir, results_dir
 
 
 def bootstrap_ci(values: np.ndarray, n_boot: int = 10_000, alpha: float = 0.05, seed: int = SEED) -> tuple[float, float]:
@@ -47,12 +56,12 @@ def paired_permutation_p(a: np.ndarray, b: np.ndarray, n_perm: int = 10_000, see
     return float((np.sum(null >= observed) + 1) / (n_perm + 1))
 
 
-def write_run_info(name: str, extra: dict | None = None) -> None:
+def write_run_info(results_dir: Path, name: str, extra: dict | None = None) -> None:
     """Record when and with what software an experiment ran (no secrets)."""
     import importlib.metadata as md
 
     pkgs = {}
-    for pkg in ("numpy", "scikit-learn", "pandas", "xgboost", "shap", "rank-bm25", "langdetect", "lingua-language-detector"):
+    for pkg in ("numpy", "scipy", "scikit-learn", "pandas", "xgboost", "shap", "rank-bm25", "langdetect", "lingua-language-detector"):
         try:
             pkgs[pkg] = md.version(pkg)
         except md.PackageNotFoundError:
@@ -66,11 +75,27 @@ def write_run_info(name: str, extra: dict | None = None) -> None:
         "packages": pkgs,
         **(extra or {}),
     }
-    (RESULTS_DIR / f"{name}_run_info.json").write_text(json.dumps(info, indent=2), encoding="utf-8")
+    (results_dir / f"{name}_run_info.json").write_text(json.dumps(info, indent=2), encoding="utf-8")
+
+
+def markdown_table(df, floatfmt: str = "{:.4g}") -> str:
+    """Render a DataFrame as a GitHub markdown table (no tabulate dependency)."""
+
+    def cell(v) -> str:
+        if isinstance(v, float):
+            return "" if np.isnan(v) else floatfmt.format(v)
+        return str(v).replace("|", "\\|").replace("\n", " ")
+
+    header = "| " + " | ".join(map(str, df.columns)) + " |"
+    sep = "|" + "|".join("---" for _ in df.columns) + "|"
+    rows = ["| " + " | ".join(cell(v) for v in row) + " |" for row in df.itertuples(index=False)]
+    return "\n".join([header, sep, *rows]) + "\n"
+
+
+PCOS_DEFAULT = EVAL_DIR / "pcos" / "data" / "PCOS_extended_dataset.csv"
 
 
 def pcos_dataset_path() -> Path:
+    """PCOS CSV location: $PCOS_DATASET, else eval/pcos/data/ (filled by eval/pcos/download_data.py)."""
     configured = os.environ.get("PCOS_DATASET")
-    if configured:
-        return Path(configured)
-    return Path.home() / "Desktop" / "projects" / "nutureherdocs" / "dataset" / "archive" / "PCOS_extended_dataset.csv"
+    return Path(configured) if configured else PCOS_DEFAULT

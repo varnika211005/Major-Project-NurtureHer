@@ -1,7 +1,0 @@
-component,n_calls,median_ms,p95_ms,max_ms
-"Safety gate (detect_urgent_symptoms), per message",4960,0.009,0.018,0.464
-"Retriever index build (1,376 passages)",5,564.318,647.78,658.565
-"TF-IDF retrieval (top-4), per English query",450,2.963,4.058,4.739
-SHAP leaf-table build (one-off per process),1,753.416,753.416,753.416
-"Exact SHAP explanation (closed form over 35,361 leaves), per screening",60,150.323,161.21,190.834
-"Random Forest predict_proba, per screening",20,37.875,40.979,42.508

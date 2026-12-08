@@ -1,6 +1,6 @@
 """Negation handling in the keyword gate and the fail-safe second-stage classifier.
 
-Sentences here are written for the unit tests and are not taken from eval/data/safety_testset.csv.
+Sentences here are written for the unit tests and are not taken from eval/safety/data/safety_testset.csv.
 """
 
 import pytest
