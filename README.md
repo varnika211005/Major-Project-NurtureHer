@@ -33,7 +33,7 @@ Every number below is recomputed by `python -m eval.run_all` and checked against
 |---|---|---|---|
 | Crisis gate (149 held-out messages, 6 languages) | Recall 0.99, precision 0.94 (keyword gate alone: 0.48 / 0.77) | [`eval/safety/run.py`](eval/safety/run.py) | [results](eval/results/safety/README.md) |
 | Language identification (278 messages) | 96.4% accuracy vs 74.5% for langdetect | [`eval/langid/run.py`](eval/langid/run.py) | [results](eval/results/langid/README.md) |
-| Retrieval (73 judged questions) | TF-IDF + synonyms on par with BM25 + synonyms (recall@4 0.73 vs 0.77, MRR@10 0.85 vs 0.81, nDCG@4 0.69 vs 0.71; paired permutation p = 0.16–0.48); 3 ms median per query | [`eval/retrieval/run.py`](eval/retrieval/run.py), [`eval/latency/run.py`](eval/latency/run.py) | [results](eval/results/retrieval/README.md) |
+| Retrieval (73 judged questions) | TF-IDF + synonyms on par with BM25 + synonyms (recall@4 0.73 vs 0.77, MRR@10 0.85 vs 0.81, nDCG@4 0.69 vs 0.71; paired permutation p = 0.16–0.48); median 3–4 ms per query on a laptop CPU (2.96 ms in the paper's run, 3.69 ms in the committed run) | [`eval/retrieval/run.py`](eval/retrieval/run.py), [`eval/latency/run.py`](eval/latency/run.py) | [results](eval/results/retrieval/README.md) |
 | Answer grounding (supported claims per answer) | 0.247 without retrieval → 0.576 with retrieval | [`eval/grounding/run.py`](eval/grounding/run.py) | [results](eval/results/grounding/README.md) |
 | PCOS model, random forest | 97.5% accuracy with record-level CV vs 83.1% with patient-grouped CV (ROC-AUC 0.872); record-level CV leaks patients across folds | [`eval/pcos/run.py`](eval/pcos/run.py) | [results](eval/results/pcos/README.md) |
 

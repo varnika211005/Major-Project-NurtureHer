@@ -76,7 +76,9 @@ Cite: Kottarathil, P. (2020). *Polycystic ovary syndrome (PCOS)*. Kaggle.
 
 - Python 3.12, CPU only. Package versions are pinned in `requirements-eval.txt` and recorded in each
   `*_run_info.json`.
-- Latency figures depend on the machine; the saved ones were measured on the development laptop.
+- Latency figures depend on the machine and its load; the saved ones were measured on the development laptop.
+  `SUMMARY.md` lists them as informational rather than matches/differs. The TF-IDF median was 2.96 ms in
+  the paper's run and 3.11 and 3.69 ms in two later runs on the same laptop.
 - On Windows with Smart App Control, `sklearn.cluster` may be blocked; `pcos/run.py` works around this
   for `shap`, which only uses it for an optional helper.
 - `app/ml/pcos_explain.py` (the doctor-portal SHAP explainer) is checked against `shap.TreeExplainer` in

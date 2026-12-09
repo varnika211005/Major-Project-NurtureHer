@@ -135,10 +135,13 @@ def headline_rows() -> list[dict]:
     """Each headline number: paper value, value recomputed from the CSVs, and where it comes from."""
     rows = []
 
-    def add(claim, paper, value, fmt, source, decimals):
+    def add(claim, paper, value, fmt, source, decimals, informational=False):
         # Round the unrounded value once, half-up, exactly as a reader would; never compare re-rounded CSV values.
         shown = half_up(value, decimals)
-        status = "matches" if shown == half_up(paper, decimals) else "DIFFERS"
+        if informational:  # timings depend on the machine and its load, so they are reported, not pass/fail
+            status = "informational"
+        else:
+            status = "matches" if shown == half_up(paper, decimals) else "DIFFERS"
         rows.append({"Result": claim, "Paper": fmt.format(paper), "This run": fmt.format(shown), "Status": status,
                      "Unrounded": f"{value:.6g}", "Source": source})
 
@@ -157,7 +160,8 @@ def headline_rows() -> list[dict]:
 
     lat = _csv("latency", "latency.csv")
     ms = lat[lat.component.str.startswith("TF-IDF retrieval")].median_ms.iloc[0]
-    add("TF-IDF retrieval latency, median ms/query (machine-dependent)", 3.0, ms, "{:.0f} ms", "results/latency/latency.csv", 0)
+    add("TF-IDF retrieval latency, median ms/query (machine-dependent)", 2.963, ms, "{:.2f} ms", "results/latency/latency.csv", 2,
+        informational=True)
 
     folds = _csv("pcos", "pcos_cv_folds.csv")
     pc = folds[folds.model == "Random Forest"].groupby("scheme")[["accuracy", "roc_auc"]].mean()  # mean of 25 folds
@@ -240,7 +244,7 @@ def main() -> None:
     for step, secs in timings.items():
         print(f"  {secs:7.1f} s  {step}")
     print(f"\nReports: {RESULTS_ROOT / 'SUMMARY.md'} and eval/results/<experiment>/README.md")
-    if any(r["Status"] != "matches" for r in rows):
+    if any(r["Status"] == "DIFFERS" for r in rows):
         print("Some numbers differ from the paper; see SUMMARY.md.")
 
 
