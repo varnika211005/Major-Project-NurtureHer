@@ -60,9 +60,8 @@ These files are retained for project history. Do not use them as the current set
 
 | Document | Why it is historical |
 | --- | --- |
-| [`../SETUP_AND_RUN.md`](../SETUP_AND_RUN.md) | Beginner walkthrough with an outdated one-click demo login flow; use the development runbook |
+| [`SETUP_AND_RUN.md`](./SETUP_AND_RUN.md) | Beginner walkthrough with an outdated one-click demo login flow; use the development runbook |
 | [`production_readiness_report.md`](./production_readiness_report.md) | Dated 2026-07-09; test counts, migration head, and seed-password claims no longer match the working tree |
-| [`nurtureher_project_audit_report.md`](./nurtureher_project_audit_report.md) | Dated 2026-09-02; predates the removal of ASHA and the current RAG integration |
 | [`PROJECT_MEMORY.md`](./PROJECT_MEMORY.md) sections marked historical | Earlier integration notes retained only as context |
 
 ## Current Snapshot

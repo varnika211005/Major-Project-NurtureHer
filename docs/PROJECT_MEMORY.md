@@ -187,7 +187,7 @@ These values were read from the current `data/rag_index/manifest.json`, `chunks.
 - **RAG phases:** safety templates, speculative evidence gating, v1 fallback, RAG v2 components, corpus ingestion, benchmark, and threshold calibration were developed over multiple sessions. Older docs called v2 “isolated/unwired”; the current integration through `corpus_evidence.py` supersedes that claim while preserving the historical audit findings.
 - **Integration merge:** the current branch reconciled Gayathri's features, CareCircle/doctor/nutrition work, migrations `0004`/`0005`, and RAG changes. Work remains uncommitted.
 - **Branding/PWA:** official emblem/wordmark assets, favicons, manifest, service worker, offline banner, sidebar branding, and a closed-mobile brand gap were part of recent frontend work.
-- **Reports retained for history:** `docs/nurtureher_project_audit_report.md` (2026-09-02), `docs/production_readiness_report.md` (2026-07-09), RAG benchmark/threshold reports, and `corpus_eval_report.md`. Treat them as dated evidence, not current status.
+- **Reports retained for history:** `docs/production_readiness_report.md` (2026-07-09), RAG benchmark/threshold reports, and `corpus_eval_report.md`. Treat them as dated evidence, not current status.
 
 ## 10. Known Issues and Pending Decisions
 
