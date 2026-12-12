@@ -1,7 +1,8 @@
+import secrets
 from contextlib import asynccontextmanager
 
 import sentry_sdk
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException, Request
 from fastapi.middleware.cors import CORSMiddleware
 from slowapi import _rate_limit_exceeded_handler
 from slowapi.errors import RateLimitExceeded
@@ -10,7 +11,7 @@ from slowapi.middleware import SlowAPIMiddleware
 from app.api.router import api_router
 from app.core.config import settings
 from app.core.exceptions import register_exception_handlers
-from app.core.rate_limit import limiter
+from app.core.rate_limit import IS_PRODUCTION, limiter
 from app.core.redis import close_redis
 from app.middleware.auth import AuthenticationContextMiddleware
 from app.middleware.audit import AuditLoggingMiddleware
@@ -45,6 +46,10 @@ app = FastAPI(
     version="1.0.0",
     description="Production-ready backend for AI-powered women's health workflows.",
     lifespan=lifespan,
+    # Interactive docs and the schema are development-only; production serves neither.
+    docs_url=None if IS_PRODUCTION else "/docs",
+    redoc_url=None if IS_PRODUCTION else "/redoc",
+    openapi_url=None if IS_PRODUCTION else "/openapi.json",
 )
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)
@@ -78,6 +83,17 @@ async def health_check():
     return {"service": settings.project_name, "status": "healthy"}
 
 
+def require_metrics_access(request: Request) -> None:
+    """Open in development. In production, 404 unless the METRICS_TOKEN bearer token matches."""
+    if not IS_PRODUCTION:
+        return
+    expected = settings.metrics_token
+    supplied = request.headers.get("authorization", "")
+    if not expected or not secrets.compare_digest(supplied.encode(), f"Bearer {expected}".encode()):
+        raise HTTPException(status_code=404, detail="Not Found")
+
+
 @app.get("/metrics", include_in_schema=False)
-async def metrics():
+async def metrics(request: Request):
+    require_metrics_access(request)
     return await metrics_response()

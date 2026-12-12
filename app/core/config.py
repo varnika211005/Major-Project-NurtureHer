@@ -53,6 +53,8 @@ class Settings(BaseSettings):
     twilio_from_number: str | None = None
     fast2sms_api_key: str | None = None
     metrics_enabled: bool = True
+    # Production only: /metrics answers 404 unless requests carry "Authorization: Bearer <METRICS_TOKEN>".
+    metrics_token: str | None = None
     log_level: str = "INFO"
     sentry_dsn: str | None = None
     sentry_traces_sample_rate: float = 0.05
