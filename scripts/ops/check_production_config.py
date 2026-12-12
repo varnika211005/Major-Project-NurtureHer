@@ -10,6 +10,8 @@ from app.infra.config_audit import audit_production_config
 
 def main() -> int:
     result = audit_production_config(settings)
+    for warning in result.warnings:
+        print(f"Configuration WARNING: {warning}", file=sys.stderr)
     if result.ok:
         print("Production configuration audit passed")
         return 0

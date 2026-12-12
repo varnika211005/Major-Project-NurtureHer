@@ -34,6 +34,14 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     sentry_dsn: str | None = None
     sentry_traces_sample_rate: float = 0.05
+    # Outgoing email (password reset links in production). Port 465 = implicit TLS, else STARTTLS.
+    smtp_host: str | None = None
+    smtp_port: int = 587
+    smtp_user: str | None = None
+    smtp_password: str | None = None
+    smtp_from: str | None = None
+    # Public URL of the frontend, used to build links in emails.
+    frontend_url: str = "http://localhost:5173"
     # Per-IP limits applied to auth routes in production only (slowapi syntax, ";" separates windows).
     rate_limit_login: str = "10/minute;50/hour"
     rate_limit_forgot_password: str = "5/minute;20/hour"

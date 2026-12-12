@@ -84,9 +84,11 @@ export function AuthPage({
   const [registeredUser, setRegisteredUser] = useState<User | null>(null);
 
   // Forgot-password inline flow state
-  const [forgotStep, setForgotStep] = useState<"request" | "reset" | "done" | null>(null);
+  // A reset link from the password-reset email (/login?reset_token=...) opens the reset form pre-filled.
+  const resetTokenParam = queryParams?.get("reset_token") ?? "";
+  const [forgotStep, setForgotStep] = useState<"request" | "reset" | "done" | null>(resetTokenParam ? "reset" : null);
   const [resetEmail, setResetEmail] = useState("");
-  const [resetToken, setResetToken] = useState("");
+  const [resetToken, setResetToken] = useState(resetTokenParam);
   const [resetNewPassword, setResetNewPassword] = useState("");
   const [resetConfirmPassword, setResetConfirmPassword] = useState("");
   const [showResetPassword, setShowResetPassword] = useState(false);

@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, BackgroundTasks, Depends, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
@@ -21,6 +21,7 @@ from app.schemas.auth import (
 from app.schemas.common import MessageResponse
 from app.core.security import UserRole
 from app.services.auth import AuthService
+from app.services.email_service import send_password_reset_email
 
 router = APIRouter(prefix="/auth", tags=["Authentication"])
 
@@ -62,11 +63,18 @@ async def logout(payload: LogoutRequest, db: AsyncSession = Depends(get_db)):
 
 @router.post("/forgot-password", response_model=ForgotPasswordResponse)
 @limiter.limit(FORGOT_PASSWORD_LIMIT)
-async def forgot_password(request: Request, payload: ForgotPasswordRequest, db: AsyncSession = Depends(get_db)):
+async def forgot_password(
+    request: Request, payload: ForgotPasswordRequest, background_tasks: BackgroundTasks, db: AsyncSession = Depends(get_db)
+):
     token = await AuthService(db).forgot_password(payload.email)
+    production = settings.environment.lower() == "production"
+    if production and token:
+        # Sent after the response, so timing does not reveal whether the account exists.
+        background_tasks.add_task(send_password_reset_email, payload.email.lower(), token)
     return ForgotPasswordResponse(
         message="If the email exists, password reset instructions will be sent.",
-        reset_token=token if settings.environment != "production" else None,
+        # Development only: the token is shown on screen instead of emailed.
+        reset_token=None if production else token,
     )
 
 
