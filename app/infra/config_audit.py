@@ -45,6 +45,8 @@ def audit_production_config(settings: Settings) -> ConfigAuditResult:
             errors.append("BACKEND_CORS_ORIGINS must not use '*' in production")
         if settings.access_token_expire_minutes > 60:
             errors.append("ACCESS_TOKEN_EXPIRE_MINUTES should be 60 or less in production")
+        if settings.sms_provider.lower() not in {"twilio", "fast2sms", "none"}:
+            errors.append("SMS_PROVIDER must be twilio, fast2sms or none")
         if settings.sms_provider.lower() == "twilio" and any(
             _is_placeholder(value) for value in [settings.twilio_account_sid, settings.twilio_auth_token, settings.twilio_from_number]
         ):

@@ -53,7 +53,18 @@ class Fast2SMSProvider:
             return False
 
 
+class DisabledSMSProvider:
+    """SMS_PROVIDER=none: no SMS is sent (in-app care alerts still work)."""
+
+    def send_sms(self, phone_number: str, message: str) -> bool:
+        logger.info("SMS disabled (SMS_PROVIDER=none); not sending to %s", phone_number)
+        return False
+
+
 def get_sms_provider() -> SMSProvider:
-    if settings.sms_provider.lower() == "fast2sms":
+    provider = settings.sms_provider.lower()
+    if provider == "none":
+        return DisabledSMSProvider()
+    if provider == "fast2sms":
         return Fast2SMSProvider()
     return TwilioSMSProvider()
