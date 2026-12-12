@@ -76,6 +76,7 @@ Without `GEMINI_API_KEY`, chat uses a local fallback reply and the crisis gate u
 **Production needs Redis.** Locally the app runs without it, but with `ENVIRONMENT=production` Redis is required:
 refresh tokens, single-use password-reset tokens and shared rate limits live there, and `/ready` reports 503 without it.
 Celery is only needed for SMS; set `SMS_PROVIDER=none` to run without Twilio/Fast2SMS (in-app live alerts still work).
+Deployment (Render + Vercel) and every production variable: [`DEPLOY.md`](DEPLOY.md).
 `docker compose up --build` also loads `docker-compose.override.yml`, which runs in production mode. See
 [`docs/DEVELOPMENT_RUNBOOK.md`](docs/DEVELOPMENT_RUNBOOK.md) and [`docs/AUTH_AND_RBAC.md`](docs/AUTH_AND_RBAC.md).
 
