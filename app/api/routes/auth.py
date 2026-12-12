@@ -1,10 +1,11 @@
-from fastapi import APIRouter, Depends, status
+from fastapi import APIRouter, Depends, Request, status
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.api.deps import get_current_user
 from app.core.database import get_db
 from app.models.user import User
 from app.core.config import settings
+from app.core.rate_limit import FORGOT_PASSWORD_LIMIT, LOGIN_LIMIT, RESET_PASSWORD_LIMIT, limiter
 from app.schemas.auth import (
     ChangePasswordRequest,
     ForgotPasswordRequest,
@@ -30,7 +31,8 @@ async def register(payload: UserCreate, db: AsyncSession = Depends(get_db)):
 
 
 @router.post("/login", response_model=TokenPair)
-async def login(payload: LoginRequest, db: AsyncSession = Depends(get_db)):
+@limiter.limit(LOGIN_LIMIT)
+async def login(request: Request, payload: LoginRequest, db: AsyncSession = Depends(get_db)):
     return await AuthService(db).login(
         email=payload.email,
         password=payload.password,
@@ -42,7 +44,8 @@ async def login(payload: LoginRequest, db: AsyncSession = Depends(get_db)):
 
 
 @router.post("/admin/login", response_model=TokenPair)
-async def admin_login(payload: LoginRequest, db: AsyncSession = Depends(get_db)):
+@limiter.limit(LOGIN_LIMIT)
+async def admin_login(request: Request, payload: LoginRequest, db: AsyncSession = Depends(get_db)):
     return await AuthService(db).login(payload.email, payload.password, UserRole.ADMIN)
 
 
@@ -58,7 +61,8 @@ async def logout(payload: LogoutRequest, db: AsyncSession = Depends(get_db)):
 
 
 @router.post("/forgot-password", response_model=ForgotPasswordResponse)
-async def forgot_password(payload: ForgotPasswordRequest, db: AsyncSession = Depends(get_db)):
+@limiter.limit(FORGOT_PASSWORD_LIMIT)
+async def forgot_password(request: Request, payload: ForgotPasswordRequest, db: AsyncSession = Depends(get_db)):
     token = await AuthService(db).forgot_password(payload.email)
     return ForgotPasswordResponse(
         message="If the email exists, password reset instructions will be sent.",
@@ -67,7 +71,8 @@ async def forgot_password(payload: ForgotPasswordRequest, db: AsyncSession = Dep
 
 
 @router.post("/reset-password", response_model=MessageResponse)
-async def reset_password(payload: ResetPasswordRequest, db: AsyncSession = Depends(get_db)):
+@limiter.limit(RESET_PASSWORD_LIMIT)
+async def reset_password(request: Request, payload: ResetPasswordRequest, db: AsyncSession = Depends(get_db)):
     await AuthService(db).reset_password(payload.token, payload.new_password)
     return MessageResponse(message="Password reset successfully.")
 

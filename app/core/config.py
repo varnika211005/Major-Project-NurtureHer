@@ -34,6 +34,10 @@ class Settings(BaseSettings):
     log_level: str = "INFO"
     sentry_dsn: str | None = None
     sentry_traces_sample_rate: float = 0.05
+    # Per-IP limits applied to auth routes in production only (slowapi syntax, ";" separates windows).
+    rate_limit_login: str = "10/minute;50/hour"
+    rate_limit_forgot_password: str = "5/minute;20/hour"
+    rate_limit_reset_password: str = "10/minute;30/hour"
 
     @property
     def cors_origins(self) -> list[str]:
