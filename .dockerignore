@@ -21,3 +21,15 @@ frontend/dist/
 frontend/*.tsbuildinfo
 uvicorn.out.log
 uvicorn.err.log
+
+# Local environments and databases never belong in an image
+.venv*/
+venv/
+*.db
+*.db-journal
+nurtureher.db*
+
+# Not used by the backend image (the frontend deploys separately; its videos alone are ~460 MB)
+frontend/
+paper/
+design/
