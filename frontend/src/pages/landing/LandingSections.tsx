@@ -283,14 +283,16 @@ export function Hero(props: HeroProps) {
             <div className="pill" style={{ margin: 0 }}>
               {pill}
             </div>
-            <Link
-              className="pill"
-              to="/demo"
-              aria-label={exploreDemoLabel}
-              style={{ margin: 0, textDecoration: "none", cursor: "pointer" }}
-            >
-              {exploreDemoLabel}
-            </Link>
+            {import.meta.env.DEV && (
+              <Link
+                className="pill"
+                to="/demo"
+                aria-label={exploreDemoLabel}
+                style={{ margin: 0, textDecoration: "none", cursor: "pointer" }}
+              >
+                {exploreDemoLabel}
+              </Link>
+            )}
           </div>
           <h1
             className="disp"

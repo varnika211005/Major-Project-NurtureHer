@@ -29,7 +29,9 @@ const SettingsPage = lazy(() => import("@/pages/SupportPages").then((m) => ({ de
 const LogoutPage = lazy(() => import("@/pages/SupportPages").then((m) => ({ default: m.LogoutPage })));
 const NotFoundPage = lazy(() => import("@/pages/SupportPages").then((m) => ({ default: m.NotFoundPage })));
 const LandingPage = lazy(() => import("@/pages/landing/LandingPage"));
-const DemoPage = lazy(() => import("@/pages/DemoPage").then((m) => ({ default: m.DemoPage })));
+// The one-click demo page (and its VITE_DEMO_* credentials) exists only in dev builds:
+// `import.meta.env.DEV` is false in `vite build`, so the import is dropped from production bundles.
+const DemoPage = import.meta.env.DEV ? lazy(() => import("@/pages/DemoPage").then((m) => ({ default: m.DemoPage }))) : null;
 const DistrictAnalyticsPage = lazy(() => import("@/pages/DistrictAnalyticsPage").then((m) => ({ default: m.DistrictAnalyticsPage })));
 const EducationLibraryPage = lazy(() => import("@/pages/EducationLibraryPage").then((m) => ({ default: m.EducationLibraryPage })));
 
@@ -47,7 +49,7 @@ export default function App() {
           <Route path="/register" element={<AuthPage initialMode="register" />} />
           <Route path="/internal/admin/login" element={<AuthPage initialMode="login" adminOnly />} />
           <Route path="/admin" element={<Navigate to="/internal/admin/login" replace />} />
-          <Route path="/demo" element={<DemoPage />} />
+          {DemoPage && <Route path="/demo" element={<DemoPage />} />}
           <Route path="/library" element={<EducationLibraryPage />} />
           <Route path="/offline-library" element={<EducationLibraryPage />} />
           <Route path="*" element={<LandingPage />} />
