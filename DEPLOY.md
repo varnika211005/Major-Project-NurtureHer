@@ -51,9 +51,11 @@ The production build adds a Content-Security-Policy that only allows API calls t
 origin. HTTPS (Vercel's default) is required for the service worker, camera (Care Circle QR), microphone
 and location.
 
-The landing videos in `frontend/public/media/videos/` are Git LFS files of 99-197 MB. Turn on **Git LFS** in
-the Vercel project settings, and check Vercel's file-size limits; if the deploy rejects them, host the videos
-elsewhere and point the page at those URLs.
+The landing videos in `frontend/public/media/videos/` are Git LFS files, so turn on **Git LFS** in the Vercel
+project settings. Hindi, Telugu and Malayalam are re-encoded to under 20 MB (720p H.264, faststart). English
+(~197 MB, 30 min), Tamil (~167 MB) and Kannada (~99 MB) are too long to reach 20 MB without visible loss; if the
+deploy rejects them, host those three elsewhere (e.g. object storage/CDN or a video host) and point the page
+at those URLs.
 
 ## 3. Notes
 
