@@ -11,7 +11,7 @@ export function AlertEvents({ alert }: { alert: CareAlert }) {
       <ul className="mt-1 space-y-0.5">
         {alert.events.map((event) => (
           <li key={event.id}>
-            {event.source === "epds" ? t.careAlerts.eventEpds : t.careAlerts.eventChat} · {formatDateTime(event.created_at)}
+            {event.source === "epds" ? t.careAlerts.eventEpds : event.source === "checkin" ? t.checkin.eventCheckin : t.careAlerts.eventChat} · {formatDateTime(event.created_at)}
           </li>
         ))}
       </ul>

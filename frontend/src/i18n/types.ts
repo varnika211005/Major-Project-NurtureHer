@@ -1,3 +1,6 @@
+/** The rotating daily check-in topics (same keys as the API). */
+export type CheckinTopic = "sleep" | "energy" | "mood" | "support" | "bonding" | "appetite" | "worry";
+
 export interface TranslationSchema {
   common: {
     appName: string;
@@ -548,5 +551,68 @@ export interface TranslationSchema {
     roleMother: string;
     roleDoctor: string;
     roleCaregiver: string;
+  };
+  checkin: {
+    title: string;
+    intro: string;
+    notePlaceholder: string;
+    noteLabel: string;
+    record: string;
+    stop: string;
+    voiceReady: string;
+    removeVoice: string;
+    voiceFailed: string;
+    save: string;
+    saving: string;
+    skip: string;
+    skippedText: string;
+    answerNow: string;
+    edit: string;
+    saveFailed: string;
+    thanksLow: string;
+    thanksMid: string;
+    thanksHigh: string;
+    tipLabel: string;
+    tipSource: string;
+    tipPage: string;
+    weekTitle: string;
+    weekEmpty: string;
+    epdsTitle: string;
+    epdsBody: string;
+    epdsButton: string;
+    notDiagnosis: string;
+    callEmergency: string;
+    bellPrompt: string;
+    bellQuiet: string;
+    trendTitle: string;
+    trendStreak: string;
+    trendAverage: string;
+    trendQuiet: string;
+    helpTitle: string;
+    helpPrivate: string;
+    doctorTitle: string;
+    doctorScale: string;
+    doctorAnswered: string;
+    doctorMissed: string;
+    doctorNoData: string;
+    doctorNotShared: string;
+    doctorTopic: string;
+    doctorLowTrend: string;
+    doctorStreak: string;
+    doctorAverage: string;
+    doctorNoTrend: string;
+    doctorNotes: string;
+    doctorNotesHidden: string;
+    aiButton: string;
+    aiLoading: string;
+    aiLabel: string;
+    aiUnavailable: string;
+    eventCheckin: string;
+    /** Tap scale, 1 (hard) to 5 (good). */
+    scale: [string, string, string, string, string];
+    topics: Record<CheckinTopic, string>;
+    questions: Record<CheckinTopic, string>;
+    tips: Record<CheckinTopic, string>;
+    help: Record<CheckinTopic, [string, string]>;
   };
 }

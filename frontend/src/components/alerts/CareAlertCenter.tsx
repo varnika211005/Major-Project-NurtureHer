@@ -4,6 +4,9 @@ import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { fill, usePolling } from "@/components/messages/messaging-utils";
+import { CHECKIN_ANCHOR } from "@/components/checkin/checkin-utils";
+import { QuietNoticeList } from "@/components/checkin/QuietNoticeList";
+import { useQuietNotices } from "@/components/checkin/useQuietNotices";
 import { useAuth } from "@/context/useAuth";
 import { useLanguage } from "@/context/useLanguage";
 import { api, CareAlert, CareAlertList } from "@/lib/api";
@@ -18,6 +21,7 @@ import { NotificationItem } from "./NotificationItem";
  * until acknowledged, a bell with the unread count and a New/Earlier list, and a repeating alarm for every
  * new trigger (never for the mother; respects the mute setting). Opening an alert is logged per person.
  * The mother gets a gentle note: her care team was notified, or "call 112" when nobody could be.
+ * Quiet check-in items (useQuietNotices) are listed below the alerts and never pop up or make a sound.
  * Admins only ever receive unassigned alerts (the server decides).
  */
 export function CareAlertCenter() {
@@ -32,6 +36,7 @@ export function CareAlertCenter() {
   const [listOpen, setListOpen] = useState(false);
   const [live, setLive] = useState(false);
   const noteSlot = useMotherNoteSlot();
+  const quiet = useQuietNotices(role);
   const soundRef = useRef(true);
   const seenRef = useRef<Set<string>>(new Set());
 
@@ -142,7 +147,7 @@ export function CareAlertCenter() {
           variant="secondary"
           className="relative h-10 w-10 rounded-2xl px-0"
           onClick={() => setListOpen((v) => !v)}
-          aria-label={`${t.careAlerts.bellLabel}${unread.length ? ` (${fill(t.careAlerts.unreadCount, { count: unread.length })})` : ""}`}
+          aria-label={`${t.careAlerts.bellLabel}${unread.length ? ` (${fill(t.careAlerts.unreadCount, { count: unread.length })})` : ""}${quiet.hasUnread ? ` · ${t.checkin.bellQuiet}` : ""}`}
           title={t.careAlerts.bellLabel}
           aria-expanded={listOpen}
         >
@@ -155,6 +160,9 @@ export function CareAlertCenter() {
               {unread.length}
             </span>
           )}
+          {unread.length === 0 && quiet.hasUnread && (
+            <span data-testid="quiet-dot" className="absolute right-1.5 top-1.5 h-2 w-2 rounded-full bg-primary" />
+          )}
         </Button>
         {listOpen && (
           <div
@@ -164,7 +172,7 @@ export function CareAlertCenter() {
           >
             <h2 className="text-sm font-black text-ink">{t.careAlerts.title}</h2>
             {alerts.length === 0 ? (
-              <p className="mt-2 text-xs text-muted">{t.careAlerts.empty}</p>
+              !quiet.checkinPending && quiet.notices.length === 0 && <p className="mt-2 text-xs text-muted">{t.careAlerts.empty}</p>
             ) : (
               <div className="mt-2 max-h-96 space-y-3 overflow-y-auto">
                 {sections.map((section) => (
@@ -185,6 +193,19 @@ export function CareAlertCenter() {
                 ))}
               </div>
             )}
+            <QuietNoticeList
+              checkinPending={quiet.checkinPending}
+              notices={quiet.notices}
+              onCheckin={() => {
+                setListOpen(false);
+                navigate(`/dashboard#${CHECKIN_ANCHOR}`);
+              }}
+              onNotice={(notice) => {
+                quiet.open(notice.id);
+                setListOpen(false);
+                navigate(`/doctor?patient=${encodeURIComponent(notice.mother_id)}`);
+              }}
+            />
           </div>
         )}
       </div>

@@ -1,3 +1,4 @@
+import type { CheckinTopic } from "@/i18n/types";
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api/v1";
 
 export type UserRole = "mother" | "caregiver" | "doctor" | "admin";
@@ -376,7 +377,40 @@ export type CareAlert = {
 };
 
 /** One emergency trigger. Never carries the message text. */
-export type CareAlertEvent = { id: string; source: "chat" | "epds"; created_at: string };
+export type CareAlertEvent = { id: string; source: "chat" | "epds" | "checkin"; created_at: string };
+
+export type CheckinDay = { date: string; topic: CheckinTopic | null; score: number | null };
+
+export type CheckinToday = {
+  date: string;
+  topic: CheckinTopic;
+  status: "pending" | "answered" | "skipped";
+  score: number | null;
+  note: string | null;
+  week: CheckinDay[];
+  suggest_epds: boolean;
+  /** Source of the tip; the tip text itself is translated in the app. */
+  tip: { topic: CheckinTopic; title: string; publisher: string; page: number | null } | null;
+  /** The approved emergency template, when the safety gate found the answer urgent. */
+  emergency_message: string | null;
+};
+
+export type CheckinTrendNotice = {
+  id: string;
+  mother_id: string;
+  mother_name: string;
+  reason: "low_streak" | "low_average";
+  created_at: string;
+  opened_at: string | null;
+};
+
+export type PatientCheckins = {
+  days: Array<CheckinDay & { note: string | null }>;
+  days_missed: number;
+  answered: number;
+  low_trend: "low_streak" | "low_average" | null;
+  notes_shared: boolean;
+};
 
 export type CareAlertList = { alerts: CareAlert[]; unread_count: number; sound_enabled: boolean };
 
@@ -691,6 +725,21 @@ export const api = {
     ),
   caregiverNutrition: (accessId: string) =>
     request<CaregiverNutritionData>(`/nutrition/caregiver/connections/${accessId}`),
+  checkinToday: () => request<CheckinToday>("/checkins/today"),
+  saveCheckin: (body: { topic: CheckinTopic; score: number; note: string | null; language: string }) =>
+    request<CheckinToday>("/checkins/today", { method: "PUT", body: JSON.stringify(body) }),
+  checkinVoice: (file: File, answer: { topic: CheckinTopic; score: number; language: string }) => {
+    const sp = new URLSearchParams({ topic: answer.topic, score: String(answer.score), language: answer.language });
+    return uploadMultipart<CheckinToday>(`/checkins/today/voice?${sp.toString()}`, file, "Voice note failed");
+  },
+  skipCheckin: (topic: CheckinTopic) =>
+    request<CheckinToday>("/checkins/today/skip", { method: "POST", body: JSON.stringify({ topic }) }),
+  checkinNotices: () => request<CheckinTrendNotice[]>("/checkins/notices"),
+  openCheckinNotice: (id: string) => request<void>(`/checkins/notices/${id}/open`, { method: "POST" }),
+  checkinCaregiverHelp: (accessId: string) => request<{ topic: CheckinTopic }>(`/checkins/caregiver/${accessId}`),
+  patientCheckins: (patientId: string) => request<PatientCheckins>(`/doctor/patients/${patientId}/checkins`),
+  patientCheckinSummary: (patientId: string) =>
+    request<{ summary: string | null }>(`/doctor/patients/${patientId}/checkins/summary`, { method: "POST" }),
   careAlerts: () => request<CareAlertList>("/care-alerts"),
   /** Live alert stream (SSE over fetch so the Bearer token stays in a header). Resolves when the server closes it. */
   careAlertStream: (onAlerts: (data: CareAlertList) => void, signal: AbortSignal) => streamCareAlerts(onAlerts, signal),

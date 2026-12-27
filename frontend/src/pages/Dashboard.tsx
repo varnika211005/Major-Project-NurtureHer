@@ -16,6 +16,7 @@ import { cycleLayout, cycleSummary, parseIsoDay, readPeriodLength } from "@/lib/
 import { formatDate } from "@/lib/locale";
 import { ErrorState, LoadingSkeleton } from "@/components/common/States";
 import { MetricCard } from "@/components/common/Premium";
+import { DailyCheckinCard } from "@/components/checkin/DailyCheckinCard";
 import { CareSuite } from "@/components/dashboard/CareSuite";
 import { InsightTabs, type InsightTab } from "@/components/dashboard/InsightTabs";
 import { MoodField } from "@/components/dashboard/MoodField";
@@ -200,6 +201,8 @@ export function Dashboard() {
 
   return (
     <div className="space-y-5">
+      <DailyCheckinCard />
+
       {/* Medical Non-diagnostic Disclaimer */}
       <div className="flex items-center gap-2 rounded-2xl border border-lavender-200 bg-lavender-50/70 px-4 py-2 text-xs text-lavender-900 dark:border-white/10 dark:bg-white/5 dark:text-white/80">
         <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" />

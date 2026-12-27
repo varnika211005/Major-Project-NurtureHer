@@ -12,6 +12,7 @@ import {
   removeOfflineResource,
   saveArticleForOffline,
 } from "@/lib/offlineLibraryStore";
+import { HelpTodayCard } from "@/components/checkin/HelpTodayCard";
 import { Page } from "@/components/common/Page";
 import { ArticleLanguageBar } from "@/components/library/ArticleLanguageBar";
 import type { LanguageCode } from "@/i18n/languages";
@@ -1228,6 +1229,10 @@ export function CaregiverPage() {
                           </div>
                         </div>
                       </Card>
+
+                      {selectedConnection && Boolean(activeConnection?.permissions.wellness_summary) && (
+                        <HelpTodayCard accessId={selectedConnection} />
+                      )}
 
                       <div className="grid gap-4 lg:grid-cols-3">
                         {Boolean(sharedSummary.emergency) && (

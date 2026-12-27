@@ -38,6 +38,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { LoadingSkeleton, EmptyState, ErrorState } from "@/components/common/States";
+import { PatientCheckinsCard } from "@/components/checkin/PatientCheckinsCard";
 import { PcosFactorsPanel } from "@/components/doctor/PcosFactorsPanel";
 import type { PcosFactor } from "@/components/doctor/pcosFactors";
 
@@ -726,6 +727,8 @@ export function DoctorDashboard() {
                       </div>
                     </div>
                   </Card>
+
+                <PatientCheckinsCard patientId={timelineData.patient.id} />
 
                 {/* Consultation Notes Section: form and previous notes side by side on wide screens */}
                 <Card className="p-6 lg:col-span-2">
