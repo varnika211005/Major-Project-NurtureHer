@@ -1580,6 +1580,18 @@ const dictionary: Record<string, string> = {
   "Period duration is required.": "నెలసరి వ్యవధి అవసరం.",
   "Period duration must be at least 1 day.": "నెలసరి వ్యవధి కనీసం 1 రోజు ఉండాలి.",
   "Period duration must be 15 days or below. Enter the days of bleeding, not the gap between periods.": "నెలసరి వ్యవధి 15 రోజులు లేదా తక్కువ ఉండాలి. రక్తస్రావం రోజులు నమోదు చేయండి, నెలసరుల మధ్య వ్యవధి కాదు.",
+  "½ cup oats": "½ కప్పు ఓట్స్",
+  "1 cup milk or suitable alternative": "1 కప్పు పాలు లేదా తగిన ప్రత్యామ్నాయం",
+  "½ banana": "½ అరటిపండు",
+  "½ cup dry lentils": "½ కప్పు పప్పు",
+  "½ cup dry rice": "½ కప్పు బియ్యం",
+  "1 cup seasonal vegetables": "1 కప్పు కాలానుగుణ కూరగాయలు",
+  "1 seasonal fruit": "1 కాలానుగుణ పండు",
+  "½ cup plain curd": "½ కప్పు పెరుగు",
+  "¼ cup rice": "¼ కప్పు బియ్యం",
+  "¼ cup split moong dal": "¼ కప్పు పెసరపప్పు",
+  "1 cup vegetables": "1 కప్పు కూరగాయలు",
+  "Drink": "పానీయం",
 };
 
 export default dictionary;

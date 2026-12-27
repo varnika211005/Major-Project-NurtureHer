@@ -1580,6 +1580,18 @@ const dictionary: Record<string, string> = {
   "Period duration is required.": "மாதவிடாய் நாட்கள் தேவை.",
   "Period duration must be at least 1 day.": "மாதவிடாய் நாட்கள் குறைந்தது 1 நாள் இருக்க வேண்டும்.",
   "Period duration must be 15 days or below. Enter the days of bleeding, not the gap between periods.": "மாதவிடாய் நாட்கள் 15 அல்லது குறைவாக இருக்க வேண்டும். இரத்தப்போக்கு நாட்களை உள்ளிடவும், மாதவிடாய்களுக்கு இடையிலான இடைவெளியை அல்ல.",
+  "½ cup oats": "½ கப் ஓட்ஸ்",
+  "1 cup milk or suitable alternative": "1 கப் பால் அல்லது ஏற்ற மாற்று",
+  "½ banana": "½ வாழைப்பழம்",
+  "½ cup dry lentils": "½ கப் பருப்பு",
+  "½ cup dry rice": "½ கப் அரிசி",
+  "1 cup seasonal vegetables": "1 கப் பருவகால காய்கறிகள்",
+  "1 seasonal fruit": "1 பருவகாலப் பழம்",
+  "½ cup plain curd": "½ கப் தயிர்",
+  "¼ cup rice": "¼ கப் அரிசி",
+  "¼ cup split moong dal": "¼ கப் பாசிப்பருப்பு",
+  "1 cup vegetables": "1 கப் காய்கறிகள்",
+  "Drink": "பானம்",
 };
 
 export default dictionary;

@@ -1580,6 +1580,18 @@ const dictionary: Record<string, string> = {
   "Period duration is required.": "ಮುಟ್ಟಿನ ಅವಧಿ ಅಗತ್ಯ.",
   "Period duration must be at least 1 day.": "ಮುಟ್ಟಿನ ಅವಧಿ ಕನಿಷ್ಠ 1 ದಿನ ಇರಬೇಕು.",
   "Period duration must be 15 days or below. Enter the days of bleeding, not the gap between periods.": "ಮುಟ್ಟಿನ ಅವಧಿ 15 ದಿನ ಅಥವಾ ಕಡಿಮೆ ಇರಬೇಕು. ರಕ್ತಸ್ರಾವದ ದಿನಗಳನ್ನು ನಮೂದಿಸಿ, ಮುಟ್ಟುಗಳ ನಡುವಿನ ಅಂತರವನ್ನಲ್ಲ.",
+  "½ cup oats": "½ ಕಪ್ ಓಟ್ಸ್",
+  "1 cup milk or suitable alternative": "1 ಕಪ್ ಹಾಲು ಅಥವಾ ಸೂಕ್ತ ಪರ್ಯಾಯ",
+  "½ banana": "½ ಬಾಳೆಹಣ್ಣು",
+  "½ cup dry lentils": "½ ಕಪ್ ಒಣ ಬೇಳೆ",
+  "½ cup dry rice": "½ ಕಪ್ ಅಕ್ಕಿ",
+  "1 cup seasonal vegetables": "1 ಕಪ್ ಋತುಮಾನದ ತರಕಾರಿಗಳು",
+  "1 seasonal fruit": "1 ಋತುಮಾನದ ಹಣ್ಣು",
+  "½ cup plain curd": "½ ಕಪ್ ಮೊಸರು",
+  "¼ cup rice": "¼ ಕಪ್ ಅಕ್ಕಿ",
+  "¼ cup split moong dal": "¼ ಕಪ್ ಹೆಸರುಬೇಳೆ",
+  "1 cup vegetables": "1 ಕಪ್ ತರಕಾರಿಗಳು",
+  "Drink": "ಪಾನೀಯ",
 };
 
 export default dictionary;

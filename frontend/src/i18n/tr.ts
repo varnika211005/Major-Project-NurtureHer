@@ -32,7 +32,8 @@ export function setUiLanguage(language: LanguageCode): void {
 
 function translateSentence(text: string): string {
   const phrases = loaded[active]!;
-  const exact = phrases[text];
+  // The server sends some known words in lower case ("breakfast").
+  const exact = phrases[text] ?? phrases[text.charAt(0).toUpperCase() + text.slice(1)];
   if (exact) return exact;
   for (const [pattern, template] of SERVER_PATTERNS) {
     const match = pattern.exec(text);

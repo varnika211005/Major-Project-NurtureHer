@@ -1580,6 +1580,18 @@ const dictionary: Record<string, string> = {
   "Period duration is required.": "मासिक धर्म की अवधि ज़रूरी है।",
   "Period duration must be at least 1 day.": "मासिक धर्म की अवधि कम से कम 1 दिन होनी चाहिए।",
   "Period duration must be 15 days or below. Enter the days of bleeding, not the gap between periods.": "मासिक धर्म की अवधि 15 दिन या उससे कम होनी चाहिए। रक्तस्राव के दिन लिखें, दो मासिक धर्म के बीच का अंतर नहीं।",
+  "½ cup oats": "½ कप ओट्स",
+  "1 cup milk or suitable alternative": "1 कप दूध या उपयुक्त विकल्प",
+  "½ banana": "½ केला",
+  "½ cup dry lentils": "½ कप सूखी दाल",
+  "½ cup dry rice": "½ कप कच्चा चावल",
+  "1 cup seasonal vegetables": "1 कप मौसमी सब्ज़ियाँ",
+  "1 seasonal fruit": "1 मौसमी फल",
+  "½ cup plain curd": "½ कप सादा दही",
+  "¼ cup rice": "¼ कप चावल",
+  "¼ cup split moong dal": "¼ कप मूंग दाल",
+  "1 cup vegetables": "1 कप सब्ज़ियाँ",
+  "Drink": "पेय",
 };
 
 export default dictionary;

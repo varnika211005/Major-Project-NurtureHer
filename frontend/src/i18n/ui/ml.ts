@@ -1580,6 +1580,18 @@ const dictionary: Record<string, string> = {
   "Period duration is required.": "ആർത്തവ ദൈർഘ്യം ആവശ്യമാണ്.",
   "Period duration must be at least 1 day.": "ആർത്തവ ദൈർഘ്യം കുറഞ്ഞത് 1 ദിവസമായിരിക്കണം.",
   "Period duration must be 15 days or below. Enter the days of bleeding, not the gap between periods.": "ആർത്തവ ദൈർഘ്യം 15 ദിവസമോ അതിൽ കുറവോ ആയിരിക്കണം. രക്തസ്രാവമുള്ള ദിവസങ്ങൾ നൽകുക, ആർത്തവങ്ങൾക്കിടയിലെ ഇടവേളയല്ല.",
+  "½ cup oats": "½ കപ്പ് ഓട്സ്",
+  "1 cup milk or suitable alternative": "1 കപ്പ് പാൽ അല്ലെങ്കിൽ അനുയോജ്യമായ പകരം",
+  "½ banana": "½ വാഴപ്പഴം",
+  "½ cup dry lentils": "½ കപ്പ് പരിപ്പ്",
+  "½ cup dry rice": "½ കപ്പ് അരി",
+  "1 cup seasonal vegetables": "1 കപ്പ് സീസണൽ പച്ചക്കറികൾ",
+  "1 seasonal fruit": "1 സീസണൽ പഴം",
+  "½ cup plain curd": "½ കപ്പ് തൈര്",
+  "¼ cup rice": "¼ കപ്പ് അരി",
+  "¼ cup split moong dal": "¼ കപ്പ് ചെറുപയർപരിപ്പ്",
+  "1 cup vegetables": "1 കപ്പ് പച്ചക്കറികൾ",
+  "Drink": "പാനീയം",
 };
 
 export default dictionary;
