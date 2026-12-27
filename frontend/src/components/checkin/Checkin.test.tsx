@@ -108,6 +108,30 @@ describe("DailyCheckinCard", () => {
     expect(screen.queryByRole("button", { name: /EPDS/ })).not.toBeInTheDocument();
   });
 
+  it("keeps the care-team note inside the card, so it never covers the emergency text", async () => {
+    vi.spyOn(api, "checkinToday").mockResolvedValue(today({ status: "answered", score: 2, emergency_message: "Please get help now." }));
+    vi.spyOn(api, "careAlertStream").mockImplementation(() => new Promise(() => undefined));
+    vi.spyOn(api, "careAlerts").mockResolvedValue({
+      alerts: [
+        {
+          id: "a1", alert_type: "self_harm", created_at: "2026-12-27T08:00:00Z", last_triggered_at: "2026-12-27T08:00:00Z", trigger_count: 1,
+          mother_id: "u1", mother_name: "Test", recipient_role: "mother", unassigned: false, delivered_at: null, opened_at: null,
+          acknowledged_at: null, events: [{ id: "e1", source: "checkin", created_at: "2026-12-27T08:00:00Z" }],
+        },
+      ],
+      unread_count: 1,
+      sound_enabled: true,
+    });
+    show(
+      <>
+        <CareAlertCenter />
+        <DailyCheckinCard />
+      </>,
+    );
+    const card = await screen.findByRole("region", { name: "Today's check-in" });
+    expect(await within(card).findByText("Your care team has been notified")).toBeInTheDocument();
+  });
+
   it("gently suggests the EPDS on a low trend", async () => {
     vi.spyOn(api, "checkinToday").mockResolvedValue(today({ status: "answered", score: 2, suggest_epds: true }));
     show(<DailyCheckinCard />);

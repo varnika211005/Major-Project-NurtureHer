@@ -136,7 +136,9 @@ def tip_for(topic: str, score: int | None) -> dict | None:
     chunk = next((c for c in get_knowledge_retriever().chunks if c.get("id") == TIP_SOURCES[topic]), None)
     if chunk is None:  # corpus rebuilt without this chunk: show no tip rather than an unsourced one
         return None
-    return {"topic": topic, "title": chunk["title"], "publisher": chunk["publisher"], "page": int(chunk.get("page") or 0) or None}
+    # The app's own curated entries are single notes, so only the WHO/MoHFW documents have a real page number.
+    page = None if chunk["id"].startswith("curated-") else int(chunk.get("page") or 0) or None
+    return {"topic": topic, "title": chunk["title"], "publisher": chunk["publisher"], "page": page}
 
 
 @dataclass

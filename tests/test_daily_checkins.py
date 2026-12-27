@@ -72,6 +72,8 @@ async def world(factory):
 async def client(factory, world, monkeypatch):
     """Client whose ``as_user`` picks the caller. No Gemini key; a fixed day."""
     monkeypatch.setattr(checkins, "today", lambda: DAY)
+    # The audit middleware opens its own session: keep it off the local development database.
+    monkeypatch.setattr("app.middleware.audit.AsyncSessionLocal", factory)
     monkeypatch.setattr(GeminiService, "is_configured", property(lambda self: False))
     original_init = GeminiService.__init__
 
@@ -159,6 +161,8 @@ def test_every_tip_has_a_real_source_open_to_mothers():
         assert chunks[chunk_id]["audience"] == "all"
         assert checkins.tip_for(topic, 2)["title"] == chunks[chunk_id]["title"]
         assert checkins.tip_for(topic, 5) is None
+    assert checkins.tip_for("sleep", 2)["page"] is None
+    assert checkins.tip_for("bonding", 2)["page"] == 163
 
 
 def test_day_is_the_calendar_day_in_india():

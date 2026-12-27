@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from "react";
 import { HeartHandshake, Lightbulb, Mic, PhoneCall, Square, X } from "lucide-react";
 import { useLocation, useNavigate } from "react-router-dom";
+import { setMotherNoteSlot } from "@/components/alerts/mother-note-slot";
 import { MarkdownMessage } from "@/components/chat/MarkdownMessage";
 import { fill } from "@/components/messages/messaging-utils";
 import { Button } from "@/components/ui/button";
@@ -120,6 +121,8 @@ export function DailyCheckinCard() {
           <p className="text-xs text-muted">{c.intro}</p>
         </div>
 
+        {/* The "care team notified" note goes here, so it never covers the emergency text or her answer. */}
+        {today.emergency_message && <div ref={setMotherNoteSlot} className="mt-3" />}
         {open ? (
           <div className="mt-3">
             <fieldset disabled={busy}>
