@@ -30,7 +30,11 @@ export function alertTypeLabel(type: CareAlertType, t: TranslationSchema): strin
 export const CARE_ALERTS_CHANGED_EVENT = "nurtureher:care-alerts-changed";
 
 export function alertLink(alert: CareAlert): string {
-  if (alert.recipient_role === "admin") return "/admin";
-  if (alert.recipient_role === "doctor") return `/doctor?patient=${encodeURIComponent(alert.mother_id)}`;
+  if (alert.recipient_role === "admin") return `/admin?alert=${encodeURIComponent(alert.id)}`;
+  if (alert.recipient_role === "doctor") {
+    // Only chat emergencies open an Escalation Queue case, so only those ask for one to be highlighted.
+    const chatCase = alert.events[0]?.source === "chat" ? "&case=latest" : "";
+    return `/doctor?patient=${encodeURIComponent(alert.mother_id)}&alert=${encodeURIComponent(alert.id)}${chatCase}`;
+  }
   return `/caregiver?tab=shared-status&mother=${encodeURIComponent(alert.mother_id)}`;
 }

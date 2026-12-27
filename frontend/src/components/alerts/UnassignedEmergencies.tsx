@@ -1,16 +1,27 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { ShieldAlert } from "lucide-react";
+import { useLocation, useSearchParams } from "react-router-dom";
 import { Card } from "@/components/ui/card";
 import { fill } from "@/components/messages/messaging-utils";
 import { useLanguage } from "@/context/useLanguage";
 import { api, CareAlert } from "@/lib/api";
 import { formatDateTime } from "@/lib/locale";
+import { AlertEvents } from "./AlertEvents";
 import { alertTypeLabel, CARE_ALERTS_CHANGED_EVENT } from "./care-alert-utils";
 
 /** Admin portal: emergencies from mothers with no doctor or consented caregiver. Never shows message text. */
 export function UnassignedEmergencies() {
   const { t } = useLanguage();
   const [alerts, setAlerts] = useState<CareAlert[]>([]);
+  // An alert's "open" button links here with ?alert=<id>: scroll to that case and show its details.
+  const [searchParams] = useSearchParams();
+  const { key: linkKey } = useLocation();
+  const linkedId = searchParams.get("alert");
+  const linkedRef = useRef<HTMLLIElement>(null);
+  const found = alerts.some((a) => a.id === linkedId);
+  useEffect(() => {
+    if (found) linkedRef.current?.scrollIntoView?.({ block: "center" });
+  }, [found, linkKey]);
 
   useEffect(() => {
     const load = () => void api.careAlerts().then((data) => setAlerts(data.alerts)).catch(() => undefined);
@@ -27,7 +38,14 @@ export function UnassignedEmergencies() {
       </h2>
       <ul className="mt-3 space-y-2">
         {alerts.map((a) => (
-          <li key={a.id} className="rounded-2xl border border-lavender-200/70 p-3 text-xs text-muted">
+          <li
+            key={a.id}
+            ref={a.id === linkedId ? linkedRef : undefined}
+            aria-current={a.id === linkedId ? "true" : undefined}
+            className={`rounded-2xl border p-3 text-xs text-muted ${
+              a.id === linkedId ? "border-rose-500 bg-rose-50 ring-2 ring-rose-400 dark:bg-rose-950/40" : "border-lavender-200/70"
+            }`}
+          >
             <p className="font-black text-ink">
               {alertTypeLabel(a.alert_type, t)} · {a.mother_name}
             </p>
@@ -36,6 +54,7 @@ export function UnassignedEmergencies() {
               {fill(t.careAlerts.raisedAt, { time: formatDateTime(a.last_triggered_at) })}
               {a.acknowledged_at ? ` · ${t.careAlerts.acknowledged}` : ""}
             </p>
+            {a.id === linkedId && <AlertEvents alert={a} />}
           </li>
         ))}
       </ul>

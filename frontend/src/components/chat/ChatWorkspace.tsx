@@ -19,6 +19,7 @@ import {
   X,
 } from "lucide-react";
 
+import { setMotherNoteSlot } from "@/components/alerts/mother-note-slot";
 import {
   api,
   type CaregiverChatResponse,
@@ -698,6 +699,9 @@ export function ChatWorkspace({ role, patients = [] }: ChatWorkspaceProps) {
               </div>
             )}
           </div>
+
+          {/* The mother's care-team note appears here, above the composer. */}
+          {role === "mother" && <div ref={setMotherNoteSlot} className="shrink-0" />}
 
           {/* Bottom Composer */}
           <div className="border-t border-rose-100/80 bg-white/95 px-4 py-3.5 sm:px-8 dark:border-white/10 dark:bg-slate-900/95">

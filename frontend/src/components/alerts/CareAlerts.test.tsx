@@ -8,6 +8,7 @@ import { AlertSoundSetting } from "./AlertSoundSetting";
 import { CareAlertCenter } from "./CareAlertCenter";
 import { UnassignedEmergencies } from "./UnassignedEmergencies";
 import * as chime from "./chime";
+import { setMotherNoteSlot } from "./mother-note-slot";
 
 const auth = vi.hoisted(() => ({ role: "doctor" as string }));
 vi.mock("@/context/useAuth", () => ({
@@ -91,7 +92,7 @@ describe("CareAlertCenter", () => {
     vi.spyOn(chime, "startAlarm").mockImplementation(() => undefined);
     renderCenter();
     await userEvent.click(await screen.findByRole("button", { name: "Open patient view" }));
-    expect(screen.getByTestId("where")).toHaveTextContent("/doctor?patient=m1");
+    expect(screen.getByTestId("where")).toHaveTextContent("/doctor?patient=m1&alert=a1&case=latest");
   });
 
   it("stays silent when muted but still shows the pop-up", async () => {
@@ -154,8 +155,17 @@ describe("CareAlertCenter", () => {
     expect(dialog).toHaveTextContent("Asha Rao has no doctor or caregiver");
     expect(play).toHaveBeenCalledTimes(1);
     cleanup();
-    render(<LanguageProvider><UnassignedEmergencies /></LanguageProvider>);
-    expect(await screen.findByRole("region", { name: "Unassigned emergency" })).toHaveTextContent("Self-harm risk · Asha Rao");
+    render(
+      <LanguageProvider>
+        <MemoryRouter initialEntries={["/admin?alert=a1"]}>
+          <UnassignedEmergencies />
+        </MemoryRouter>
+      </LanguageProvider>,
+    );
+    const card = await screen.findByRole("region", { name: "Unassigned emergency" });
+    const linked = within(card).getByRole("listitem", { current: true });
+    expect(linked).toHaveTextContent("Self-harm risk · Asha Rao");
+    expect(linked).toHaveTextContent("Chat message");
   });
 
   it("splits New and Earlier, and logs an opening each time details are shown", async () => {
@@ -204,6 +214,22 @@ describe("CareAlertCenter", () => {
     expect(overlay).toHaveClass("fixed", "inset-0", "flex", "items-center", "justify-center", "p-4");
     expect(dialog.className).toMatch(/max-h-\[calc\(100dvh-2rem\)\]/);
     expect(dialog).toHaveClass("overflow-y-auto");
+  });
+
+  it("puts the mother's note in the chat's slot above the composer, not floating over it", async () => {
+    auth.role = "mother";
+    vi.spyOn(api, "careAlerts").mockResolvedValue({ alerts: [alert({ recipient_role: "mother" })], unread_count: 1, sound_enabled: true });
+    render(
+      <LanguageProvider>
+        <MemoryRouter>
+          <CareAlertCenter />
+          <div data-testid="slot" ref={setMotherNoteSlot} />
+        </MemoryRouter>
+      </LanguageProvider>,
+    );
+    const note = await screen.findByRole("status");
+    expect(screen.getByTestId("slot")).toContainElement(note);
+    expect(note).not.toHaveClass("fixed");
   });
 
   it("portals the mother's note to the body too", async () => {

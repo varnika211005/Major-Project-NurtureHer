@@ -10,6 +10,7 @@ import { api, CareAlert, CareAlertList } from "@/lib/api";
 import { formatDateTime } from "@/lib/locale";
 import { alertLink, alertLinkLabel, alertTypeLabel, CARE_ALERT_POLL_MS, CARE_ALERTS_CHANGED_EVENT, minutesSpan, triggerKey } from "./care-alert-utils";
 import { SOUND_PREF_EVENT, startAlarm, stopAlarm, unlockChime, unlockChimeIfAllowed } from "./chime";
+import { useMotherNoteSlot } from "./mother-note-slot";
 import { NotificationItem } from "./NotificationItem";
 
 /**
@@ -30,6 +31,7 @@ export function CareAlertCenter() {
   const [alerts, setAlerts] = useState<CareAlert[]>([]);
   const [listOpen, setListOpen] = useState(false);
   const [live, setLive] = useState(false);
+  const noteSlot = useMotherNoteSlot();
   const soundRef = useRef(true);
   const seenRef = useRef<Set<string>>(new Set());
 
@@ -237,7 +239,11 @@ export function CareAlertCenter() {
       {popup && role === "mother" && createPortal(
         <div
           role="status"
-          className="fixed bottom-24 left-1/2 z-50 max-h-[calc(100dvh-8rem)] w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 overflow-y-auto overscroll-contain rounded-3xl border border-lavender-200 bg-surface p-5 shadow-glow"
+          className={`overflow-y-auto overscroll-contain border-lavender-200 bg-surface ${
+            noteSlot
+              ? "max-h-56 border-t px-4 py-3 sm:px-8"
+              : "fixed left-1/2 top-20 z-50 max-h-[50dvh] w-[calc(100vw-2rem)] max-w-md -translate-x-1/2 rounded-3xl border p-5 shadow-glow"
+          }`}
         >
           <div className="flex items-start gap-3">
             <HeartHandshake className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
@@ -256,7 +262,7 @@ export function CareAlertCenter() {
             </Button>
           </div>
         </div>,
-        document.body,
+        noteSlot ?? document.body,
       )}
     </>
   );

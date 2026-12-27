@@ -4,6 +4,7 @@ import { fill } from "@/components/messages/messaging-utils";
 import { useLanguage } from "@/context/useLanguage";
 import { CareAlert } from "@/lib/api";
 import { formatDateTime } from "@/lib/locale";
+import { AlertEvents } from "./AlertEvents";
 import { alertLinkLabel, alertTypeLabel } from "./care-alert-utils";
 
 type Props = {
@@ -41,14 +42,7 @@ export function NotificationItem({ alert, onOpen, onFollow, onAcknowledge }: Pro
       {expanded && (
         <div className="mt-2 rounded-xl bg-lavender-50/60 p-2 text-[11px] text-muted">
           {isMother && <p className="mb-2 leading-5 text-ink">{motherBody}</p>}
-          <p className="font-bold text-ink">{t.careAlerts.eventsTitle}</p>
-          <ul className="mt-1 space-y-0.5">
-            {alert.events.map((event) => (
-              <li key={event.id}>
-                {event.source === "epds" ? t.careAlerts.eventEpds : t.careAlerts.eventChat} · {formatDateTime(event.created_at)}
-              </li>
-            ))}
-          </ul>
+          <AlertEvents alert={alert} />
         </div>
       )}
       <div className="mt-2 flex flex-wrap gap-2">

@@ -1,5 +1,5 @@
-import { useEffect, useState, useMemo } from "react";
-import { useNavigate, useSearchParams } from "react-router-dom";
+import { useEffect, useRef, useState, useMemo } from "react";
+import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
   Activity,
   Bot,
@@ -81,6 +81,7 @@ export function DoctorDashboard() {
   const [timelineData, setTimelineData] = useState<PatientTimelineData | null>(null);
   const [timelineLoading, setTimelineLoading] = useState(false);
   const [escalations, setEscalations] = useState<{ case_id: string; mother_id: string; mother_name: string; severity: string; risk_type: string; status: string; created_at: string }[]>([]);
+  const [escalationsLoaded, setEscalationsLoaded] = useState(false);
   const [patientChat, setPatientChat] = useState<ChatMessage[] | null>(null);
 
   // Clinical note form state
@@ -93,19 +94,42 @@ export function DoctorDashboard() {
   useEffect(() => {
     fetchPatients();
     const loadEscalations = () => api.doctorEscalations().then(setEscalations);
-    loadEscalations().catch(() => setEscalations([]));
+    loadEscalations().catch(() => setEscalations([])).finally(() => setEscalationsLoaded(true));
     // A live alert means the queue may have changed; keep the current rows if the refresh fails.
     const onAlerts = () => void loadEscalations().catch(() => undefined);
     window.addEventListener(CARE_ALERTS_CHANGED_EVENT, onAlerts);
     return () => window.removeEventListener(CARE_ALERTS_CHANGED_EVENT, onAlerts);
   }, []);
 
-  // A care-team alert links here with ?patient=<id>; open that patient's view once.
+  // ?patient=<id> selects the patient, for roster clicks and care-team alert links alike. The server decides
+  // whether this doctor may see her. An alert raised by a chat message adds case=latest to point at its case.
+  const { key: linkKey } = useLocation();
   const patientParam = searchParams.get("patient");
+  const fromAlert = searchParams.has("alert");
+  // The queue is newest first, so the first match is the case the alert belongs to.
+  const highlightedCase =
+    searchParams.get("case") === "latest" ? escalations.find((item) => item.mother_id === patientParam) : undefined;
+  const scrollPending = useRef(false);
+  const latestRequest = useRef(0);
   useEffect(() => {
-    if (patientParam && patientParam !== selectedPatientId) void selectPatient(patientParam);
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- react only to the link changing
-  }, [patientParam]);
+    if (!patientParam) return;
+    if (fromAlert) {
+      setSearchQuery("");
+      setRiskFilter("all");
+    }
+    void selectPatient(patientParam);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- react to each navigation, even to the same patient
+  }, [linkKey]);
+
+  // Scroll once everything above the panel has loaded, so late content cannot push it away.
+  useEffect(() => {
+    if (!scrollPending.current || loading || timelineLoading || !escalationsLoaded) return;
+    scrollPending.current = false;
+    const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    document.getElementById("patient-inspect")?.scrollIntoView?.({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
+  }, [loading, timelineLoading, escalationsLoaded, linkKey]);
+
+  const inspectPatient = (patientId: string) => setSearchParams({ patient: patientId }, { replace: true });
 
   async function fetchPatients() {
     setLoading(true);
@@ -121,24 +145,25 @@ export function DoctorDashboard() {
   }
 
   async function selectPatient(patientId: string) {
+    const request = ++latestRequest.current;
+    const isCurrent = () => request === latestRequest.current;
+    scrollPending.current = true;
     setSelectedPatientId(patientId);
-    // The patient panel opens below the roster; bring it into view.
-    requestAnimationFrame(() => {
-      const reduceMotion = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-      document.getElementById("patient-inspect")?.scrollIntoView?.({ behavior: reduceMotion ? "auto" : "smooth", block: "start" });
-    });
     setTimelineLoading(true);
+    // Never leave the previous patient's record on screen while loading, or if access is refused.
+    setTimelineData(null);
     setNoteSuccess("");
     setPatientChat(null);
     try {
       const data = await api.doctorPatientTimeline(patientId);
+      if (!isCurrent()) return;
       setTimelineData(data as unknown as PatientTimelineData);
       const chats = await api.doctorPatientChatHistory(patientId).catch(() => []);
-      setPatientChat(chats);
+      if (isCurrent()) setPatientChat(chats);
     } catch (err) {
       console.error(err);
     } finally {
-      setTimelineLoading(false);
+      if (isCurrent()) setTimelineLoading(false);
     }
   }
 
@@ -348,8 +373,13 @@ export function DoctorDashboard() {
               <button
                 key={item.case_id}
                 type="button"
-                onClick={() => void selectPatient(item.mother_id)}
-                className="flex w-full items-center justify-between gap-2 rounded-xl border border-lavender-100 bg-lavender-50/40 px-3 py-2 text-left text-xs hover:border-primary"
+                onClick={() => inspectPatient(item.mother_id)}
+                aria-current={item === highlightedCase ? "true" : undefined}
+                className={`flex w-full items-center justify-between gap-2 rounded-xl border px-3 py-2 text-left text-xs hover:border-primary ${
+                  item === highlightedCase
+                    ? "border-rose-500 bg-rose-50 ring-2 ring-rose-400 dark:bg-rose-950/40"
+                    : "border-lavender-100 bg-lavender-50/40"
+                }`}
               >
                 <span className="font-bold text-ink">{item.mother_name}</span>
                 <span className="font-black uppercase text-rose-600">{item.severity}</span>
@@ -449,7 +479,7 @@ export function DoctorDashboard() {
                     ? "bg-lavender-100/70"
                     : "hover:bg-lavender-50/40"
                             }`}
-                            onClick={() => selectPatient(patient.id)}
+                            onClick={() => inspectPatient(patient.id)}
                           >
                             <td className="px-4 py-3.5">
                               <div className="font-bold text-ink">{patient.name}</div>
@@ -483,7 +513,7 @@ export function DoctorDashboard() {
                                 variant={isSelected ? "primary" : "secondary"}
                                 onClick={(e) => {
                                   e.stopPropagation();
-                                  selectPatient(patient.id);
+                                  inspectPatient(patient.id);
                                 }}
                               >
                                 {isSelected ? "Active" : "Inspect"}
@@ -505,7 +535,7 @@ export function DoctorDashboard() {
           <section
             id="patient-inspect"
             aria-label="Patient details"
-            className="grid scroll-mt-6 gap-6 lg:grid-cols-2 lg:items-start"
+            className="grid scroll-mt-28 gap-6 lg:grid-cols-2 lg:items-start"
           >
             {timelineLoading ? (
               <Card className="p-8 text-center lg:col-span-2">
@@ -513,6 +543,17 @@ export function DoctorDashboard() {
               </Card>
             ) : timelineData ? (
               <>
+                {highlightedCase && (
+                  <div
+                    role="note"
+                    aria-label="Related emergency case"
+                    className="flex flex-wrap items-center gap-2 rounded-2xl border border-rose-400 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-700 lg:col-span-2 dark:bg-rose-950/40 dark:text-rose-200"
+                  >
+                    <ShieldAlert className="h-4 w-4 shrink-0" />
+                    Emergency case from this alert · <span className="uppercase">{highlightedCase.severity}</span> ·{" "}
+                    {formatDateTime(highlightedCase.created_at)}
+                  </div>
+                )}
                 {/* Header Card with Patient Profile & PDF Export */}
                 <Card className="p-6 lg:col-span-2">
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
@@ -564,7 +605,10 @@ export function DoctorDashboard() {
                       <Button
                         variant="ghost"
                         size="sm"
-                        onClick={() => setSelectedPatientId(null)}
+                        onClick={() => {
+                          setSelectedPatientId(null);
+                          setSearchParams({}, { replace: true });
+                        }}
                       >
                         Close
                       </Button>
@@ -790,7 +834,11 @@ export function DoctorDashboard() {
                   </div>
                 </Card>
               </>
-            ) : null}
+            ) : (
+              <Card role="alert" className="p-6 text-sm text-ink lg:col-span-2">
+                This patient's record could not be opened. She may not be assigned to you, or her access may have ended.
+              </Card>
+            )}
           </section>
         )}
       </div>

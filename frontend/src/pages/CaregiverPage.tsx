@@ -264,7 +264,10 @@ export function CaregiverPage() {
 
         if (conns.length > 0) {
           // A care-team alert links here with ?mother=<id>; prefer that mother's connection.
-          const wanted = conns.find((c) => c.mother_id === initialMotherRef.current) ?? conns[0];
+          const linked = initialMotherRef.current;
+          const wanted = linked ? conns.find((c) => c.mother_id === linked) : conns[0];
+          // Not connected (e.g. consent revoked): the page says so instead of opening another mother.
+          if (!wanted) return;
           setSelectedConnection(wanted.access_id);
           const summary = await api.careCircleSharedSummary(wanted.access_id).catch(() => null);
           setSharedSummary(summary);
@@ -477,9 +480,11 @@ export function CaregiverPage() {
     if (target && target.access_id !== selectedConnection) void handleSelectConnection(target.access_id);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- react only to the link changing
   }, [motherParam]);
+  const linkedMotherMissing = Boolean(motherParam) && !connections.some((c) => c.mother_id === motherParam);
 
   async function handleSelectConnection(accessId: string) {
     setSelectedConnection(accessId);
+    setSharedSummary(null); // never show one mother's status under another's name
     try {
       const summary = await api.careCircleSharedSummary(accessId);
       setSharedSummary(summary);
@@ -1165,7 +1170,10 @@ export function CaregiverPage() {
                       <button
                         key={c.access_id}
                         type="button"
-                        onClick={() => void handleSelectConnection(c.access_id)}
+                        onClick={() => {
+                          void handleSelectConnection(c.access_id);
+                          setSearchParams({ tab: "shared-status", mother: c.mother_id }, { replace: true });
+                        }}
                         className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
                           selectedConnection === c.access_id
                             ? "bg-primary text-white shadow-glow [&>svg]:text-current"
@@ -1178,7 +1186,11 @@ export function CaregiverPage() {
                   </div>
 
                   {/* Summary Card */}
-                  {sharedSummary ? (
+                  {linkedMotherMissing ? (
+                    <Card role="alert" className="text-sm text-ink dark:text-white">
+                      This mother's status is not shared with you. Her permission may have been removed.
+                    </Card>
+                  ) : sharedSummary ? (
                     <div className="space-y-5">
                       <Card className="overflow-hidden border-primary/20 bg-gradient-to-br from-lavender-50 to-white dark:from-white/10 dark:to-white/5">
                         <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
