@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { api, User } from "@/lib/api";
 import { formatDateTime } from "@/lib/locale";
+import { UnassignedEmergencies } from "@/components/alerts/UnassignedEmergencies";
 import { Page } from "@/components/common/Page";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -127,6 +128,8 @@ export function AdminDashboard() {
           DPDP Act / HIPAA security guidelines.
         </div>
       </div>
+
+      <UnassignedEmergencies />
 
       {/* Global Telemetry Metrics */}
       <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">

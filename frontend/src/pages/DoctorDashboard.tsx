@@ -30,6 +30,7 @@ import { ChatWorkspace } from "@/components/chat/ChatWorkspace";
 import { MarkdownMessage } from "@/components/chat/MarkdownMessage";
 import { formatDate, formatDateTime } from "@/lib/locale";
 import { generatePrintableReportWindow } from "@/lib/reportPdf";
+import { CARE_ALERTS_CHANGED_EVENT } from "@/components/alerts/care-alert-utils";
 import { Page } from "@/components/common/Page";
 import { SectionHeader } from "@/components/common/Premium";
 import { Card } from "@/components/ui/card";
@@ -91,7 +92,12 @@ export function DoctorDashboard() {
 
   useEffect(() => {
     fetchPatients();
-    api.doctorEscalations().then(setEscalations).catch(() => setEscalations([]));
+    const loadEscalations = () => api.doctorEscalations().then(setEscalations);
+    loadEscalations().catch(() => setEscalations([]));
+    // A live alert means the queue may have changed; keep the current rows if the refresh fails.
+    const onAlerts = () => void loadEscalations().catch(() => undefined);
+    window.addEventListener(CARE_ALERTS_CHANGED_EVENT, onAlerts);
+    return () => window.removeEventListener(CARE_ALERTS_CHANGED_EVENT, onAlerts);
   }, []);
 
   // A care-team alert links here with ?patient=<id>; open that patient's view once.

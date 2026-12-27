@@ -8,22 +8,24 @@ import { useAuth } from "@/context/useAuth";
 import { useLanguage } from "@/context/useLanguage";
 import { api, CareAlert, CareAlertList } from "@/lib/api";
 import { formatDateTime } from "@/lib/locale";
-import { alertLink, alertTypeLabel, CARE_ALERT_POLL_MS, minutesSpan, triggerKey } from "./care-alert-utils";
-import { SOUND_PREF_EVENT, startAlarm, stopAlarm, unlockChime } from "./chime";
+import { alertLink, alertLinkLabel, alertTypeLabel, CARE_ALERT_POLL_MS, CARE_ALERTS_CHANGED_EVENT, minutesSpan, triggerKey } from "./care-alert-utils";
+import { SOUND_PREF_EVENT, startAlarm, stopAlarm, unlockChime, unlockChimeIfAllowed } from "./chime";
+import { NotificationItem } from "./NotificationItem";
 
 /**
- * Live care-team alerts, pushed by the server (SSE) with polling as a fallback: a pop-up that stays
- * until acknowledged, a bell with the unread count and an alert list, and a repeating alarm for every
- * new trigger (doctor/caregiver only, respects the mute setting).
- * The mother gets a gentle "your care team has been notified" note with the emergency guidance.
+ * Notification center: live care-team alerts, pushed by the server (SSE) with polling as a fallback: a pop-up that stays
+ * until acknowledged, a bell with the unread count and a New/Earlier list, and a repeating alarm for every
+ * new trigger (never for the mother; respects the mute setting). Opening an alert is logged per person.
+ * The mother gets a gentle note: her care team was notified, or "call 112" when nobody could be.
+ * Admins only ever receive unassigned alerts (the server decides).
  */
 export function CareAlertCenter() {
   const { user } = useAuth();
   const { t } = useLanguage();
   const navigate = useNavigate();
   const role = user?.role;
-  const enabled = role === "doctor" || role === "caregiver" || role === "mother";
-  const isCareTeam = role === "doctor" || role === "caregiver";
+  const enabled = role === "doctor" || role === "caregiver" || role === "mother" || role === "admin";
+  const isResponder = enabled && role !== "mother";
 
   const [alerts, setAlerts] = useState<CareAlert[]>([]);
   const [listOpen, setListOpen] = useState(false);
@@ -33,6 +35,7 @@ export function CareAlertCenter() {
 
   useEffect(() => {
     const unlock = () => unlockChime();
+    unlockChimeIfAllowed();
     window.addEventListener("pointerdown", unlock, { once: true });
     window.addEventListener("keydown", unlock, { once: true });
     const onPref = (e: Event) => {
@@ -56,13 +59,14 @@ export function CareAlertCenter() {
       const seen = seenRef.current;
       const fresh = data.alerts.filter((a) => !a.acknowledged_at && !seen.has(triggerKey(a)));
       data.alerts.forEach((a) => seen.add(triggerKey(a)));
-      if (isCareTeam) {
+      if (isResponder) {
         if (!data.sound_enabled || data.alerts.every((a) => a.acknowledged_at)) stopAlarm();
         else if (fresh.length > 0) startAlarm();
       }
       setAlerts(data.alerts);
+      window.dispatchEvent(new Event(CARE_ALERTS_CHANGED_EVENT));
     },
-    [isCareTeam],
+    [isResponder],
   );
 
   const refresh = useCallback(async () => {
@@ -108,9 +112,24 @@ export function CareAlertCenter() {
     await api.acknowledgeCareAlert(alert.id).catch(() => undefined);
   }
 
+  function markOpened(alert: CareAlert) {
+    setAlerts((all) => all.map((a) => (a.id === alert.id ? { ...a, opened_at: a.opened_at ?? new Date().toISOString() } : a)));
+    void api.openCareAlert(alert.id).catch(() => undefined);
+  }
+
+  function follow(alert: CareAlert) {
+    markOpened(alert);
+    setListOpen(false);
+    navigate(alertLink(alert));
+  }
+
   if (!enabled) return null;
 
   const unread = alerts.filter((a) => !a.acknowledged_at);
+  const sections = [
+    { label: t.careAlerts.sectionNew, items: unread },
+    { label: t.careAlerts.sectionEarlier, items: alerts.filter((a) => a.acknowledged_at) },
+  ].filter((s) => s.items.length > 0);
   // Oldest unacknowledged first, one pop-up at a time.
   const popup = unread.length > 0 ? unread[unread.length - 1] : null;
 
@@ -145,30 +164,24 @@ export function CareAlertCenter() {
             {alerts.length === 0 ? (
               <p className="mt-2 text-xs text-muted">{t.careAlerts.empty}</p>
             ) : (
-              <ul className="mt-2 max-h-80 space-y-2 overflow-y-auto">
-                {alerts.map((a) => (
-                  <li key={a.id} className="rounded-2xl border border-lavender-200/70 p-3">
-                    <p className="text-xs font-black text-ink">
-                      {a.recipient_role === "mother" ? t.careAlerts.motherNoteTitle : `${alertTypeLabel(a.alert_type, t)} · ${a.mother_name}`}
-                    </p>
-                    <p className="text-[11px] text-muted">{fill(t.careAlerts.raisedAt, { time: formatDateTime(a.last_triggered_at) })}</p>
-                    <div className="mt-2 flex flex-wrap gap-2">
-                      {a.recipient_role !== "mother" && (
-                        <Button size="sm" variant="secondary" onClick={() => { setListOpen(false); navigate(alertLink(a)); }}>
-                          {a.recipient_role === "doctor" ? t.careAlerts.openPatient : t.careAlerts.openStatus}
-                        </Button>
-                      )}
-                      {a.acknowledged_at ? (
-                        <span className="self-center text-[11px] font-bold text-muted">{t.careAlerts.acknowledged}</span>
-                      ) : (
-                        <Button size="sm" onClick={() => void acknowledge(a)}>
-                          {t.careAlerts.acknowledge}
-                        </Button>
-                      )}
-                    </div>
-                  </li>
+              <div className="mt-2 max-h-96 space-y-3 overflow-y-auto">
+                {sections.map((section) => (
+                  <section key={section.label} aria-label={section.label}>
+                    <h3 className="text-[11px] font-black uppercase tracking-wider text-muted">{section.label}</h3>
+                    <ul className="mt-1 space-y-2">
+                      {section.items.map((a) => (
+                        <NotificationItem
+                          key={a.id}
+                          alert={a}
+                          onOpen={() => markOpened(a)}
+                          onFollow={() => follow(a)}
+                          onAcknowledge={() => void acknowledge(a)}
+                        />
+                      ))}
+                    </ul>
+                  </section>
                 ))}
-              </ul>
+              </div>
             )}
           </div>
         )}
@@ -176,7 +189,7 @@ export function CareAlertCenter() {
 
       {/* Pop-ups are portalled to <body>: the Topbar header uses backdrop-filter, which would otherwise
           become the containing block for these fixed elements and clip them to the header's box. */}
-      {popup && isCareTeam && createPortal(
+      {popup && isResponder && createPortal(
         <div
           data-testid="care-alert-overlay"
           className="fixed inset-0 z-50 flex items-center justify-center bg-ink/25 p-4 backdrop-blur-sm sm:p-6"
@@ -190,11 +203,11 @@ export function CareAlertCenter() {
             <div className="flex items-start gap-3">
               <ShieldAlert className="mt-1 h-6 w-6 shrink-0 text-danger" />
               <div className="min-w-0">
-                <p className="text-xs font-black uppercase tracking-wider text-danger">{t.careAlerts.popupHeading}</p>
+                <p className="text-xs font-black uppercase tracking-wider text-danger">{popup.unassigned ? t.careAlerts.unassignedLabel : t.careAlerts.popupHeading}</p>
                 <h2 id="care-alert-title" className="text-xl font-black text-ink">
                   {alertTypeLabel(popup.alert_type, t)}
                 </h2>
-                <p className="mt-1 text-sm text-ink">{fill(t.careAlerts.popupBody, { name: popup.mother_name })}</p>
+                <p className="mt-1 text-sm text-ink">{fill(popup.unassigned ? t.careAlerts.unassignedBody : t.careAlerts.popupBody, { name: popup.mother_name })}</p>
                 <p className="mt-1 text-xs text-muted">{fill(t.careAlerts.raisedAt, { time: formatDateTime(popup.last_triggered_at) })}</p>
                 {popup.trigger_count > 1 && (
                   <p className="text-xs font-bold text-danger">
@@ -209,10 +222,10 @@ export function CareAlertCenter() {
                 variant="secondary"
                 onClick={() => {
                   void acknowledge(popup);
-                  navigate(alertLink(popup));
+                  follow(popup);
                 }}
               >
-                {popup.recipient_role === "doctor" ? t.careAlerts.openPatient : t.careAlerts.openStatus}
+                {alertLinkLabel(popup, t)}
               </Button>
               <Button onClick={() => void acknowledge(popup)}>{t.careAlerts.acknowledge}</Button>
             </div>
@@ -229,8 +242,8 @@ export function CareAlertCenter() {
           <div className="flex items-start gap-3">
             <HeartHandshake className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
             <div>
-              <h2 className="text-sm font-black text-ink">{t.careAlerts.motherNoteTitle}</h2>
-              <p className="mt-1 text-xs leading-5 text-muted">{t.careAlerts.motherNoteBody}</p>
+              <h2 className="text-sm font-black text-ink">{popup.unassigned ? t.careAlerts.motherNoTeamTitle : t.careAlerts.motherNoteTitle}</h2>
+              <p className="mt-1 text-xs leading-5 text-muted">{popup.unassigned ? t.careAlerts.motherNoTeamBody : t.careAlerts.motherNoteBody}</p>
             </div>
           </div>
           <div className="mt-4 flex flex-wrap justify-end gap-2">

@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -6,6 +6,7 @@ import { LanguageProvider } from "@/context/LanguageContext";
 import { api, type CareAlert, type CareAlertList } from "@/lib/api";
 import { AlertSoundSetting } from "./AlertSoundSetting";
 import { CareAlertCenter } from "./CareAlertCenter";
+import { UnassignedEmergencies } from "./UnassignedEmergencies";
 import * as chime from "./chime";
 
 const auth = vi.hoisted(() => ({ role: "doctor" as string }));
@@ -16,6 +17,7 @@ vi.mock("@/context/useAuth", () => ({
 beforeEach(() => {
   // Default: live stream unavailable, so the polling fallback is used.
   vi.spyOn(api, "careAlertStream").mockRejectedValue(new Error("offline"));
+  vi.spyOn(api, "openCareAlert").mockResolvedValue(undefined);
 });
 
 afterEach(() => {
@@ -35,8 +37,11 @@ function alert(extra: Partial<CareAlert> = {}): CareAlert {
     mother_id: "m1",
     mother_name: "Asha Rao",
     recipient_role: "doctor",
+    unassigned: false,
     delivered_at: "2026-12-04T10:00:05Z",
+    opened_at: null,
     acknowledged_at: null,
+    events: [{ id: "e1", source: "chat", created_at: "2026-12-04T10:00:00Z" }],
     ...extra,
   };
 }
@@ -120,13 +125,62 @@ describe("CareAlertCenter", () => {
     expect(play).not.toHaveBeenCalled();
   });
 
-  it("renders nothing for admins", () => {
+  it("shows the call-112 note, without an alarm, when a mother has no care team", async () => {
+    auth.role = "mother";
+    vi.spyOn(api, "careAlerts").mockResolvedValue({
+      alerts: [alert({ recipient_role: "mother", unassigned: true })],
+      unread_count: 1,
+      sound_enabled: true,
+    });
+    const play = vi.spyOn(chime, "startAlarm").mockImplementation(() => undefined);
+    renderCenter();
+    const note = await screen.findByRole("status");
+    expect(note).toHaveTextContent("Call 112 now");
+    expect(note).not.toHaveTextContent("has been notified");
+    expect(play).not.toHaveBeenCalled();
+  });
+
+  it("alerts admins about an unassigned emergency and lists it in the admin portal", async () => {
     auth.role = "admin";
-    const list = vi.spyOn(api, "careAlerts");
-    const { container } = renderCenter();
-    expect(list).not.toHaveBeenCalled();
-    expect(container.querySelector("[role=alertdialog]")).toBeNull();
-    expect(screen.queryByRole("alertdialog")).not.toBeInTheDocument();
+    vi.spyOn(api, "careAlerts").mockResolvedValue({
+      alerts: [alert({ recipient_role: "admin", unassigned: true })],
+      unread_count: 1,
+      sound_enabled: true,
+    });
+    const play = vi.spyOn(chime, "startAlarm").mockImplementation(() => undefined);
+    renderCenter();
+    const dialog = await screen.findByRole("alertdialog");
+    expect(dialog).toHaveTextContent("Unassigned emergency");
+    expect(dialog).toHaveTextContent("Asha Rao has no doctor or caregiver");
+    expect(play).toHaveBeenCalledTimes(1);
+    cleanup();
+    render(<LanguageProvider><UnassignedEmergencies /></LanguageProvider>);
+    expect(await screen.findByRole("region", { name: "Unassigned emergency" })).toHaveTextContent("Self-harm risk · Asha Rao");
+  });
+
+  it("splits New and Earlier, and logs an opening each time details are shown", async () => {
+    auth.role = "doctor";
+    vi.spyOn(api, "careAlerts").mockResolvedValue({
+      alerts: [alert(), alert({ id: "a2", mother_name: "Old Case", acknowledged_at: "2026-12-04T10:01:00Z" })],
+      unread_count: 1,
+      sound_enabled: false,
+    });
+    const open = vi.spyOn(api, "openCareAlert").mockResolvedValue(undefined);
+    renderCenter();
+    await screen.findByRole("alertdialog");
+    await userEvent.click(screen.getByRole("button", { name: /^Notifications/ }));
+    const fresh = within(screen.getByRole("region", { name: "New" }));
+    expect(within(screen.getByRole("region", { name: "Earlier" })).getByText(/Old Case/)).toBeInTheDocument();
+    expect(fresh.getByText("Not opened yet")).toBeInTheDocument();
+    expect(open).not.toHaveBeenCalled();
+    await userEvent.click(fresh.getByRole("button", { name: "View details" }));
+    expect(open).toHaveBeenCalledWith("a1");
+    expect(fresh.getByText(/Chat message/)).toBeInTheDocument();
+    expect(fresh.getByText(/You opened this/)).toBeInTheDocument();
+    await userEvent.click(fresh.getByRole("button", { name: "Hide details" }));
+    expect(open).toHaveBeenCalledTimes(1);
+    await userEvent.click(fresh.getByRole("button", { name: "View details" }));
+    expect(open).toHaveBeenCalledTimes(2);
   });
 
   it("portals the pop-up to the body so a filtered header cannot clip it, and scrolls inside when tall", async () => {

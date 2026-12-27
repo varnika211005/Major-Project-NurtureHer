@@ -486,6 +486,20 @@ export interface TranslationSchema {
   careAlerts: {
     title: string;
     bellLabel: string;
+    sectionNew: string;
+    sectionEarlier: string;
+    viewDetails: string;
+    hideDetails: string;
+    openedAt: string;
+    notOpened: string;
+    eventsTitle: string;
+    eventChat: string;
+    eventEpds: string;
+    motherNoTeamTitle: string;
+    motherNoTeamBody: string;
+    unassignedLabel: string;
+    unassignedBody: string;
+    openUnassigned: string;
     unreadCount: string;
     empty: string;
     popupHeading: string;

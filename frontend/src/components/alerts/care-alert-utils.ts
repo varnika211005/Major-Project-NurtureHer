@@ -15,13 +15,22 @@ export function minutesSpan(alert: CareAlert): number {
   return Math.max(1, Math.ceil(ms / 60_000));
 }
 
+export function alertLinkLabel(alert: CareAlert, t: TranslationSchema): string {
+  if (alert.recipient_role === "admin") return t.careAlerts.openUnassigned;
+  return alert.recipient_role === "doctor" ? t.careAlerts.openPatient : t.careAlerts.openStatus;
+}
+
 export function alertTypeLabel(type: CareAlertType, t: TranslationSchema): string {
   if (type === "self_harm") return t.careAlerts.typeSelfHarm;
   if (type === "high_depression") return t.careAlerts.typeDepression;
   return t.careAlerts.typeUrgent;
 }
 
+/** Fired whenever the alert list changes, so dashboards can refresh their own queues. */
+export const CARE_ALERTS_CHANGED_EVENT = "nurtureher:care-alerts-changed";
+
 export function alertLink(alert: CareAlert): string {
+  if (alert.recipient_role === "admin") return "/admin";
   if (alert.recipient_role === "doctor") return `/doctor?patient=${encodeURIComponent(alert.mother_id)}`;
   return `/caregiver?tab=shared-status&mother=${encodeURIComponent(alert.mother_id)}`;
 }

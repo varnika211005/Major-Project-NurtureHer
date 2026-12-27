@@ -36,6 +36,11 @@ export function unlockChime(): void {
   }
 }
 
+/** After signing in, the login click already allows audio, so the first alert can sound without another click. */
+export function unlockChimeIfAllowed(): void {
+  if (navigator.userActivation?.hasBeenActive) unlockChime();
+}
+
 /** One alarm burst; returns false when sound is unavailable or still blocked by the browser. */
 export function playAlarmBurst(): boolean {
   if (!ctx || ctx.state !== "running") return false;

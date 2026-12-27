@@ -366,10 +366,17 @@ export type CareAlert = {
   trigger_count: number;
   mother_id: string;
   mother_name: string;
-  recipient_role: "doctor" | "caregiver" | "mother";
+  recipient_role: "doctor" | "caregiver" | "mother" | "admin";
+  /** No doctor or consented caregiver could be notified, so admins follow up. */
+  unassigned: boolean;
   delivered_at: string | null;
+  opened_at: string | null;
   acknowledged_at: string | null;
+  events: CareAlertEvent[];
 };
+
+/** One emergency trigger. Never carries the message text. */
+export type CareAlertEvent = { id: string; source: "chat" | "epds"; created_at: string };
 
 export type CareAlertList = { alerts: CareAlert[]; unread_count: number; sound_enabled: boolean };
 
@@ -687,6 +694,7 @@ export const api = {
   careAlerts: () => request<CareAlertList>("/care-alerts"),
   /** Live alert stream (SSE over fetch so the Bearer token stays in a header). Resolves when the server closes it. */
   careAlertStream: (onAlerts: (data: CareAlertList) => void, signal: AbortSignal) => streamCareAlerts(onAlerts, signal),
+  openCareAlert: (alertId: string) => request<void>(`/care-alerts/${alertId}/open`, { method: "POST" }),
   acknowledgeCareAlert: (alertId: string) => request<void>(`/care-alerts/${alertId}/acknowledge`, { method: "POST" }),
   careAlertPreferences: () => request<{ sound_enabled: boolean }>("/care-alerts/preferences"),
   setCareAlertSound: (sound_enabled: boolean) =>

@@ -760,7 +760,7 @@ export function SettingsPage() {
             <LanguageSelector />
           </div>
         </Card>
-        {(user?.role === "doctor" || user?.role === "caregiver") && <AlertSoundSetting />}
+        {(user?.role === "doctor" || user?.role === "caregiver" || user?.role === "admin") && <AlertSoundSetting />}
         <Card className="p-6">
           <SectionHeader title="Account Session" subtitle="Sign out of your active NurtureHer account on this device" />
           <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
