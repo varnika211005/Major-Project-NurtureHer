@@ -7,6 +7,7 @@ import { cycleLayout, cycleSummary, dayNumberToDate, parseIsoDay, phaseSegments,
 import { formatDate } from "@/lib/locale";
 import { cn } from "@/lib/utils";
 import { CELL_CLASS } from "@/components/cycle/styles";
+import { riskTier, TIER_ORDER } from "@/components/pcos/pcos-history";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -277,7 +278,7 @@ function Sparkline({ data, max, color, id }: { data: { label: string; value: num
             content={({ active, payload }) =>
               active && payload?.length ? (
                 <div className="rounded-xl border border-lavender-200 bg-white/95 px-2.5 py-1.5 text-[11px] font-bold text-ink shadow-soft dark:border-white/10 dark:bg-card dark:text-white">
-                  {payload[0].payload.label}: {payload[0].payload.value}
+                  {payload[0].payload.label}: {payload[0].payload.text ?? payload[0].payload.value}
                 </div>
               ) : null
             }
@@ -298,7 +299,9 @@ function ScreeningsPanel({ pcosHistory, ppdHistory, analytics, translateRisk }: 
   const pcosRisk = pcosHistory[0]?.risk_level ?? analytics?.pcos_latest?.risk_level ?? null;
   const pcosTrend = chronological(pcosHistory).map((p) => ({
     label: formatDate(p.created_at, { month: "short", day: "numeric" }),
-    value: Math.round(p.probability * 100),
+    // She sees the risk tier, never the exact probability.
+    value: TIER_ORDER[riskTier(p.risk_level)] + 1,
+    text: t.pcosHistory.risk[riskTier(p.risk_level)],
   }));
   const ppdScore = ppdHistory[0]?.epds_score ?? analytics?.ppd_latest?.epds_score ?? null;
   const ppdRisk = ppdHistory[0]?.risk_level ?? analytics?.ppd_latest?.risk_level ?? null;
@@ -323,7 +326,7 @@ function ScreeningsPanel({ pcosHistory, ppdHistory, analytics, translateRisk }: 
           {t.dashboard.pcosRiskNote}
           {pcosHistory.length > 0 ? ` · ${pcosHistory.length} screening${pcosHistory.length === 1 ? "" : "s"}` : ""}
         </p>
-        <Sparkline data={pcosTrend} max={100} color="#9A5560" id="pcosTrendFill" />
+        <Sparkline data={pcosTrend} max={3} color="#9A5560" id="pcosTrendFill" />
         <Button size="sm" variant="ghost" className="mt-1 px-0 text-xs text-primary" onClick={() => navigate("/pcos")}>
           Screen now <ChevronRight className="ml-0.5 h-3 w-3" />
         </Button>

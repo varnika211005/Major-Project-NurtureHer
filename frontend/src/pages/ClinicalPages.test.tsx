@@ -179,15 +179,12 @@ describe("PCOSPage form", () => {
       pimples: true,
     });
 
-    // Result reflects the returned prediction (risk, probability, recommendations).
+    // The mother sees the returned tier and its meaning, never the exact probability.
     expect(await screen.findByText("Model-based screening estimate")).toBeInTheDocument();
     expect(screen.queryByText("Validated Screening")).not.toBeInTheDocument();
-    expect(screen.getByText(/Moderate screening risk detected/)).toBeInTheDocument();
-    expect(screen.getByText("Moderate Risk")).toBeInTheDocument();
-    // Probability surfaces in both the gauge and the new history row.
-    expect(screen.getAllByText("42%")).toHaveLength(2);
-    // History updated with the new screening.
-    expect(screen.getByText("Moderate")).toBeInTheDocument();
+    // Once in the result and once in the updated history.
+    expect(screen.getAllByText("Moderate risk")).toHaveLength(2);
+    expect(screen.queryByText(/42/)).not.toBeInTheDocument();
   });
 
   it("clears inputs after success without erasing the result", async () => {
@@ -204,7 +201,7 @@ describe("PCOSPage form", () => {
     expect(screen.getByLabelText("Excess hair growth")).not.toBeChecked();
     // Displayed result and history survive the reset.
     expect(screen.getByText("Model-based screening estimate")).toBeInTheDocument();
-    expect(screen.getByText("Moderate")).toBeInTheDocument();
+    expect(screen.getAllByText("Moderate risk")).toHaveLength(2);
   });
 
   it("keeps user input and reports an error when prediction fails", async () => {

@@ -1,6 +1,8 @@
 /** The rotating daily check-in topics (same keys as the API). */
 export type CheckinTopic = "sleep" | "energy" | "mood" | "support" | "bonding" | "appetite" | "worry";
 
+export type RiskTier = "low" | "moderate" | "high";
+
 export interface TranslationSchema {
   common: {
     appName: string;
@@ -614,5 +616,40 @@ export interface TranslationSchema {
     questions: Record<CheckinTopic, string>;
     tips: Record<CheckinTopic, string>;
     help: Record<CheckinTopic, [string, string]>;
+  };
+  pcosHistory: {
+    title: string;
+    emptyTitle: string;
+    emptyBody: string;
+    take: string;
+    factorsTitle: string;
+    raises: string;
+    lowers: string;
+    noFactors: string;
+    shared: string;
+    notShared: string;
+    same: string;
+    lower: string;
+    higher: string;
+    details: string;
+    hideDetails: string;
+    nextTitle: string;
+    retake: string;
+    retakeNow: string;
+    retakeLater: string;
+    print: string;
+    yes: string;
+    no: string;
+    regular: string;
+    irregular: string;
+    days: string;
+    notDiagnosis: string;
+    reportTitle: string;
+    trendLabel: string;
+    risk: Record<RiskTier, string>;
+    meaning: Record<RiskTier, string>;
+    next: Record<RiskTier, string>;
+    /** Keyed by the model's feature names (app/ml/preprocessing.py). */
+    factors: Record<string, string>;
   };
 }

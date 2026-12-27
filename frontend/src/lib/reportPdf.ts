@@ -350,6 +350,8 @@ export interface PrintableReportWindowOptions {
     type: string;
     date: string;
     risk_level: string;
+    /** Badge colour when risk_level is a translated label. */
+    risk_tier?: string;
     score: string;
     recommendations?: string;
     sentiment?: string;
@@ -366,8 +368,9 @@ export function generatePrintableReportWindow(options: PrintableReportWindowOpti
 
   const reportsHtml = options.reports
     .map((r) => {
-      const isHigh = r.risk_level.toLowerCase().includes("high");
-      const isMod = r.risk_level.toLowerCase().includes("mod");
+      const tier = (r.risk_tier ?? r.risk_level).toLowerCase();
+      const isHigh = tier.includes("high");
+      const isMod = tier.includes("mod");
       const badgeBg = isHigh ? "#FEE2E2" : isMod ? "#FEF3C7" : "#CCFBF1";
       const badgeColor = isHigh ? "#DC2626" : isMod ? "#D97706" : "#0D9488";
 

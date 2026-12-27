@@ -79,7 +79,15 @@ export type Symptom = { id: string; fatigue: boolean; headache: boolean; sleep_i
 export type Journal = { id: string; title: string; content: string; created_at: string };
 export type Cycle = { id: string; last_period_date: string; cycle_length: number; next_period_prediction: string; created_at: string };
 export type CyclePrediction = Cycle & { ovulation_prediction: string; fertility_window_start: string; fertility_window_end: string };
-export type PCOSPrediction = { id: string; risk_level: string; probability: number; recommendations: string; created_at: string };
+export type PCOSPrediction = {
+  id: string;
+  risk_level: string;
+  probability: number;
+  recommendations: string;
+  /** Top SHAP contributions; null for screenings made before explanations were saved. */
+  top_factors?: Array<{ feature: string; value: number; shap_value: number }> | null;
+  created_at: string;
+};
 export type PCOSPredictPayload = {
   age: number;
   bmi: number;

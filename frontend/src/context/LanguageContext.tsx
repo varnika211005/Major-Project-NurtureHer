@@ -5,16 +5,16 @@ import { LanguageContext, LANGUAGE_STORAGE_KEY } from "./language-context";
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
   const [language, setLanguageState] = useState<LanguageCode>(() => {
     const saved = localStorage.getItem(LANGUAGE_STORAGE_KEY) as LanguageCode | null;
-    if (saved && SUPPORTED_LANGUAGES.some((item) => item.code === saved)) {
-      return saved;
-    }
-    return DEFAULT_LANGUAGE;
+    const initial = saved && SUPPORTED_LANGUAGES.some((item) => item.code === saved) ? saved : DEFAULT_LANGUAGE;
+    // Before the first render, because dates are formatted in the document's language.
+    document.documentElement.lang = initial;
+    return initial;
   });
 
   const setLanguage = (lang: LanguageCode) => {
-    setLanguageState(lang);
-    localStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
     document.documentElement.lang = lang;
+    localStorage.setItem(LANGUAGE_STORAGE_KEY, lang);
+    setLanguageState(lang);
   };
 
   useEffect(() => {

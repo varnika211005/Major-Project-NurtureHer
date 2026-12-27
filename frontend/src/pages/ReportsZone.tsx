@@ -23,7 +23,9 @@ export function ReportsZone() {
       setLoading(true);
       try {
         const res = await api.reports();
-        setReports(res.reports);
+        // Mothers see the PCOS risk tier, not the exact probability.
+        const hideProbability = user?.role === "mother";
+        setReports(res.reports.map((r) => (hideProbability && r.type.includes("PCOS") ? { ...r, score: r.risk_level } : r)));
       } catch {
         setReports([]);
       } finally {
@@ -31,7 +33,7 @@ export function ReportsZone() {
       }
     }
     void loadReports();
-  }, []);
+  }, [user?.role]);
 
   const filteredReports = useMemo(() => {
     return reports.filter((report) => {
@@ -60,7 +62,7 @@ export function ReportsZone() {
       },
       contributingFactors: report.type.includes("PCOS")
         ? [
-            { label: "Screening Probability", value: report.score, note: "Calibrated screening risk index" },
+            ...(user?.role === "mother" ? [] : [{ label: "Screening Probability", value: report.score, note: "Calibrated screening risk index" }]),
             { label: "Assessed Risk Level", value: report.risk_level.toUpperCase(), note: "Indication requiring clinical follow-up" },
           ]
         : [

@@ -1,6 +1,7 @@
 function activeLocale(): string {
   if (typeof document !== "undefined" && document.documentElement.lang) {
-    return document.documentElement.lang;
+    // Indian English, so dates read "26 Dec 2026" rather than "Dec 26, 2026".
+    return document.documentElement.lang === "en" ? "en-IN" : document.documentElement.lang;
   }
   return "en-IN";
 }
