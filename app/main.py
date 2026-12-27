@@ -1,3 +1,4 @@
+import logging
 import secrets
 from contextlib import asynccontextmanager
 
@@ -28,6 +29,25 @@ if settings.sentry_dsn:
     sentry_sdk.init(dsn=settings.sentry_dsn, traces_sample_rate=settings.sentry_traces_sample_rate, environment=settings.environment)
 
 
+def should_seed_demo_users() -> bool:
+    """Only when ENVIRONMENT=development is set explicitly.
+
+    The demo passwords are public, so a server that merely forgot to set ENVIRONMENT must not get them.
+    """
+    return "environment" in settings.model_fields_set and settings.environment.lower() == "development"
+
+
+async def seed_demo_users() -> None:
+    if not should_seed_demo_users():
+        return
+    try:
+        from scripts.seed import seed_demo_if_missing
+
+        await seed_demo_if_missing()
+    except Exception:
+        logging.getLogger(__name__).exception("Demo user seeding failed; the API will start without it")
+
+
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     try:
@@ -35,8 +55,8 @@ async def lifespan(_: FastAPI):
             await conn.run_sync(Base.metadata.create_all)
             await conn.run_sync(ensure_sqlite_schema)
     except Exception as exc:
-        import logging
         logging.getLogger(__name__).warning("Database initialization in lifespan warning: %s", exc)
+    await seed_demo_users()
     yield
     await close_redis()
 

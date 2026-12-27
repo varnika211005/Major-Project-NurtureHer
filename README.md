@@ -64,7 +64,9 @@ Copy-Item .env.example .env            # change the @db and redis hosts to local
 python -m venv .venv; .\.venv\Scripts\Activate.ps1
 pip install -r requirements.txt
 alembic upgrade head
-$env:NURTUREHER_DEMO_PASSWORD = "<choose-a-local-password>"; python scripts/seed.py
+# Demo users are created on first startup when .env has ENVIRONMENT=development (never in production).
+# Optional: choose their password before the first start (default: DEV_FALLBACK_PASSWORD in scripts/seed.py)
+$env:NURTUREHER_DEMO_PASSWORD = "<choose-a-local-password>"
 python -m uvicorn app.main:app --host 127.0.0.1 --port 8000 --reload   # API docs at /docs
 
 # Frontend

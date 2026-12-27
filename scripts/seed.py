@@ -24,6 +24,7 @@ from app.core.config import settings  # noqa: E402
 
 
 DEV_FALLBACK_PASSWORD = "Password123!"
+DEMO_EMAILS = ("doctor@nurtureher.com", "mother@nurtureher.com", "caregiver@nurtureher.com", "admin@nurtureher.com")
 WEAK_PASSWORDS = {DEV_FALLBACK_PASSWORD.lower(), "password", "changeme", "admin123"}
 
 
@@ -79,6 +80,19 @@ async def ensure_user(db, email: str, name: str, password: str, role: UserRole) 
     db.add(new_user)
     await db.flush()
     return new_user
+
+
+async def seed_demo_if_missing() -> bool:
+    """Seed the demo data when any demo account is absent. Returns True if seeding ran.
+
+    Existing installs are left untouched, so edits to the demo accounts survive restarts.
+    """
+    async with AsyncSessionLocal() as db:
+        found = set(await db.scalars(select(User.email).where(User.email.in_(DEMO_EMAILS))))
+    if found == set(DEMO_EMAILS):
+        return False
+    await main()
+    return True
 
 
 async def ensure_content(db, title: str, description: str, category: str, video_url: str | None = None) -> None:
@@ -160,10 +174,7 @@ async def main() -> None:
                 )
             )
 
-        if settings.environment.lower() == "production":
-            print("Verified demo users: Mother, Doctor, Caregiver, Admin (passwords from environment)")
-        else:
-            print(f"Verified demo users: Mother, Doctor, Caregiver, Admin (pwd: {demo_pwd})")
+        print("Verified demo users: Mother, Doctor, Caregiver, Admin")
 
         # 2. Seed Mother Profile
         existing_profile = await db.scalar(select(MotherProfile).where(MotherProfile.user_id == mother.id))
