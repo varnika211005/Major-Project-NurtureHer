@@ -1,3 +1,4 @@
+import { tr } from "@/i18n/tr";
 import { EducationalResource } from "./api";
 
 const DB_NAME = "nurtureher_offline_library";
@@ -39,7 +40,7 @@ function isIndexedDBAvailable(): boolean {
 
 export function openOfflineDB(): Promise<IDBDatabase> {
   if (!isIndexedDBAvailable()) {
-    return Promise.reject(new Error("IndexedDB is not available in this environment"));
+    return Promise.reject(new Error(tr("Offline storage is not available in this browser.")));
   }
 
   return new Promise((resolve, reject) => {
@@ -184,7 +185,7 @@ export async function downloadVideoForOffline(
   signal?: AbortSignal,
 ): Promise<OfflineResourceRecord> {
   if (!resource.video_url) {
-    throw new Error("This video does not have an approved downloadable source file.");
+    throw new Error(tr("This video does not have an approved downloadable source file."));
   }
 
   // Initial downloading state record
@@ -214,7 +215,7 @@ export async function downloadVideoForOffline(
   try {
     const response = await fetch(resource.video_url, { signal });
     if (!response.ok) {
-      throw new Error(`Server returned HTTP ${response.status} ${response.statusText}`);
+      throw new Error(tr("Server error ({0})", response.status));
     }
 
     const contentLengthHeader = response.headers.get("Content-Length");
@@ -248,7 +249,7 @@ export async function downloadVideoForOffline(
 
     const videoBlob = new Blob(chunks as unknown as BlobPart[], { type: "video/mp4" });
     if (receivedBytes <= 0 || videoBlob.size <= 0) {
-      throw new Error("Downloaded video file is empty or corrupted.");
+      throw new Error(tr("Downloaded video file is empty or corrupted."));
     }
 
     const completedRecord: OfflineResourceRecord = {
@@ -269,7 +270,7 @@ export async function downloadVideoForOffline(
     const failedRecord: OfflineResourceRecord = {
       ...initialRecord,
       download_status: isAbort ? "interrupted" : "failed",
-      error_message: isAbort ? "Download paused/cancelled" : err instanceof Error ? err.message : "Download failed",
+      error_message: isAbort ? tr("Download paused/cancelled") : err instanceof Error ? err.message : tr("Download failed"),
     };
     await putOfflineRecord(failedRecord);
     throw err;

@@ -514,6 +514,8 @@ export function SiteFooter({
   footTag,
   exploreLabel,
   accountLabel,
+  loginLabel,
+  registerLabel,
   contactLabel,
   navLinks,
   contactLines,
@@ -522,6 +524,8 @@ export function SiteFooter({
   footTag: string;
   exploreLabel: string;
   accountLabel: string;
+  loginLabel: string;
+  registerLabel: string;
   contactLabel: string;
   navLinks: { label: string; href: string }[];
   contactLines: string[];
@@ -559,8 +563,8 @@ export function SiteFooter({
               {accountLabel}
             </div>
             <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 10, fontSize: 15 }}>
-              <Link to="/login">Login</Link>
-              <Link to="/register">Register</Link>
+              <Link to="/login">{loginLabel}</Link>
+              <Link to="/register">{registerLabel}</Link>
             </div>
           </div>
           <div style={{ flex: "0 1 220px" }}>

@@ -1,3 +1,4 @@
+import { languageName } from "@/i18n/languages";
 import { tr } from "@/i18n/tr";
 import { useTr } from "@/i18n/useTr";
 import { useEffect, useState } from "react";
@@ -311,7 +312,7 @@ export function AdminDashboard() {
                         </span>
                       </td>
                       <td className="px-4 py-3.5 font-semibold uppercase text-muted">
-                        {user.preferred_language || "en"}
+                        {tr(languageName(user.preferred_language || "en"))}
                       </td>
                       <td className="px-4 py-3.5">
                         <span

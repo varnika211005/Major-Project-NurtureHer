@@ -151,12 +151,12 @@ export function DistrictAnalyticsPage() {
           <ResponsiveContainer width="100%" height={280}>
             <BarChart data={riskByDistrict}>
               <CartesianGrid strokeDasharray="3 3" stroke="rgba(148, 130, 158, 0.2)" />
-              <XAxis dataKey="district" tick={{ fill: "#7B6874", fontSize: 11 }} />
+              <XAxis dataKey="district" tickFormatter={(name: string) => tr(name)} tick={{ fill: "#7B6874", fontSize: 11 }} />
               <YAxis tick={{ fill: "#7B6874", fontSize: 11 }} />
-              <Tooltip />
+              <Tooltip labelFormatter={(name) => tr(String(name))} />
               <Legend />
-              <Bar dataKey="pcosHigh" stackId="a" fill="#C084FC" name="PCOS high-risk" radius={[0, 0, 0, 0]} />
-              <Bar dataKey="ppdHigh" stackId="a" fill="#EC4899" name="PPD high-risk" radius={[10, 10, 0, 0]} />
+              <Bar dataKey="pcosHigh" stackId="a" fill="#C084FC" name={tr("PCOS high-risk")} radius={[0, 0, 0, 0]} />
+              <Bar dataKey="ppdHigh" stackId="a" fill="#EC4899" name={tr("PPD high-risk")} radius={[10, 10, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         </Card>

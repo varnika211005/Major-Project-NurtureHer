@@ -479,7 +479,7 @@ export function PPDPage() {
         },
       ],
       disclaimer:
-        "NON-DIAGNOSTIC SCREENING REPORT: The EPDS is an internationally validated screening questionnaire designed to identify women who may be experiencing postpartum depression or anxiety. It does not replace a psychiatric or clinical diagnostic interview. If you or someone you know is in crisis, call emergency services 112 immediately.",
+        tr("NON-DIAGNOSTIC SCREENING REPORT: The EPDS is an internationally validated screening questionnaire designed to identify women who may be experiencing postpartum depression or anxiety. It does not replace a psychiatric or clinical diagnostic interview. If you or someone you know is in crisis, call emergency services 112 immediately."),
     });
   };
 

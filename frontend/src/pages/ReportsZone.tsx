@@ -10,7 +10,15 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
+import { formatDate } from "@/lib/locale";
 import { exportReportsToCsv, printOrSaveClinicalReport } from "@/lib/reportPdf";
+
+/** The API sends "Dec 03, 2026 - 19:19"; show it in the chosen language. */
+function reportDate(value: string): string {
+  const date = new Date(value.replace(" - ", " "));
+  if (Number.isNaN(date.getTime())) return value;
+  return formatDate(date, { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
+}
 
 export function ReportsZone() {
   useTr();
@@ -57,7 +65,7 @@ export function ReportsZone() {
       reportTitle: tr(report.title),
       reportType: report.type.includes("PCOS") ? "PCOS Screening" : "PPD Screening",
       patientName: user?.name || tr("Patient"),
-      dateGenerated: report.date,
+      dateGenerated: reportDate(report.date),
       primaryMetric: {
         label: tr(report.type),
         value: tr(report.score),
@@ -191,7 +199,7 @@ export function ReportsZone() {
                   <div>
                     <Badge className="mb-1">{tr(report.type)}</Badge>
                     <h3 className="font-black text-ink dark:text-white">{tr(report.title)}</h3>
-                    <p className="text-xs text-muted dark:text-white/50">{report.date}</p>
+                    <p className="text-xs text-muted dark:text-white/50">{reportDate(report.date)}</p>
                   </div>
                 </div>
                 {getRiskBadge(report.risk_level)}
@@ -235,7 +243,7 @@ export function ReportsZone() {
               <div>
                 <Badge>{tr(activeReportModal.type)}</Badge>
                 <h2 className="mt-2 text-xl font-black text-ink dark:text-white">{tr(activeReportModal.title)}</h2>
-                <p className="text-xs text-muted">{activeReportModal.date}</p>
+                <p className="text-xs text-muted">{reportDate(activeReportModal.date)}</p>
               </div>
               {getRiskBadge(activeReportModal.risk_level)}
             </div>
@@ -249,7 +257,7 @@ export function ReportsZone() {
               <div className="rounded-2xl border border-lavender-200/80 p-4 dark:border-white/10">
                 <p className="text-xs font-bold uppercase text-muted">{tr("Clinical Recommendations")}</p>
                 <p className="mt-1 text-sm leading-6 text-ink dark:text-white/80">
-                  {activeReportModal.recommendations || tr("Consult with a doctor or certified healthcare specialist for clinical assessment.")}
+                  {tr(activeReportModal.recommendations) || tr("Consult with a doctor or certified healthcare specialist for clinical assessment.")}
                 </p>
               </div>
 

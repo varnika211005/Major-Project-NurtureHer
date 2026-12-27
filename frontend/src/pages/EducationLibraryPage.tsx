@@ -69,12 +69,12 @@ function getLanguageDisplay(langCode?: string | null): { code: string; label: st
   }
   const code = langCode.toLowerCase().trim();
   const map: Record<string, string> = {
-    en: "English",
-    hi: "Hindi (हिन्दी)",
-    kn: "Kannada (ಕನ್ನಡ)",
-    ta: "Tamil (தமிழ்)",
-    te: "Telugu (తెలుగు)",
-    ml: "Malayalam (മലയാളം)",
+    en: tr("English"),
+    hi: `${tr("Hindi")} (हिन्दी)`,
+    kn: `${tr("Kannada")} (ಕನ್ನಡ)`,
+    ta: `${tr("Tamil")} (தமிழ்)`,
+    te: `${tr("Telugu")} (తెలుగు)`,
+    ml: `${tr("Malayalam")} (മലയാളം)`,
   };
   if (map[code]) {
     return { code, label: map[code], verified: true };
@@ -516,7 +516,7 @@ export function EducationLibraryPage() {
               >
                 {SUPPORTED_LIBRARY_LANGUAGES.map((lang) => (
                   <option key={lang.code} value={lang.code}>
-                    {tr(lang.name)} {lang.nativeName !== lang.name ? `(${lang.nativeName})` : ""}
+                    {tr(lang.name)} {lang.code !== "all" && lang.nativeName !== lang.name ? `(${lang.nativeName})` : ""}
                   </option>
                 ))}
               </select>
@@ -559,7 +559,7 @@ export function EducationLibraryPage() {
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={tr("Search {0}...", activeTab === "offline" ? tr("offline downloads") : activeTab)}
+            placeholder={tr("Search {0}...", activeTab === "offline" ? tr("offline downloads") : activeTab === "videos" ? tr("Videos") : tr("Articles"))}
             className="pl-10 text-sm"
           />
         </div>
@@ -578,7 +578,7 @@ export function EducationLibraryPage() {
                     : "bg-surface text-muted hover:bg-sand/60 dark:bg-slate-800"
                 }`}
               >
-                {mode}
+                {tr(mode)}
               </button>
             ))}
           </div>
@@ -636,7 +636,7 @@ export function EducationLibraryPage() {
                     <div className="relative aspect-video w-full overflow-hidden bg-slate-100 dark:bg-slate-800">
                       <img
                         src={video.thumbnail_url || "/nurtureher-logo.png"}
-                        alt={video.title}
+                        alt={tr(video.title)}
                         className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent" />
@@ -719,7 +719,7 @@ export function EducationLibraryPage() {
 
                       <div className="mt-3 flex items-center justify-between border-t border-border/40 pt-3 text-[11px] text-muted dark:border-slate-800">
                         <span>{tr(video.author_publisher || tr("Clinical Advisory"))}</span>
-                        <span>{video.review_date}</span>
+                        <span>{tr(video.review_date)}</span>
                       </div>
 
                       {/* Download Progress Bar */}
@@ -843,7 +843,7 @@ export function EducationLibraryPage() {
 
                     <div className="mt-4 flex items-center justify-between border-t border-border/40 pt-3 text-[11px] text-muted dark:border-slate-800">
                       <span className="truncate max-w-[180px]">{tr(article.author_publisher)}</span>
-                      <span>{article.review_date}</span>
+                      <span>{tr(article.review_date)}</span>
                     </div>
 
                     <div className="mt-4 flex items-center gap-2">

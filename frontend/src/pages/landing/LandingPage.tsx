@@ -596,6 +596,8 @@ export default function LandingPage() {
         footTag={t.footTag}
         exploreLabel={t.explore}
         accountLabel={t.account}
+        loginLabel={t.login}
+        registerLabel={t.register}
         contactLabel={t.contact}
         navLinks={[{ label: t.navGuides, href: "#guides" }, { label: t.navWhy, href: "#why" }, { label: t.navPlat, href: "#platform" }, { label: t.navFaq, href: "#faq" }]}
         contactLines={t.ph}

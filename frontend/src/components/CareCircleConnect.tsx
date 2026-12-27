@@ -1,4 +1,4 @@
-import { tr } from "@/i18n/tr";
+import { msg, tr } from "@/i18n/tr";
 import { useTr } from "@/i18n/useTr";
 import type { IScannerControls } from "@zxing/browser";
 import { Camera, LoaderCircle, QrCode, Upload, X } from "lucide-react";
@@ -28,23 +28,23 @@ type ConnectState =
   | "camera-unavailable";
 
 const stateMessages: Record<ConnectState, string> = {
-  idle: "Scan the mother's CareCircle QR code or upload its image. Her approval is required before any shared information can be viewed.",
-  "starting-camera": "Starting your camera…",
-  scanning: "Camera is active. Point it at the mother's QR code.",
-  decoding: "Reading QR image locally…",
-  submitting: "Verifying the QR with NurtureHer…",
-  "checking-status": "Checking the request with NurtureHer…",
-  pending: "Request sent. The mother must approve it before any shared information is available.",
-  "pending-after-revocation": "Previous access was revoked. A new request is waiting for the mother's explicit approval; no shared information is available yet.",
-  approved: "This connection is approved. Only information the mother chose to share can be viewed.",
-  "approved-refresh-failed": "The connection is approved, but its permitted summary could not be refreshed. Use Mother's Permitted Status to retry.",
-  rejected: "The mother declined this access request. No health information is available.",
-  revoked: "The mother revoked this access. No health information is available.",
-  invalid: "This image does not contain a readable CareCircle QR code.",
-  expired: "This CareCircle QR code has expired. Ask the mother to display a current code.",
-  "invalid-token": "The QR code or access key is invalid. Check it and try again.",
-  "permission-denied": "Camera permission was denied. Allow camera access in your browser settings or upload the QR image instead.",
-  "camera-unavailable": "A camera is unavailable or blocked by this browser. Upload the QR image instead.",
+  idle: msg("Scan the mother's CareCircle QR code or upload its image. Her approval is required before any shared information can be viewed."),
+  "starting-camera": msg("Starting your camera…"),
+  scanning: msg("Camera is active. Point it at the mother's QR code."),
+  decoding: msg("Reading QR image locally…"),
+  submitting: msg("Verifying the QR with NurtureHer…"),
+  "checking-status": msg("Checking the request with NurtureHer…"),
+  pending: msg("Request sent. The mother must approve it before any shared information is available."),
+  "pending-after-revocation": msg("Previous access was revoked. A new request is waiting for the mother's explicit approval; no shared information is available yet."),
+  approved: msg("This connection is approved. Only information the mother chose to share can be viewed."),
+  "approved-refresh-failed": msg("The connection is approved, but its permitted summary could not be refreshed. Use Mother's Permitted Status to retry."),
+  rejected: msg("The mother declined this access request. No health information is available."),
+  revoked: msg("The mother revoked this access. No health information is available."),
+  invalid: msg("This image does not contain a readable CareCircle QR code."),
+  expired: msg("This CareCircle QR code has expired. Ask the mother to display a current code."),
+  "invalid-token": msg("The QR code or access key is invalid. Check it and try again."),
+  "permission-denied": msg("Camera permission was denied. Allow camera access in your browser settings or upload the QR image instead."),
+  "camera-unavailable": msg("A camera is unavailable or blocked by this browser. Upload the QR image instead."),
 };
 
 function extractToken(decodedText: string): string | null {

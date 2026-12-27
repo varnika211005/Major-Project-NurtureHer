@@ -189,7 +189,7 @@ export function AuthPage({
     if (reason instanceof Error) {
       if (reason.message === "Doctor account pending verification") return t.auth.doctorPending;
       if (reason.message === "This account is not available for the selected portal") return t.auth.portalMismatch;
-      return reason.message;
+      return tr(reason.message);
     }
     return t.auth.authError;
   }

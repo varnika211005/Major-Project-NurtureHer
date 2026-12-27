@@ -17,4 +17,9 @@ export const SUPPORTED_LANGUAGES: LanguageInfo[] = [
   { code: "ml", name: "Malayalam", nativeName: "മലയാളം", flag: "🇮🇳" },
 ];
 
+/** The English name for a stored language ("kn" or "Kannada"), to be shown with tr(). */
+export function languageName(value: string): string {
+  return SUPPORTED_LANGUAGES.find((language) => language.code === value)?.name ?? value;
+}
+
 export const DEFAULT_LANGUAGE: LanguageCode = "en";

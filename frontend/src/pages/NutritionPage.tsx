@@ -1,4 +1,4 @@
-import { tr } from "@/i18n/tr";
+import { msg, tr } from "@/i18n/tr";
 import { useTr } from "@/i18n/useTr";
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import {
@@ -101,15 +101,19 @@ function RecommendationBadge({ kind }: { kind: "doctor" | "ai" }) {
 function formatContextTag(tag: string) {
   const normalized = tag.trim().toLowerCase();
   const labels: Record<string, string> = {
-    pcos: "PCOS friendly",
-    ppd: "Mood & recovery",
-    postpartum: "Postpartum",
-    breastfeeding: "Breastfeeding",
-    trimester_1: "1st Trimester",
-    trimester_2: "2nd Trimester",
-    trimester_3: "3rd Trimester",
+    pcos: msg("PCOS friendly"),
+    ppd: msg("Mood & recovery"),
+    general: msg("General"),
+    pregnancy: msg("Pregnancy"),
+    postpartum: msg("Postpartum"),
+    pcos_screening: msg("PCOS screening"),
+    ppd_screening: msg("PPD screening"),
+    breastfeeding: msg("Breastfeeding"),
+    trimester_1: msg("1st Trimester"),
+    trimester_2: msg("2nd Trimester"),
+    trimester_3: msg("3rd Trimester"),
   };
-  return labels[normalized] ?? tag.replace(/_/g, " ");
+  return tr(labels[normalized] ?? tag.replace(/_/g, " "));
 }
 
 export function NutritionPage() {
@@ -265,7 +269,7 @@ function MotherNutritionPage() {
             {data.context.ppd_screening_recorded && (
               <p className="mt-3 text-xs text-muted">{tr("Food ideas are not treatment for postpartum depression; continue to use professional mental-health support when needed.")}</p>
             )}
-            <ul className="mt-3 space-y-1 text-xs leading-5 text-muted">{data.context_guidance.map((item) => <li key={item}>• {item}</li>)}</ul>
+            <ul className="mt-3 space-y-1 text-xs leading-5 text-muted">{data.context_guidance.map((item) => <li key={item}>• {tr(item)}</li>)}</ul>
             {showPreferences && (
               <form className="mt-4 grid gap-3 border-t border-lavender-200 pt-4 dark:border-white/10 md:grid-cols-2" onSubmit={(event) => void savePreferences(event)}>
                 <label className="text-xs font-bold text-muted">{tr("Food preferences (comma-separated)")}<Input className="mt-1" value={listText(preferences.dietary_preferences)} onChange={(event) => setPreferences({ ...preferences, dietary_preferences: splitCommaList(event.target.value) })} /></label>
@@ -560,7 +564,7 @@ function CaregiverNutritionPage() {
               {data.preferences.dietary_restrictions.map((item) => <Badge key={item}>{tr("Restriction: {0}", item)}</Badge>)}
               {data.preferences.allergies.map((item) => <Badge key={item}>{tr("Allergy: {0}", item)}</Badge>)}
             </div>
-            <ul className="mt-3 space-y-1 text-xs leading-5 text-muted">{data.context_guidance.map((item) => <li key={item}>• {item}</li>)}</ul>
+            <ul className="mt-3 space-y-1 text-xs leading-5 text-muted">{data.context_guidance.map((item) => <li key={item}>• {tr(item)}</li>)}</ul>
           </Card>
           {data.active_plan ? (
             <section className="space-y-4">

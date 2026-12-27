@@ -1,3 +1,4 @@
+import { tr } from "@/i18n/tr";
 import { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
 import { CloudOff, Download, WifiOff } from "lucide-react";
@@ -63,7 +64,7 @@ export function OfflineBanner() {
           className="inline-flex items-center gap-1 rounded-md bg-amber-200/60 px-2.5 py-0.5 text-xs font-bold text-amber-900 hover:bg-amber-300 dark:bg-amber-900/60 dark:text-amber-100"
         >
           <Download className="h-3 w-3" />
-          My Offline Library
+          {tr("My Offline Library")}
         </Link>
       )}
     </div>

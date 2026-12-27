@@ -549,17 +549,17 @@ export function CaregiverPage() {
   ];
 
   const SUPPORT_CHECKLIST = [
-    { id: "task1", label: tr("Ensure she drinks at least 8 glasses of clean water today"), category: "Hydration" },
-    { id: "task2", label: tr("Take over baby soothing so she gets 2-3 hours of uninterrupted sleep"), category: "Rest & Sleep" },
-    { id: "task3", label: tr("Provide warm, nutritious iron-rich meals without asking her to cook"), category: "Nutrition" },
-    { id: "task4", label: tr("Gently ask how she feels emotionally and listen without giving unsolicited advice"), category: "Emotional Care" },
-    { id: "task5", label: tr("Check on diaper, laundry, and household chores before she needs to request them"), category: "Household Support" },
+    { id: "task1", label: tr("Ensure she drinks at least 8 glasses of clean water today"), category: tr("Hydration") },
+    { id: "task2", label: tr("Take over baby soothing so she gets 2-3 hours of uninterrupted sleep"), category: tr("Rest & Sleep") },
+    { id: "task3", label: tr("Provide warm, nutritious iron-rich meals without asking her to cook"), category: tr("Nutrition") },
+    { id: "task4", label: tr("Gently ask how she feels emotionally and listen without giving unsolicited advice"), category: tr("Emotional Care") },
+    { id: "task5", label: tr("Check on diaper, laundry, and household chores before she needs to request them"), category: tr("Household Support") },
   ];
 
   const COMMUNICATION_TIPS = [
-    { doText: "Ask: 'I am here with you. What is one small thing I can take off your shoulders right now?'", dontText: "Don't say: 'You should be happy now that the baby is here.'" },
-    { doText: "Validate: 'It is completely normal to feel exhausted and overwhelmed. You are doing a wonderful job.'", dontText: "Don't say: 'Other mothers manage fine without complaining.'" },
-    { doText: "Action: 'I will watch the baby while you take a warm bath or rest quietly.'", dontText: "Don't say: 'Just tell me if you need help with anything.'" },
+    { doText: tr("Ask: 'I am here with you. What is one small thing I can take off your shoulders right now?'"), dontText: tr("Don't say: 'You should be happy now that the baby is here.'") },
+    { doText: tr("Validate: 'It is completely normal to feel exhausted and overwhelmed. You are doing a wonderful job.'"), dontText: tr("Don't say: 'Other mothers manage fine without complaining.'") },
+    { doText: tr("Action: 'I will watch the baby while you take a warm bath or rest quietly.'"), dontText: tr("Don't say: 'Just tell me if you need help with anything.'") },
   ];
 
   return (
@@ -670,11 +670,11 @@ export function CaregiverPage() {
                     <div key={idx} className="rounded-2xl border border-lavender-200/80 p-4 dark:border-white/10">
                       <div className="rounded-xl bg-emerald-50 p-3 text-xs dark:bg-emerald-950/20">
                         <p className="font-black text-emerald-800 dark:text-emerald-200">{tr("✅ WHAT TO SAY")}</p>
-                        <p className="mt-1 font-semibold text-emerald-900 dark:text-emerald-100">{tr(tip.doText)}</p>
+                        <p className="mt-1 font-semibold text-emerald-900 dark:text-emerald-100">{tip.doText}</p>
                       </div>
                       <div className="mt-3 rounded-xl bg-rose-50 p-3 text-xs dark:bg-rose-950/20">
                         <p className="font-black text-rose-800 dark:text-rose-200">{tr("❌ WHAT TO AVOID")}</p>
-                        <p className="mt-1 font-semibold text-rose-900 dark:text-rose-100">{tr(tip.dontText)}</p>
+                        <p className="mt-1 font-semibold text-rose-900 dark:text-rose-100">{tip.dontText}</p>
                       </div>
                     </div>
                   ))}
@@ -867,7 +867,7 @@ export function CaregiverPage() {
                           <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-bold text-primary">
                             <Video className="h-3.5 w-3.5" />{tr("Caregiver Video")}</span>
                           <span className="text-[11px] font-semibold text-muted">
-                            {LANGUAGE_NAMES[language] || language.toUpperCase()}
+                            {tr(LANGUAGE_NAMES[language] || language.toUpperCase())}
                           </span>
                         </div>
                         <h4 className="text-base font-black text-ink dark:text-white">{tr("Video in {0} Pending", LANGUAGE_NAMES[language] || language.toUpperCase())}</h4>
@@ -996,7 +996,7 @@ export function CaregiverPage() {
                           <span className="inline-flex items-center gap-1.5 rounded-full bg-accent/10 px-2.5 py-0.5 text-[11px] font-bold text-accent">
                             <BookOpen className="h-3.5 w-3.5" />{tr("Clinical Articles")}</span>
                           <span className="text-[11px] font-semibold text-muted">
-                            {LANGUAGE_NAMES[language] || language.toUpperCase()}
+                            {tr(LANGUAGE_NAMES[language] || language.toUpperCase())}
                           </span>
                         </div>
                         <h4 className="text-base font-black text-ink dark:text-white">{tr("Article in {0} Pending Translation", LANGUAGE_NAMES[language] || language.toUpperCase())}</h4>
@@ -1084,7 +1084,7 @@ export function CaregiverPage() {
                       }`}
                     >
                       <div>
-                        <Badge className="mb-1">{tr(task.category)}</Badge>
+                        <Badge className="mb-1">{task.category}</Badge>
                         <p className={`text-sm font-bold ${isChecked ? "line-through opacity-80" : ""}`}>
                           {tr(task.label)}
                         </p>
@@ -1516,7 +1516,7 @@ function CaregiverHerReachView() {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setUserCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-        setLocationLabel(`Current Location (${pos.coords.latitude.toFixed(3)}, ${pos.coords.longitude.toFixed(3)})`);
+        setLocationLabel(tr("Current Location ({0}, {1})", pos.coords.latitude.toFixed(3), pos.coords.longitude.toFixed(3)));
         setManualArea("");
         setLocationError("");
       },
@@ -1674,7 +1674,7 @@ function CaregiverHerReachView() {
             <div className="space-y-2">
               <p className="text-xs font-black text-amber-900 dark:text-amber-200">{tr("Live Maps Provider Status")}</p>
               <p className="text-xs leading-relaxed text-amber-800 dark:text-amber-300">
-                {providerStatus || tr("Live Google Places API is unconfigured. Direct Google Maps navigation links and verified public emergency helplines are available below.")}
+                {tr(providerStatus) || tr("Live Google Places API is unconfigured. Direct Google Maps navigation links and verified public emergency helplines are available below.")}
               </p>
               <Button
                 variant="secondary"

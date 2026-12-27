@@ -1,3 +1,4 @@
+import { tr } from "@/i18n/tr";
 import { useState, useRef, useEffect } from "react";
 import { Globe, Check, ChevronDown } from "lucide-react";
 import { useLanguage } from "@/context/useLanguage";
@@ -57,7 +58,7 @@ export function LanguageSelector({ compact = false, className }: { compact?: boo
               {currentLanguage.nativeName}
             </span>
             <span className="hidden text-xs font-semibold text-muted sm:inline">
-              ({currentLanguage.name})
+              ({tr(currentLanguage.name)})
             </span>
           </div>
         )}
@@ -104,7 +105,7 @@ export function LanguageSelector({ compact = false, className }: { compact?: boo
                           isSelected ? "text-onbrand/80" : "text-muted",
                         )}
                       >
-                        {item.name}
+                        {tr(item.name)}
                       </span>
                     </div>
                   </div>

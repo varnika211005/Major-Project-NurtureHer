@@ -47,7 +47,17 @@ function translateSentence(text: string): string {
 function lookup(text: string): string {
   if (active === "en" || !loaded[active]) return text;
   const whole = translateSentence(text);
-  return whole === text ? text.split(/(?<=[.!?])\s+/).map(translateSentence).join(" ") : whole;
+  if (whole !== text) return whole;
+  const sentences = text.split(/(?<=[.!?])\s+/);
+  const result: string[] = [];
+  // A phrase may hold several sentences, so take the longest known run each time.
+  for (let start = 0; start < sentences.length; ) {
+    let end = sentences.length;
+    while (end > start + 1 && translateSentence(sentences.slice(start, end).join(" ")) === sentences.slice(start, end).join(" ")) end--;
+    result.push(translateSentence(sentences.slice(start, end).join(" ")));
+    start = end;
+  }
+  return result.join(" ");
 }
 
 function fill(phrase: string, values: unknown[]): string {

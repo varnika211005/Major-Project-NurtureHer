@@ -1,3 +1,4 @@
+import { languageName } from "@/i18n/languages";
 import { tr } from "@/i18n/tr";
 import { useTr } from "@/i18n/useTr";
 import { useState, useEffect } from "react";
@@ -129,7 +130,7 @@ export function CaregiverProfile() {
                   <Badge className="bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 gap-1 inline-flex items-center">
                     <ShieldCheck className="h-3 w-3" />{" "}{tr("Verified Account")}</Badge>
                 </div>
-                <p className="mt-1 text-xs font-semibold text-muted dark:text-white/60">{tr("Caregiver ID:")}{" "}<span className="font-mono font-bold text-primary dark:text-lavender-300">{caregiverId}</span>{" "}{tr("· Language: {0}", preferredLanguage)}</p>
+                <p className="mt-1 text-xs font-semibold text-muted dark:text-white/60">{tr("Caregiver ID:")}{" "}<span className="font-mono font-bold text-primary dark:text-lavender-300">{caregiverId}</span>{" "}{tr("· Language: {0}", languageName(preferredLanguage))}</p>
               </div>
             </div>
 

@@ -148,7 +148,7 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
       (pos) => {
         const coords = { lat: pos.coords.latitude, lng: pos.coords.longitude };
         setUserCoords(coords);
-        setLocationLabel(`Current Location (${coords.lat.toFixed(3)}, ${coords.lng.toFixed(3)})`);
+        setLocationLabel(tr("Current Location ({0}, {1})", coords.lat.toFixed(3), coords.lng.toFixed(3)));
         setManualArea("");
       },
       (err) => {
@@ -275,7 +275,7 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
                               key={idx}
                               className="rounded-xl border border-lavender-200 bg-white px-2.5 py-1 text-[11px] font-bold text-muted dark:border-white/10 dark:bg-card dark:text-white/80"
                             >
-                              {type}
+                              {tr(type)}
                             </span>
                           ))}
                         </div>
@@ -426,7 +426,7 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
             <div className="space-y-2">
               <p className="text-xs font-black text-amber-900 dark:text-amber-200">{tr("Live Maps Provider Status")}</p>
               <p className="text-xs leading-relaxed text-amber-800 dark:text-amber-300">
-                {providerStatus || tr("Live Google Places API key is not configured in this environment. In accordance with clinical safety guidelines, no synthetic or fabricated facility results are generated.")}
+                {tr(providerStatus) || tr("Live Google Places API key is not configured in this environment. In accordance with clinical safety guidelines, no synthetic or fabricated facility results are generated.")}
               </p>
               <div className="pt-1">
                 <Button

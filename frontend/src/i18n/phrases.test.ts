@@ -14,22 +14,26 @@ const SRC = path.resolve(__dirname, "..");
 /** Every English phrase that is a literal in a tr("…") or msg("…") call, also inside `a ? "x" : "y"` and `a || "x"`. */
 function phrasesInSource(): string[] {
   const phrases = new Set<string>();
-  const collect = (node: ts.Node): void => {
-    if (ts.isStringLiteralLike(node)) phrases.add(node.text);
-    else if (ts.isParenthesizedExpression(node)) collect(node.expression);
-    else if (ts.isConditionalExpression(node)) [node.whenTrue, node.whenFalse].forEach(collect);
+  const add = (text: string, isValue: boolean) => {
+    if (!isValue || /^[A-Za-z][A-Za-z ]+$/.test(text)) phrases.add(text);
+  };
+  const collect = (node: ts.Node, isValue: boolean): void => {
+    if (ts.isStringLiteralLike(node)) add(node.text, isValue);
+    else if (ts.isParenthesizedExpression(node)) collect(node.expression, isValue);
+    else if (ts.isConditionalExpression(node)) [node.whenTrue, node.whenFalse].forEach((part) => collect(part, isValue));
     else if (
       ts.isBinaryExpression(node) &&
       [ts.SyntaxKind.BarBarToken, ts.SyntaxKind.QuestionQuestionToken].includes(node.operatorToken.kind)
     )
-      [node.left, node.right].forEach(collect);
+      [node.left, node.right].forEach((part) => collect(part, isValue));
   };
   for (const file of readdirSync(SRC, { recursive: true, encoding: "utf8" })) {
     if (!/\.tsx?$/.test(file) || /\.test\.tsx?$/.test(file)) continue;
     const source = ts.createSourceFile(file, readFileSync(path.join(SRC, file), "utf8"), ts.ScriptTarget.Latest, true);
     const visit = (node: ts.Node): void => {
-      if (ts.isCallExpression(node) && /^(tr|msg)$/.test(node.expression.getText(source)) && node.arguments[0]) {
-        collect(node.arguments[0]);
+      if (ts.isCallExpression(node) && /^(tr|msg)$/.test(node.expression.getText(source))) {
+        // Words passed as values count too: tr("{0} risk", up ? "raises" : "lowers").
+        node.arguments.forEach((argument, index) => collect(argument, index > 0));
       }
       ts.forEachChild(node, visit);
     };

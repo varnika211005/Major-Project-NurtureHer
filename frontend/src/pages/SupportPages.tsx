@@ -489,7 +489,7 @@ function StandardProfilePage() {
                       <input
                         type="text"
                         disabled
-                        value={profile?.custom_id || user?.custom_id || "DOC-Pending"}
+                        value={profile?.custom_id || user?.custom_id || tr("DOC-Pending")}
                         className="mt-1 w-full rounded-xl border border-lavender-200 bg-lavender-50 p-2.5 font-mono text-xs text-muted dark:border-white/10 dark:bg-white/5 dark:text-white/60"
                       />
                     </div>
@@ -499,7 +499,7 @@ function StandardProfilePage() {
                       <input
                         type="text"
                         disabled
-                        value={profile?.medical_license || user?.medical_license || "N/A"}
+                        value={profile?.medical_license || user?.medical_license || tr("Not provided")}
                         className="mt-1 w-full rounded-xl border border-lavender-200 bg-lavender-50 p-2.5 font-mono text-xs text-muted dark:border-white/10 dark:bg-white/5 dark:text-white/60"
                       />
                     </div>
@@ -579,7 +579,7 @@ function StandardProfilePage() {
                       <input
                         type="text"
                         disabled
-                        value={profile?.custom_id || user?.custom_id || "MTH-Pending"}
+                        value={profile?.custom_id || user?.custom_id || tr("MTH-Pending")}
                         className="mt-1 w-full rounded-xl border border-lavender-200 bg-lavender-50 p-2.5 font-mono text-xs text-muted dark:border-white/10 dark:bg-white/5 dark:text-white/60"
                       />
                     </div>

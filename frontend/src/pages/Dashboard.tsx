@@ -123,10 +123,8 @@ export function Dashboard() {
   const windowMoods = useMemo(() => filterByWindow(moods, timeFilter), [moods, timeFilter]);
   const windowSymptoms = useMemo(() => filterByWindow(symptoms, timeFilter), [symptoms, timeFilter]);
   const consistency = useMemo(() => trackingConsistency(moods, symptoms), [moods, symptoms]);
-  const recommendations = useMemo(
-    () => buildRecommendations({ moods, symptoms, cycles, analytics, ppdHistory }),
-    [moods, symptoms, cycles, analytics, ppdHistory],
-  );
+  // Not memoized: the texts are in the chosen language, so they must follow a language change.
+  const recommendations = buildRecommendations({ moods, symptoms, cycles, analytics, ppdHistory });
   const cycleDay = useMemo(() => {
     const start = parseIsoDay(prediction?.last_period_date);
     if (start === null || !prediction) return null;

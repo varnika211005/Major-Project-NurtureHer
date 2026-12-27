@@ -1,3 +1,4 @@
+import { tr } from "@/i18n/tr";
 import type { CheckinTopic } from "@/i18n/types";
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api/v1";
 
@@ -608,7 +609,7 @@ async function request<T>(path: string, init: RequestInit = {}, retry = true): P
   }
   if (!response.ok) {
     const body = await response.json().catch(() => null);
-    const message = parseApiErrorMessage(body?.detail, response.statusText || "Request failed");
+    const message = parseApiErrorMessage(body?.detail, response.statusText || tr("Request failed"));
     throw new Error(message);
   }
   if (response.status === 204) return undefined as T;
@@ -687,7 +688,7 @@ export const api = {
   chatVoice: (file: File, language: string, session_id?: string | null) => {
     const sp = new URLSearchParams({ language });
     if (session_id) sp.set("session_id", session_id);
-    return uploadMultipart<ChatMessage>(`/chat/voice?${sp.toString()}`, file, "Voice message failed");
+    return uploadMultipart<ChatMessage>(`/chat/voice?${sp.toString()}`, file, tr("Voice message failed"));
   },
   chatSessions: () => request<ChatSessionSummary[]>("/chat/sessions"),
   chatSessionMessages: (sessionId: string) => request<ChatMessage[]>(`/chat/sessions/${sessionId}`),
@@ -705,7 +706,7 @@ export const api = {
   caregiverVoiceChat: (file: File, language: string, session_id?: string | null) => {
     const sp = new URLSearchParams({ language });
     if (session_id) sp.set("session_id", session_id);
-    return uploadMultipart<CaregiverChatResponse>(`/caregiver/chat/voice?${sp.toString()}`, file, "Voice message failed");
+    return uploadMultipart<CaregiverChatResponse>(`/caregiver/chat/voice?${sp.toString()}`, file, tr("Voice message failed"));
   },
   caregiverChatSessions: () => request<ChatSessionSummary[]>("/caregiver/chat/sessions"),
   caregiverChatSessionMessages: (sessionId: string) =>
@@ -738,7 +739,7 @@ export const api = {
     request<CheckinToday>("/checkins/today", { method: "PUT", body: JSON.stringify(body) }),
   checkinVoice: (file: File, answer: { topic: CheckinTopic; score: number; language: string }) => {
     const sp = new URLSearchParams({ topic: answer.topic, score: String(answer.score), language: answer.language });
-    return uploadMultipart<CheckinToday>(`/checkins/today/voice?${sp.toString()}`, file, "Voice note failed");
+    return uploadMultipart<CheckinToday>(`/checkins/today/voice?${sp.toString()}`, file, tr("Voice note failed"));
   },
   skipCheckin: (topic: CheckinTopic) =>
     request<CheckinToday>("/checkins/today/skip", { method: "POST", body: JSON.stringify({ topic }) }),
@@ -822,7 +823,7 @@ export const api = {
     const sp = new URLSearchParams({ language });
     if (patient_id) sp.set("patient_id", patient_id);
     if (session_id) sp.set("session_id", session_id);
-    return uploadMultipart<DoctorChatResponse>(`/doctor/chat/voice?${sp.toString()}`, file, "Voice message failed");
+    return uploadMultipart<DoctorChatResponse>(`/doctor/chat/voice?${sp.toString()}`, file, tr("Voice message failed"));
   },
   doctorChatSessions: () => request<ChatSessionSummary[]>("/doctor/chat/sessions"),
   doctorChatSessionMessages: (sessionId: string) =>
@@ -957,14 +958,14 @@ async function uploadMultipart<T>(path: string, file: File, fallbackErr: string,
 }
 
 export async function uploadVoice(file: File, language: string) {
-  return uploadMultipart<ChatMessage>(`/chat/voice?language=${encodeURIComponent(language)}`, file, "Voice message failed");
+  return uploadMultipart<ChatMessage>(`/chat/voice?language=${encodeURIComponent(language)}`, file, tr("Voice message failed"));
 }
 
 export async function uploadCaregiverVoice(file: File, language: string) {
   return uploadMultipart<CaregiverChatResponse>(
     `/caregiver/chat/voice?language=${encodeURIComponent(language)}`,
     file,
-    "Caregiver voice message failed",
+    tr("Caregiver voice message failed"),
   );
 }
 
@@ -974,6 +975,6 @@ export async function uploadDoctorVoice(file: File, language: string, patientId?
   return uploadMultipart<DoctorChatResponse>(
     `/doctor/chat/voice?${params.toString()}`,
     file,
-    "Doctor voice message failed",
+    tr("Doctor voice message failed"),
   );
 }

@@ -253,7 +253,7 @@ export function DoctorDashboard() {
         })),
       ],
       disclaimer:
-        "CONFIDENTIAL MEDICAL SUMMARY: Generated via NurtureHer AI Provider Portal. This synthesis supports triage, multi-disciplinary consultations, and clinical decision making. It does not replace independent clinical evaluation or pathology.",
+        tr("CONFIDENTIAL MEDICAL SUMMARY: Generated via NurtureHer AI Provider Portal. This synthesis supports triage, multi-disciplinary consultations, and clinical decision making. It does not replace independent clinical evaluation or pathology."),
     });
   };
 
@@ -420,7 +420,7 @@ export function DoctorDashboard() {
               : "text-muted hover:text-ink"
                       }`}
                     >
-                      {lvl}
+                      {tr(lvl)}
                     </button>
                   ))}
                 </div>
@@ -898,7 +898,7 @@ function DoctorHerReachView() {
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         setUserCoords({ lat: pos.coords.latitude, lng: pos.coords.longitude });
-        setLocationLabel(`Current Location (${pos.coords.latitude.toFixed(3)}, ${pos.coords.longitude.toFixed(3)})`);
+        setLocationLabel(tr("Current Location ({0}, {1})", pos.coords.latitude.toFixed(3), pos.coords.longitude.toFixed(3)));
         setManualArea("");
       },
       (err) => {
@@ -1033,7 +1033,7 @@ function DoctorHerReachView() {
             <div className="space-y-2">
               <p className="text-xs font-black text-orange-800 dark:text-orange-200">{tr("Live Maps Provider Status")}</p>
               <p className="text-xs leading-relaxed text-orange-800 dark:text-orange-300">
-                {providerStatus || tr("Live Google Places API is unconfigured in this environment. In adherence to clinical data integrity, synthetic facility records are never generated.")}
+                {tr(providerStatus) || tr("Live Google Places API is unconfigured in this environment. In adherence to clinical data integrity, synthetic facility records are never generated.")}
               </p>
               <Button
                 variant="secondary"
