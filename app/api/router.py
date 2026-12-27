@@ -8,6 +8,7 @@ from app.api.routes import (
     caregiver,
     caregiver_chat,
     chat,
+    checkins,
     cycle,
     doctor,
     doctor_chat,
@@ -40,3 +41,4 @@ api_router.include_router(notifications.router)
 api_router.include_router(education.router)
 api_router.include_router(messages.router)
 api_router.include_router(care_alerts.router)
+api_router.include_router(checkins.router)

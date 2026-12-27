@@ -249,6 +249,53 @@ def ensure_sqlite_schema(sync_conn) -> None:
         if "opened_at" not in recipient_cols:
             sync_conn.execute(text("ALTER TABLE care_alert_recipients ADD COLUMN opened_at DATETIME NULL"))
 
+        # Daily check-ins (migration 0021).
+        if "daily_checkins" not in tables:
+            sync_conn.execute(
+                text(
+                    """
+                    CREATE TABLE IF NOT EXISTS daily_checkins (
+                        id CHAR(36) PRIMARY KEY,
+                        mother_id CHAR(36) NOT NULL,
+                        checkin_date DATE NOT NULL,
+                        topic VARCHAR(32) NOT NULL,
+                        score INTEGER NULL,
+                        note TEXT NULL,
+                        note_source VARCHAR(16) NULL,
+                        language VARCHAR(16) NOT NULL DEFAULT 'en',
+                        safety_kind VARCHAR(32) NULL,
+                        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        deleted_at DATETIME NULL,
+                        CONSTRAINT uq_daily_checkin_mother_day UNIQUE (mother_id, checkin_date),
+                        FOREIGN KEY (mother_id) REFERENCES users(id) ON DELETE CASCADE
+                    )
+                    """
+                )
+            )
+            sync_conn.execute(text("CREATE INDEX IF NOT EXISTS ix_daily_checkins_mother_id ON daily_checkins (mother_id)"))
+        if "checkin_trend_notices" not in tables:
+            sync_conn.execute(
+                text(
+                    """
+                    CREATE TABLE IF NOT EXISTS checkin_trend_notices (
+                        id CHAR(36) PRIMARY KEY,
+                        mother_id CHAR(36) NOT NULL,
+                        doctor_id CHAR(36) NOT NULL,
+                        reason VARCHAR(32) NOT NULL,
+                        opened_at DATETIME NULL,
+                        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        deleted_at DATETIME NULL,
+                        FOREIGN KEY (mother_id) REFERENCES users(id) ON DELETE CASCADE,
+                        FOREIGN KEY (doctor_id) REFERENCES users(id) ON DELETE CASCADE
+                    )
+                    """
+                )
+            )
+            sync_conn.execute(text("CREATE INDEX IF NOT EXISTS ix_checkin_trend_notices_mother_id ON checkin_trend_notices (mother_id)"))
+            sync_conn.execute(text("CREATE INDEX IF NOT EXISTS ix_checkin_trend_notices_doctor_id ON checkin_trend_notices (doctor_id)"))
+
         for tbl_name in ("chat_messages", "caregiver_chat_messages", "doctor_chat_messages"):
             if tbl_name in tables:
                 t_cols = [c[1] for c in sync_conn.execute(text(f"PRAGMA table_info({tbl_name})")).fetchall()]

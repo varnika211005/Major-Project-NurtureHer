@@ -29,7 +29,7 @@ class CareAlert(Base):
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     mother_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True, nullable=False)
     alert_type: Mapped[str] = mapped_column(String(32), nullable=False)  # urgent_medical, self_harm, high_depression
-    source: Mapped[str] = mapped_column(String(32), nullable=False)  # chat, epds
+    source: Mapped[str] = mapped_column(String(32), nullable=False)  # chat, epds, checkin
     trigger_count: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
     # True when the latest trigger found no doctor or consented caregiver to notify.
     unassigned: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false(), nullable=False)
@@ -44,7 +44,7 @@ class CareAlertEvent(Base):
 
     id: Mapped[uuid.UUID] = mapped_column(UUID(as_uuid=True), primary_key=True, default=uuid.uuid4)
     alert_id: Mapped[uuid.UUID] = mapped_column(ForeignKey("care_alerts.id", ondelete="CASCADE"), index=True, nullable=False)
-    source: Mapped[str] = mapped_column(String(32), nullable=False)  # chat, epds
+    source: Mapped[str] = mapped_column(String(32), nullable=False)  # chat, epds, checkin
     chat_message_id: Mapped[uuid.UUID | None] = mapped_column(ForeignKey("chat_messages.id", ondelete="SET NULL"), nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), default=_now, nullable=False)
 

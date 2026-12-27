@@ -5,6 +5,7 @@ from app.models.caregiver import CaregiverContent
 from app.models.caregiver_chat import CaregiverChatMessage
 from app.models.carecircle import CareCircleAccess, CareCircleQR
 from app.models.chat import ChatMessage, ChatSession
+from app.models.checkin import CheckinTrendNotice, DailyCheckin
 from app.models.doctor import DoctorNote, DoctorPatient
 from app.models.doctor_chat import DoctorChatMessage
 from app.models.education import EducationalResource, EducationalResourceTranslation
@@ -28,9 +29,11 @@ __all__ = [
     "CaregiverContent",
     "ChatMessage",
     "ChatSession",
+    "CheckinTrendNotice",
     "Conversation",
     "ConversationParticipant",
     "Cycle",
+    "DailyCheckin",
     "DirectMessage",
     "DoctorChatMessage",
     "DoctorNote",

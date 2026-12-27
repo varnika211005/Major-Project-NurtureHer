@@ -1,5 +1,6 @@
 import json
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+from typing import Literal
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
@@ -20,6 +21,7 @@ from app.models.ppd import PPDAssessment
 from app.models.user import MotherProfile, User
 from app.models.wellness import Mood, Symptom
 from app.schemas.health import parse_pcos_factors
+from app.services import checkins
 from app.services.messaging import sync_mother_conversations
 
 router = APIRouter(prefix="/doctor", tags=["Doctor Portal"])
@@ -46,6 +48,25 @@ class PatientAssignRequest(BaseModel):
     patient_id: UUID | None = None
     mother_id: str | None = None
     doctor_id: UUID | None = None  # Admin only can specify a different doctor_id
+
+
+class PatientCheckinDay(BaseModel):
+    date: date
+    topic: str | None
+    score: int | None
+    note: str | None
+
+
+class PatientCheckins(BaseModel):
+    days: list[PatientCheckinDay]
+    days_missed: int
+    answered: int
+    low_trend: Literal["low_streak", "low_average"] | None
+    notes_shared: bool
+
+
+class CheckinSummary(BaseModel):
+    summary: str | None
 
 
 async def _get_authorized_patient(
@@ -298,6 +319,26 @@ async def get_patient_chat_history(
         }
         for chat in chats
     ]
+
+
+async def _patient_checkins(doctor: User, patient_id: UUID, db: AsyncSession) -> dict:
+    patient, access = await _get_authorized_patient(doctor, patient_id, db)
+    if access is not None and not access.share_wellness_summary:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Wellness sharing is not consented")
+    # Her own words need the explicit chat-sharing consent, for everyone (admins included).
+    return await checkins.doctor_view(db, patient.id, include_notes=bool(access and access.share_chat_history))
+
+
+@router.get("/patients/{patient_id}/checkins", response_model=PatientCheckins)
+async def get_patient_checkins(patient_id: UUID, doctor: User = doctor_or_admin, db: AsyncSession = Depends(get_db)):
+    """The last 14 days of daily check-in scores, days missed and the low-trend flag."""
+    return await _patient_checkins(doctor, patient_id, db)
+
+
+@router.post("/patients/{patient_id}/checkins/summary", response_model=CheckinSummary)
+async def summarize_patient_checkins(patient_id: UUID, doctor: User = doctor_or_admin, db: AsyncSession = Depends(get_db)):
+    """Optional AI wording of the score trend. ``summary`` is null when AI is unavailable or there is no data."""
+    return CheckinSummary(summary=await checkins.trend_summary(await _patient_checkins(doctor, patient_id, db)))
 
 
 @router.get("/escalations")

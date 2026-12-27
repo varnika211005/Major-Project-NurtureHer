@@ -3513,6 +3513,104 @@
         }
       }
     },
+    "/api/v1/doctor/patients/{patient_id}/checkins": {
+      "get": {
+        "tags": [
+          "Doctor Portal"
+        ],
+        "summary": "Get Patient Checkins",
+        "description": "The last 14 days of daily check-in scores, days missed and the low-trend flag.",
+        "operationId": "get_patient_checkins_api_v1_doctor_patients__patient_id__checkins_get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PatientCheckins"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/doctor/patients/{patient_id}/checkins/summary": {
+      "post": {
+        "tags": [
+          "Doctor Portal"
+        ],
+        "summary": "Summarize Patient Checkins",
+        "description": "Optional AI wording of the score trend. ``summary`` is null when AI is unavailable or there is no data.",
+        "operationId": "summarize_patient_checkins_api_v1_doctor_patients__patient_id__checkins_summary_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "patient_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Patient Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckinSummary"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/doctor/escalations": {
       "get": {
         "tags": [
@@ -6174,6 +6272,334 @@
         ]
       }
     },
+    "/api/v1/checkins/today": {
+      "get": {
+        "tags": [
+          "Daily check-ins"
+        ],
+        "summary": "Get Today",
+        "operationId": "get_today_api_v1_checkins_today_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckinToday"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      },
+      "put": {
+        "tags": [
+          "Daily check-ins"
+        ],
+        "summary": "Put Today",
+        "description": "Answer today's question, or edit today's answer.",
+        "operationId": "put_today_api_v1_checkins_today_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckinSubmit"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckinToday"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/checkins/today/voice": {
+      "post": {
+        "tags": [
+          "Daily check-ins"
+        ],
+        "summary": "Post Today Voice",
+        "description": "Answer with a voice note: transcribed by the existing speech-to-text, then treated exactly like text.",
+        "operationId": "post_today_voice_api_v1_checkins_today_voice_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "topic",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "enum": [
+                "sleep",
+                "energy",
+                "mood",
+                "support",
+                "bonding",
+                "appetite",
+                "worry"
+              ],
+              "type": "string",
+              "title": "Topic"
+            }
+          },
+          {
+            "name": "score",
+            "in": "query",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "maximum": 5,
+              "minimum": 1,
+              "title": "Score"
+            }
+          },
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 16,
+              "default": "en",
+              "title": "Language"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_post_today_voice_api_v1_checkins_today_voice_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckinToday"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/checkins/today/skip": {
+      "post": {
+        "tags": [
+          "Daily check-ins"
+        ],
+        "summary": "Skip Today",
+        "operationId": "skip_today_api_v1_checkins_today_skip_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckinSkip"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckinToday"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/checkins/notices": {
+      "get": {
+        "tags": [
+          "Daily check-ins"
+        ],
+        "summary": "List Notices",
+        "description": "Quiet, low-priority \"check-in trend\" notices. Never part of the emergency alert stream.",
+        "operationId": "list_notices_api_v1_checkins_notices_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TrendNoticeRead"
+                  },
+                  "type": "array",
+                  "title": "Response List Notices Api V1 Checkins Notices Get"
+                }
+              }
+            }
+          }
+        },
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ]
+      }
+    },
+    "/api/v1/checkins/notices/{notice_id}/open": {
+      "post": {
+        "tags": [
+          "Daily check-ins"
+        ],
+        "summary": "Open Notice",
+        "operationId": "open_notice_api_v1_checkins_notices__notice_id__open_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "notice_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Notice Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/v1/checkins/caregiver/{access_id}": {
+      "get": {
+        "tags": [
+          "Daily check-ins"
+        ],
+        "summary": "Caregiver Help",
+        "description": "Today's theme for \"How to help her today\". Needs the Wellness scope.\n\nReturns only the question of the day, whether or not she answered, so it reveals nothing about her answer.",
+        "operationId": "caregiver_help_api_v1_checkins_caregiver__access_id__get",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "access_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Access Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaregiverHelp"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/": {
       "get": {
         "tags": [
@@ -6530,6 +6956,20 @@
           "created_at"
         ],
         "title": "AuditLogRead"
+      },
+      "Body_post_today_voice_api_v1_checkins_today_voice_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_post_today_voice_api_v1_checkins_today_voice_post"
       },
       "Body_send_caregiver_voice_chat_api_v1_caregiver_chat_voice_post": {
         "properties": {
@@ -6918,6 +7358,28 @@
         "type": "object",
         "title": "CaregiverContentUpdate"
       },
+      "CaregiverHelp": {
+        "properties": {
+          "topic": {
+            "type": "string",
+            "enum": [
+              "sleep",
+              "energy",
+              "mood",
+              "support",
+              "bonding",
+              "appetite",
+              "worry"
+            ],
+            "title": "Topic"
+          }
+        },
+        "type": "object",
+        "required": [
+          "topic"
+        ],
+        "title": "CaregiverHelp"
+      },
       "ChangePasswordRequest": {
         "properties": {
           "current_password": {
@@ -7249,6 +7711,285 @@
           "kind"
         ],
         "title": "ChatSourceRead"
+      },
+      "CheckinDay": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "sleep",
+                  "energy",
+                  "mood",
+                  "support",
+                  "bonding",
+                  "appetite",
+                  "worry"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "topic",
+          "score"
+        ],
+        "title": "CheckinDay"
+      },
+      "CheckinSkip": {
+        "properties": {
+          "topic": {
+            "type": "string",
+            "enum": [
+              "sleep",
+              "energy",
+              "mood",
+              "support",
+              "bonding",
+              "appetite",
+              "worry"
+            ],
+            "title": "Topic"
+          }
+        },
+        "type": "object",
+        "required": [
+          "topic"
+        ],
+        "title": "CheckinSkip"
+      },
+      "CheckinSubmit": {
+        "properties": {
+          "topic": {
+            "type": "string",
+            "enum": [
+              "sleep",
+              "energy",
+              "mood",
+              "support",
+              "bonding",
+              "appetite",
+              "worry"
+            ],
+            "title": "Topic"
+          },
+          "score": {
+            "type": "integer",
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Score"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string",
+                "maxLength": 1000
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "language": {
+            "type": "string",
+            "maxLength": 16,
+            "minLength": 2,
+            "title": "Language",
+            "default": "en"
+          }
+        },
+        "type": "object",
+        "required": [
+          "topic",
+          "score"
+        ],
+        "title": "CheckinSubmit"
+      },
+      "CheckinSummary": {
+        "properties": {
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          }
+        },
+        "type": "object",
+        "required": [
+          "summary"
+        ],
+        "title": "CheckinSummary"
+      },
+      "CheckinTip": {
+        "properties": {
+          "topic": {
+            "type": "string",
+            "enum": [
+              "sleep",
+              "energy",
+              "mood",
+              "support",
+              "bonding",
+              "appetite",
+              "worry"
+            ],
+            "title": "Topic"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "publisher": {
+            "type": "string",
+            "title": "Publisher"
+          },
+          "page": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Page"
+          }
+        },
+        "type": "object",
+        "required": [
+          "topic",
+          "title",
+          "publisher",
+          "page"
+        ],
+        "title": "CheckinTip"
+      },
+      "CheckinToday": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "topic": {
+            "type": "string",
+            "enum": [
+              "sleep",
+              "energy",
+              "mood",
+              "support",
+              "bonding",
+              "appetite",
+              "worry"
+            ],
+            "title": "Topic"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "answered",
+              "skipped"
+            ],
+            "title": "Status"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "week": {
+            "items": {
+              "$ref": "#/components/schemas/CheckinDay"
+            },
+            "type": "array",
+            "title": "Week"
+          },
+          "suggest_epds": {
+            "type": "boolean",
+            "title": "Suggest Epds"
+          },
+          "tip": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CheckinTip"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "emergency_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emergency Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "topic",
+          "status",
+          "score",
+          "note",
+          "week",
+          "suggest_epds",
+          "tip",
+          "emergency_message"
+        ],
+        "title": "CheckinToday"
       },
       "ClearChatResponse": {
         "properties": {
@@ -9478,6 +10219,103 @@
         "type": "object",
         "title": "PatientAssignRequest"
       },
+      "PatientCheckinDay": {
+        "properties": {
+          "date": {
+            "type": "string",
+            "format": "date",
+            "title": "Date"
+          },
+          "topic": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Topic"
+          },
+          "score": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Score"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          }
+        },
+        "type": "object",
+        "required": [
+          "date",
+          "topic",
+          "score",
+          "note"
+        ],
+        "title": "PatientCheckinDay"
+      },
+      "PatientCheckins": {
+        "properties": {
+          "days": {
+            "items": {
+              "$ref": "#/components/schemas/PatientCheckinDay"
+            },
+            "type": "array",
+            "title": "Days"
+          },
+          "days_missed": {
+            "type": "integer",
+            "title": "Days Missed"
+          },
+          "answered": {
+            "type": "integer",
+            "title": "Answered"
+          },
+          "low_trend": {
+            "anyOf": [
+              {
+                "type": "string",
+                "enum": [
+                  "low_streak",
+                  "low_average"
+                ]
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Low Trend"
+          },
+          "notes_shared": {
+            "type": "boolean",
+            "title": "Notes Shared"
+          }
+        },
+        "type": "object",
+        "required": [
+          "days",
+          "days_missed",
+          "answered",
+          "low_trend",
+          "notes_shared"
+        ],
+        "title": "PatientCheckins"
+      },
       "RefreshRequest": {
         "properties": {
           "refresh_token": {
@@ -9739,6 +10577,59 @@
           "refresh_token"
         ],
         "title": "TokenPair"
+      },
+      "TrendNoticeRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "mother_id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Mother Id"
+          },
+          "mother_name": {
+            "type": "string",
+            "title": "Mother Name"
+          },
+          "reason": {
+            "type": "string",
+            "enum": [
+              "low_streak",
+              "low_average"
+            ],
+            "title": "Reason"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "opened_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opened At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "mother_id",
+          "mother_name",
+          "reason",
+          "created_at",
+          "opened_at"
+        ],
+        "title": "TrendNoticeRead"
       },
       "UnifiedChatReply": {
         "properties": {
