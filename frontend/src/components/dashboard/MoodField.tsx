@@ -1,60 +1,35 @@
-import { tr } from "@/i18n/tr";
-import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
-import { api, type Mood } from "@/lib/api";
+import { useRef, type KeyboardEvent, type PointerEvent } from "react";
+import type { Mood } from "@/lib/api";
 import { formatDate } from "@/lib/locale";
 import { cn } from "@/lib/utils";
-import { Button } from "@/components/ui/button";
-import { Card } from "@/components/ui/card";
 import { useLanguage } from "@/context/useLanguage";
-import {
-  FIELD_WORDS,
-  MOOD_POSITION,
-  WORD_POSITION,
-  WORD_STYLE,
-  WORD_TO_MOOD,
-  clampPoint,
-  rhythmSegments,
-  wordAt,
-  type FieldPoint,
-  type FieldWord,
-} from "./mood-field";
+import { MOOD_FACE } from "./dashboard-data";
+import { FIELD_WORDS, WORD_POSITION, WORD_STYLE, clampPoint, recentMarks, wordAt, type FieldPoint, type FieldWord } from "./mood-field";
+
+const SHORT_DAY: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" };
 
 /**
- * "How does today feel?" — tap or drag on the field (or pick a chip) to place today's mood,
- * then save it through the existing mood API. The last three check-ins are drawn as dots.
+ * The mood map: tap, drag or use the arrow keys to place today's mood, or pick a chip. The last three
+ * moods are drawn as dots. It only reports the position; the check-in card saves it.
  */
-export function MoodField({ moods, consistency, onSaved }: { moods: Mood[]; consistency: number; onSaved: () => Promise<void> | void }) {
+export function MoodField({
+  moods,
+  point,
+  onPlace,
+  wordLabel,
+}: {
+  moods: Mood[];
+  point: FieldPoint | null;
+  onPlace: (point: FieldPoint) => void;
+  wordLabel: Record<FieldWord, string>;
+}) {
   const { t } = useLanguage();
   const f = t.today;
-  const [point, setPoint] = useState<FieldPoint | null>(null);
-  const [note, setNote] = useState("");
-  const [saving, setSaving] = useState(false);
-  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(null);
   const dragging = useRef(false);
-
   const word = point ? wordAt(point) : null;
-  const wordLabel: Record<FieldWord, string> = {
-    heavy: f.wordHeavy,
-    restless: f.wordRestless,
-    frustrated: f.wordFrustrated,
-    okay: f.wordOkay,
-    calm: f.wordCalm,
-    bright: f.wordBright,
-  };
-  const reading: Record<FieldWord, string> = {
-    heavy: f.readingHeavy,
-    restless: f.readingRestless,
-    frustrated: f.readingFrustrated,
-    okay: f.readingOkay,
-    calm: f.readingCalm,
-    bright: f.readingBright,
-  };
-  const moodName = (mood: string) => t.journal.moods[mood as Mood["mood"]] ?? mood;
+  const moodName = (mood: string) => t.journal.moods[mood.toLowerCase() as Mood["mood"]] ?? mood;
 
-  const place = (next: FieldPoint) => {
-    setPoint(clampPoint(next));
-    setStatus(null);
-  };
+  const place = (next: FieldPoint) => onPlace(clampPoint(next));
   const fromPointer = (event: PointerEvent<HTMLDivElement>) => {
     const rect = event.currentTarget.getBoundingClientRect();
     if (!rect.width || !rect.height) return;
@@ -74,69 +49,12 @@ export function MoodField({ moods, consistency, onSaved }: { moods: Mood[]; cons
     place(move[event.key]);
   };
 
-  async function save() {
-    if (!word) return;
-    setSaving(true);
-    setStatus(null);
-    try {
-      await api.createMood(WORD_TO_MOOD[word], note.trim() || null);
-      setPoint(null);
-      setNote("");
-      setStatus({ ok: true, text: f.saved });
-      await onSaved();
-    } catch (reason) {
-      setStatus({ ok: false, text: reason instanceof Error ? tr(reason.message) : f.saveError });
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  // Last three check-ins, oldest first, nudged apart so repeats stay visible.
-  const recent = moods
-    .slice(0, 3)
-    .reverse()
-    .map((m, i) => {
-      const base = MOOD_POSITION[m.mood.toLowerCase() as Mood["mood"]] ?? MOOD_POSITION.tired;
-      return { id: m.id, x: base.x + (i - 1) * 4, y: base.y + (i - 1) * 3, label: `${formatDate(m.created_at, { day: "numeric", month: "short" })} · ${moodName(m.mood)}` };
-    });
-  const last = moods[0];
-  const filled = rhythmSegments(consistency);
+  const marks = recentMarks(moods);
+  const corner = "pointer-events-none absolute max-w-[36%] text-sm font-bold leading-tight";
+  const axis = "pointer-events-none absolute text-[11px] leading-tight text-muted";
 
   return (
-    <Card id="mood-checkin" className="flex h-full scroll-mt-6 flex-col gap-4 p-5 md:p-6" aria-labelledby="mood-checkin-title">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="min-w-0 flex-[1_1_18rem]">
-          <h2 id="mood-checkin-title" className="text-2xl font-black tracking-tight text-ink md:text-3xl">
-            {word ? (
-              <>
-                {f.todayFeels} <em className={cn("not-italic", WORD_STYLE[word].text)}>{wordLabel[word]}</em>
-              </>
-            ) : (
-              f.question
-            )}
-          </h2>
-          <p className="mt-1 text-sm text-muted">
-            {word
-              ? reading[word]
-              : last
-                ? `${f.hint} ${f.lastCheckIn.replace("{date}", formatDate(last.created_at, { day: "numeric", month: "short" })).replace("{mood}", moodName(last.mood))}`
-                : f.hint}
-          </p>
-        </div>
-        <div className="flex items-center gap-3 rounded-2xl bg-lavender-50 px-3.5 py-2.5 dark:bg-white/5" role="img" aria-label={`${f.rhythm}: ${consistency}%`}>
-          <div className="leading-tight">
-            <p className="text-[11px] font-bold text-muted">{f.rhythm}</p>
-            <p className="text-xl font-black text-ink">{consistency}%</p>
-          </div>
-          <div className="flex gap-[3px]" aria-hidden="true">
-            {Array.from({ length: 7 }, (_, i) => (
-              <span key={i} className={cn("h-6 w-2 rounded-full", i < filled ? "bg-primary" : "bg-lavender-200 dark:bg-white/15")} />
-            ))}
-          </div>
-        </div>
-      </div>
-
-      {/* The field */}
+    <>
       <div
         role="group"
         tabIndex={0}
@@ -158,7 +76,7 @@ export function MoodField({ moods, consistency, onSaved }: { moods: Mood[]; cons
           dragging.current = false;
         }}
         onKeyDown={onKeyDown}
-        className="relative min-h-[300px] flex-1 cursor-crosshair touch-none select-none overflow-hidden rounded-3xl border border-lavender-200 bg-lavender-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-white/10 dark:bg-white/5 md:min-h-[330px]"
+        className="relative min-h-[300px] flex-1 cursor-crosshair touch-none select-none overflow-hidden rounded-3xl border border-lavender-200 bg-lavender-50/60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary dark:border-white/10 dark:bg-white/5"
       >
         {/* Soft corner washes */}
         <span aria-hidden="true" className="pointer-events-none absolute -left-16 -top-16 h-56 w-56 rounded-full bg-teal-300/25 blur-3xl" />
@@ -168,13 +86,13 @@ export function MoodField({ moods, consistency, onSaved }: { moods: Mood[]; cons
         <span aria-hidden="true" className="pointer-events-none absolute inset-x-0 top-1/2 h-px bg-lavender-200 dark:bg-white/10" />
         <span aria-hidden="true" className="pointer-events-none absolute inset-y-0 left-1/2 w-px bg-lavender-200 dark:bg-white/10" />
 
-        {/* Last check-ins joined by a dashed line */}
-        {recent.length > 1 ? (
+        {/* The last moods joined by a dashed line */}
+        {marks.length > 1 ? (
           <svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true" className="pointer-events-none absolute inset-0 h-full w-full">
             <polyline
-              points={recent.map((r) => `${r.x},${r.y}`).join(" ")}
+              points={marks.map((m) => `${m.x},${m.y}`).join(" ")}
               fill="none"
-              className="stroke-primary/50"
+              className="stroke-primary/50 motion-safe:animate-soft-fade"
               strokeWidth={2}
               strokeDasharray="4 4"
               vectorEffect="non-scaling-stroke"
@@ -182,26 +100,36 @@ export function MoodField({ moods, consistency, onSaved }: { moods: Mood[]; cons
           </svg>
         ) : null}
         <ul className="sr-only">
-          {recent.map((r) => (
-            <li key={r.id}>{r.label}</li>
+          {marks.map((m) => (
+            <li key={m.id}>{`${formatDate(m.date, SHORT_DAY)} · ${moodName(m.mood)}`}</li>
           ))}
         </ul>
-        {recent.map((r) => (
-          <span key={r.id} aria-hidden="true" className="pointer-events-none absolute" style={{ left: `${r.x}%`, top: `${r.y}%` }}>
+        {marks.map((m) => (
+          <span key={m.id} aria-hidden="true" className="pointer-events-none absolute" style={{ left: `${m.x}%`, top: `${m.y}%` }}>
             <span className="absolute -ml-1.5 -mt-1.5 h-3 w-3 rounded-full bg-primary/80" />
-            <span className={cn("absolute -mt-2.5 whitespace-nowrap text-[11px] font-semibold text-muted", r.x < 50 ? "right-3" : "left-3")}>{r.label}</span>
+            {/* One short label per mood, above its dot and turned towards the middle, so it stays inside the map. */}
+            {m.labelled ? (
+              <span
+                className={cn(
+                  "absolute bottom-2.5 whitespace-nowrap text-[11px] font-semibold text-muted",
+                  m.x > 60 ? "-right-3" : m.x < 40 ? "-left-3" : "left-0 -translate-x-1/2",
+                )}
+              >
+                {MOOD_FACE[m.mood]} {formatDate(m.date, SHORT_DAY)}
+              </span>
+            ) : null}
           </span>
         ))}
 
         {/* Corner and axis labels */}
-        <span aria-hidden="true" className={cn("pointer-events-none absolute left-4 top-3 text-sm font-bold", WORD_STYLE.calm.text)}>{f.wordCalm}</span>
-        <span aria-hidden="true" className={cn("pointer-events-none absolute right-4 top-3 text-sm font-bold", WORD_STYLE.bright.text)}>{f.wordBright}</span>
-        <span aria-hidden="true" className={cn("pointer-events-none absolute bottom-3 left-4 text-sm font-bold", WORD_STYLE.heavy.text)}>{f.wordHeavy}</span>
-        <span aria-hidden="true" className={cn("pointer-events-none absolute bottom-3 right-4 text-sm font-bold", WORD_STYLE.restless.text)}>{f.wordRestless}</span>
-        <span aria-hidden="true" className="pointer-events-none absolute left-1/2 top-3 -translate-x-1/2 text-[11px] text-muted">{f.lighter}</span>
-        <span aria-hidden="true" className="pointer-events-none absolute bottom-3 left-1/2 -translate-x-1/2 text-[11px] text-muted">{f.heavier}</span>
-        <span aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[11px] text-muted">{f.drained}</span>
-        <span aria-hidden="true" className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-muted">{f.energised}</span>
+        <span aria-hidden="true" className={cn(corner, "left-4 top-3", WORD_STYLE.calm.text)}>{f.wordCalm}</span>
+        <span aria-hidden="true" className={cn(corner, "right-4 top-3 text-right", WORD_STYLE.bright.text)}>{f.wordBright}</span>
+        <span aria-hidden="true" className={cn(corner, "bottom-3 left-4", WORD_STYLE.heavy.text)}>{f.wordHeavy}</span>
+        <span aria-hidden="true" className={cn(corner, "bottom-3 right-4 text-right", WORD_STYLE.restless.text)}>{f.wordRestless}</span>
+        <span aria-hidden="true" className={cn(axis, "left-1/2 top-3 -translate-x-1/2")}>{f.lighter}</span>
+        <span aria-hidden="true" className={cn(axis, "bottom-3 left-1/2 -translate-x-1/2")}>{f.heavier}</span>
+        <span aria-hidden="true" className={cn(axis, "left-3 top-1/2 max-w-[28%] -translate-y-1/2")}>{f.drained}</span>
+        <span aria-hidden="true" className={cn(axis, "right-3 top-1/2 max-w-[28%] -translate-y-1/2 text-right")}>{f.energised}</span>
 
         {point && word ? (
           <span
@@ -212,7 +140,7 @@ export function MoodField({ moods, consistency, onSaved }: { moods: Mood[]; cons
         ) : (
           <span
             aria-hidden="true"
-            className="pointer-events-none absolute left-1/2 top-1/2 flex h-24 w-24 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-dashed border-lavender-300 p-3 text-center text-xs font-semibold text-muted dark:border-white/25"
+            className="pointer-events-none absolute left-1/2 top-1/2 flex h-28 w-28 -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full border-2 border-dashed border-lavender-300 px-1 text-center text-[11px] font-semibold leading-tight text-muted dark:border-white/25"
           >
             {f.placeYourself}
           </span>
@@ -233,7 +161,7 @@ export function MoodField({ moods, consistency, onSaved }: { moods: Mood[]; cons
               aria-pressed={selected}
               onClick={() => place(WORD_POSITION[key])}
               className={cn(
-                "inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-sm font-bold text-ink transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                "inline-flex min-h-[44px] items-center gap-2 rounded-full border px-4 text-sm font-bold text-ink transition duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary motion-safe:hover:-translate-y-0.5",
                 selected
                   ? "border-ink bg-lavender-100 dark:border-white dark:bg-white/15"
                   : "border-lavender-200 bg-surface hover:bg-lavender-50 dark:border-white/15 dark:bg-white/5 dark:hover:bg-white/10",
@@ -245,26 +173,6 @@ export function MoodField({ moods, consistency, onSaved }: { moods: Mood[]; cons
           );
         })}
       </div>
-
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
-        <label className="sr-only" htmlFor="mood-checkin-note">
-          {t.journal.notePlaceholder}
-        </label>
-        <input
-          id="mood-checkin-note"
-          value={note}
-          maxLength={500}
-          onChange={(event) => setNote(event.target.value)}
-          placeholder={t.journal.notePlaceholder}
-          className="h-11 flex-1 rounded-2xl border border-lavender-200 bg-surface px-4 text-sm text-ink placeholder:text-muted/70 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/30 dark:border-white/15"
-        />
-        <Button className="h-11 rounded-2xl px-6" disabled={!word || saving} onClick={() => void save()}>
-          {saving ? t.common.saving : t.common.save}
-        </Button>
-      </div>
-      <p role="status" className={cn("-mt-1 min-h-[1rem] text-xs font-semibold", status ? (status.ok ? "text-success" : "text-danger") : "text-muted")}>
-        {status ? status.text : word ? f.savesAs.replace("{mood}", moodName(WORD_TO_MOOD[word])) : f.noTyping}
-      </p>
-    </Card>
+    </>
   );
 }

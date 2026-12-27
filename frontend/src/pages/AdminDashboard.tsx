@@ -5,7 +5,6 @@ import { useEffect, useState } from "react";
 import {
   Activity,
   Bot,
-  CheckCircle,
   Database,
   FileText,
   HeartPulse,
@@ -18,7 +17,7 @@ import {
   UserX,
 } from "lucide-react";
 import { api, User } from "@/lib/api";
-import { formatDateTime } from "@/lib/locale";
+import { formatDateTime, formatNumber } from "@/lib/locale";
 import { UnassignedEmergencies } from "@/components/alerts/UnassignedEmergencies";
 import { Page } from "@/components/common/Page";
 import { Card } from "@/components/ui/card";
@@ -121,13 +120,13 @@ export function AdminDashboard() {
   return (
     <Page
       title={tr("System Administration & Governance")}
-      subtitle={tr("Operational telemetry, user access enforcement, audit compliance logs, and AI model monitoring.")}
+      subtitle={tr("User accounts, access control, audit logs and AI usage.")}
     >
       {/* Disclaimer */}
       <div className="mb-6 flex items-start gap-3 rounded-2xl border border-lavender-200 bg-lavender-50/70 p-4 text-xs leading-relaxed text-lavender-900 shadow-sm">
         <Shield className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
         <div>
-          <span className="font-bold">{tr("Administrative Compliance Guard:")}</span>{" "}{tr("All account activations, role modifications, and patient record access events are cryptographically recorded in the immutable audit log table according to DPDP Act / HIPAA security guidelines.")}</div>
+          <span className="font-bold">{tr("Administrative Compliance Guard:")}</span>{" "}{tr("Account changes and access to patient records are written to the audit log.")}</div>
       </div>
 
       <UnassignedEmergencies />
@@ -190,8 +189,8 @@ export function AdminDashboard() {
       </div>
 
       {/* Navigation Tabs */}
-      <div className="mb-6 flex items-center justify-between">
-        <div className="flex gap-2 rounded-2xl bg-lavender-100/70 p-1">
+      <div className="mb-6 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap gap-2 rounded-2xl bg-lavender-100/70 p-1">
           <button
             type="button"
             onClick={() => setActiveTab("users")}
@@ -221,7 +220,7 @@ export function AdminDashboard() {
                 : "text-muted hover:text-ink"
             }`}
           >
-            <Bot className="h-4 w-4" />{" "}{tr("AI Models & Pipeline Health")}</button>
+            <Bot className="h-4 w-4" />{" "}{tr("AI Usage")}</button>
         </div>
 
         <Button variant="secondary" size="sm" onClick={loadData} disabled={loading} className="gap-1.5">
@@ -419,97 +418,30 @@ export function AdminDashboard() {
           </div>
         </Card>
       ) : (
-        /* AI Models Tab */
-        <div className="grid gap-6 md:grid-cols-3">
-          <Card className="p-6">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
-                  <HeartPulse className="h-5 w-5" />
-                </span>
-                <div>
-                  <h3 className="text-sm font-black text-ink">{tr("PCOS Classifier")}</h3>
-                  <p className="text-[11px] text-muted">{tr("XGBoost & Clinical Biomarkers")}</p>
+        /* AI usage: only what the app actually counts */
+        <div className="space-y-4">
+          <div className="grid gap-6 md:grid-cols-3">
+            {[
+              { icon: HeartPulse, title: tr("PCOS Classifier"), text: tr("Random forest on nine screening answers"), label: tr("Screenings run"), value: stats?.pcos_predictions },
+              { icon: Activity, title: tr("PPD NLP Engine"), text: tr("EPDS Scoring + Sentiment Analysis"), label: tr("Assessments completed"), value: stats?.ppd_assessments },
+              { icon: Bot, title: tr("RAG Health Coach"), text: tr("Multilingual Maternal RAG"), label: tr("Chat messages"), value: stats?.chat_messages },
+            ].map(({ icon: Icon, title, text, label, value }) => (
+              <Card key={title} className="p-6">
+                <div className="flex items-center gap-2">
+                  <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-2xl bg-primary/10 text-primary">
+                    <Icon className="h-5 w-5" />
+                  </span>
+                  <div>
+                    <h3 className="text-sm font-black text-ink">{title}</h3>
+                    <p className="text-[11px] text-muted">{text}</p>
+                  </div>
                 </div>
-              </div>
-              <span className="flex items-center gap-1 text-xs font-bold text-emerald-600">
-                <CheckCircle className="h-3.5 w-3.5" />{" "}{tr("Online")}</span>
-            </div>
-            <div className="mt-4 space-y-2 rounded-xl bg-lavender-50/50 p-3 text-xs text-muted">
-              <div className="flex justify-between">
-                <span>{tr("Validation Accuracy:")}</span>
-                <span className="font-bold text-ink">92.4%</span>
-              </div>
-              <div className="flex justify-between">
-                <span>{tr("ROC-AUC:")}</span>
-                <span className="font-bold text-ink">0.941</span>
-              </div>
-              <div className="flex justify-between">
-                <span>{tr("Feature Imputations:")}</span>
-                <span className="font-bold text-ink">{tr("Enabled (Median fallback)")}</span>
-              </div>
-            </div>
-          </Card>
-
-          <Card className="p-6">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-secondary/10 text-lavender-700 dark:text-lavender-300">
-                  <Activity className="h-5 w-5" />
-                </span>
-                <div>
-                  <h3 className="text-sm font-black text-ink">{tr("PPD NLP Engine")}</h3>
-                  <p className="text-[11px] text-muted">{tr("EPDS Scoring + Sentiment Analysis")}</p>
-                </div>
-              </div>
-              <span className="flex items-center gap-1 text-xs font-bold text-emerald-600">
-                <CheckCircle className="h-3.5 w-3.5" />{" "}{tr("Online")}</span>
-            </div>
-            <div className="mt-4 space-y-2 rounded-xl bg-lavender-50/50 p-3 text-xs text-muted">
-              <div className="flex justify-between">
-                <span>{tr("EPDS Cutoff Threshold:")}</span>
-                <span className="font-bold text-ink">{tr("10/30 (High Risk)")}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>{tr("Sentiment Model:")}</span>
-                <span className="font-bold text-ink">{tr("DistilRoBERTa Clinical")}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>{tr("Harm Alert Escalation:")}</span>
-                <span className="font-bold text-ink">{tr("Automated SMS")}</span>
-              </div>
-            </div>
-          </Card>
-
-          <Card className="p-6">
-            <div className="flex items-center justify-between">
-              <div className="flex items-center gap-2">
-                <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-lavender-100 text-primary">
-                  <Bot className="h-5 w-5" />
-                </span>
-                <div>
-                  <h3 className="text-sm font-black text-ink">{tr("RAG Health Coach")}</h3>
-                  <p className="text-[11px] text-muted">{tr("Multilingual Maternal RAG")}</p>
-                </div>
-              </div>
-              <span className="flex items-center gap-1 text-xs font-bold text-emerald-600">
-                <CheckCircle className="h-3.5 w-3.5" />{" "}{tr("Online")}</span>
-            </div>
-            <div className="mt-4 space-y-2 rounded-xl bg-lavender-50/50 p-3 text-xs text-muted">
-              <div className="flex justify-between">
-                <span>{tr("LLM Engine:")}</span>
-                <span className="font-bold text-ink">{tr("Gemini 2.5 Flash / Omni")}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>{tr("Knowledge Corpus:")}</span>
-                <span className="font-bold text-ink">{tr("WHO / ICMR Maternal Guidelines")}</span>
-              </div>
-              <div className="flex justify-between">
-                <span>{tr("Languages:")}</span>
-                <span className="font-bold text-ink">{tr("English, Hindi, Kannada")}</span>
-              </div>
-            </div>
-          </Card>
+                <p className="mt-4 text-3xl font-black text-ink">{value === undefined ? "—" : formatNumber(value)}</p>
+                <p className="mt-1 text-xs text-muted">{label}</p>
+              </Card>
+            ))}
+          </div>
+          <p className="text-xs text-muted">{tr("The app does not measure model accuracy or uptime, so none is shown here.")}</p>
         </div>
       )}
     </Page>

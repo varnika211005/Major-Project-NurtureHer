@@ -27,7 +27,7 @@ export function Topbar() {
 
   return (
     <header className="sticky top-0 z-20 border-b border-lavender-200/70 bg-background/80 px-4 py-3 backdrop-blur-2xl md:px-8 md:py-4">
-      <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-3 pl-14 lg:pl-0">
+      <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-2 pl-12 sm:gap-3 sm:pl-14 lg:pl-0">
         {pageHeading ? (
           <div className="min-w-0 flex-1">
             <p className="truncate text-xs font-bold text-muted sm:text-sm">{pageHeading.eyebrow}</p>
@@ -44,7 +44,7 @@ export function Topbar() {
           </div>
         )}
 
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
           {/* Emergency SOS Quick Button */}
           <button
             type="button"
@@ -58,7 +58,7 @@ export function Topbar() {
 
           <CareAlertCenter />
 
-          <LanguageSelector />
+          <LanguageSelector topbar />
 
           <Button
             variant="secondary"

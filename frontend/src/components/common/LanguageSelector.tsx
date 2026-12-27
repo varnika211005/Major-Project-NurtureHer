@@ -5,7 +5,8 @@ import { useLanguage } from "@/context/useLanguage";
 import { LanguageCode } from "@/i18n";
 import { cn } from "@/lib/utils";
 
-export function LanguageSelector({ compact = false, className }: { compact?: boolean; className?: string }) {
+/** `topbar`: only the globe on phones, so the top bar fits. */
+export function LanguageSelector({ compact = false, topbar = false, className }: { compact?: boolean; topbar?: boolean; className?: string }) {
   const { language, setLanguage, languages, currentLanguage, t } = useLanguage();
   const [open, setOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -46,6 +47,7 @@ export function LanguageSelector({ compact = false, className }: { compact?: boo
         title={t.topbar.selectLanguage}
         className={cn(
           "group flex min-h-11 items-center gap-2 rounded-2xl border border-lavender-200 bg-surface/90 px-3 py-1 shadow-card backdrop-blur-xl transition hover:-translate-y-0.5 hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30",
+          topbar && "px-1.5 sm:px-3",
           open && "border-primary/50 shadow-glow ring-2 ring-primary/20",
         )}
       >
@@ -53,11 +55,11 @@ export function LanguageSelector({ compact = false, className }: { compact?: boo
           <Globe className="h-4 w-4 transition duration-300 group-hover:rotate-45" />
         </div>
         {!compact && (
-          <div className="flex items-center gap-1.5 text-left">
+          <div className={cn("flex items-center gap-1.5 text-left", topbar && "hidden sm:flex")}>
             <span className="text-sm font-black text-ink">
               {currentLanguage.nativeName}
             </span>
-            <span className="hidden text-xs font-semibold text-muted sm:inline">
+            <span className={cn("hidden text-xs font-semibold text-muted", topbar ? "xl:inline" : "sm:inline")}>
               ({tr(currentLanguage.name)})
             </span>
           </div>
@@ -65,6 +67,7 @@ export function LanguageSelector({ compact = false, className }: { compact?: boo
         <ChevronDown
           className={cn(
             "h-3.5 w-3.5 text-muted transition-transform duration-200",
+            topbar && "hidden sm:block",
             open && "rotate-180 text-primary",
           )}
         />

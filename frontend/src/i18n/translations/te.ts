@@ -469,7 +469,6 @@ export const te: TranslationSchema = {
     tabBody: "శరీరం",
     tabCycle: "చక్రం",
     tabMind: "మనసు",
-    tabJournal: "డైరీ",
     needSomeone: "ఇప్పుడే ఎవరైనా కావాలా?",
     callSos: "SOS 112కి కాల్ చేయండి",
     gentleStep: "సున్నితమైన అడుగు {n} / {total}",

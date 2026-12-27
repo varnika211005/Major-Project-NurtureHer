@@ -1,5 +1,5 @@
 import { tr } from "@/i18n/tr";
-import { Check, Copy, Download, KeyRound, Lock, QrCode, RefreshCw, ShieldCheck, Trash2, UserCheck, Users, X } from "lucide-react";
+import { Check, Copy, Download, Lock, QrCode, RefreshCw, ShieldCheck, Trash2, UserCheck, Users, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api, CareCircleRequestItem, CareCircleScopes } from "@/lib/api";
 import { renderCareCircleQr } from "@/lib/careCircleQr";
@@ -12,7 +12,6 @@ import { EmptyState, LoadingSkeleton } from "@/components/common/States";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
 
 type ScopeKey = "share_emergency" | "share_risk_category" | "share_wellness_summary" | "share_nutrition" | "share_chat_history";
 
@@ -72,7 +71,6 @@ function ScopeCheckbox({ checked, mixed, disabled, describedBy, onChange }: {
 
 export function CareCircleQRPage() {
   const { user } = useAuth();
-  const [token, setToken] = useState("");
   const [qrPayload, setQrPayload] = useState("");
   const [qrImageDataUrl, setQrImageDataUrl] = useState("");
   const [qrError, setQrError] = useState("");
@@ -80,10 +78,7 @@ export function CareCircleQRPage() {
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [copied, setCopied] = useState(false);
-  const [manualTokenInput, setManualTokenInput] = useState("");
-  const [requestRole, setRequestRole] = useState("Caregiver");
-  const [requestStatusMsg, setRequestStatusMsg] = useState("");
-  const [activeTab, setActiveTab] = useState<"my-qr" | "requests" | "simulate-scan">("my-qr");
+  const [activeTab, setActiveTab] = useState<"my-qr" | "requests">("my-qr");
 
   const { t } = useLanguage();
   // Sharing scopes. They are saved on the mother's approved connections (the same CareCircleAccess
@@ -126,11 +121,9 @@ export function CareCircleQRPage() {
         api.getCareCircleQR(),
         api.careCircleRequests().catch(() => []),
       ]);
-      setToken(qrRes.token);
       setQrPayload(window.location.origin + qrRes.qr_payload);
       setRequests(reqRes);
     } catch {
-      setToken("");
       setQrPayload("");
       setQrError(tr("Could not load your secure QR code. Please sign in and try again."));
     } finally {
@@ -146,7 +139,6 @@ export function CareCircleQRPage() {
     setGenerating(true);
     try {
       const res = await api.generateCareCircleQR();
-      setToken(res.token);
       setQrPayload(window.location.origin + res.qr_payload);
       setQrError("");
       await loadQRAndRequests();
@@ -209,19 +201,6 @@ export function CareCircleQRPage() {
       await loadQRAndRequests();
     } catch (err) {
       alert(tr("Could not revoke: ") + (err instanceof Error ? tr(err.message) : tr("Unknown error")));
-    }
-  }
-
-  async function handleSimulateScan() {
-    if (!manualTokenInput.trim()) return;
-    setRequestStatusMsg("");
-    try {
-      const res = await api.requestCareCircleAccess(manualTokenInput.trim(), requestRole);
-      setRequestStatusMsg(tr("✅ Access requested successfully! Status: ") + res.status);
-      setManualTokenInput("");
-      await loadQRAndRequests();
-    } catch (err) {
-      setRequestStatusMsg(tr("❌ Failed: ") + (err instanceof Error ? tr(err.message) : tr("Invalid token")));
     }
   }
 
@@ -293,16 +272,6 @@ export function CareCircleQRPage() {
           }`}
         >
           <Users className="h-4 w-4" />{" "}{tr("Access Requests & Active Circles ({0})", requests.length)}</button>
-        <button
-          type="button"
-          onClick={() => setActiveTab("simulate-scan")}
-          className={`flex items-center gap-2 rounded-2xl px-5 py-2.5 text-sm font-black transition ${
-            activeTab === "simulate-scan"
-              ? "bg-primary text-white shadow-glow"
-              : "bg-white text-ink hover:bg-lavender-50 dark:bg-white/10 dark:text-white"
-          }`}
-        >
-          <KeyRound className="h-4 w-4" />{" "}{tr("Scan QR / Request Access")}</button>
       </div>
 
       {loading ? (
@@ -504,55 +473,6 @@ export function CareCircleQRPage() {
                   ))}
                 </div>
               )}
-            </Card>
-          )}
-
-          {/* TAB 3: SIMULATE SCAN */}
-          {activeTab === "simulate-scan" && (
-            <Card className="max-w-xl mx-auto p-7">
-              <SectionHeader
-                title={tr("Scan QR / Enter Access Token")}
-                subtitle={tr("Use this simulation interface if scanning from another device or testing connection workflows")}
-              />
-
-              <div className="space-y-4">
-                <div>
-                  <label className="block text-xs font-black uppercase tracking-wider text-muted">{tr("Your Relationship")}</label>
-                  <select
-                    value={requestRole}
-                    onChange={(e) => setRequestRole(e.target.value)}
-                    className="mt-1.5 h-11 w-full rounded-2xl border border-lavender-200 bg-white/90 px-4 text-sm font-semibold text-ink outline-none dark:border-white/10 dark:bg-white/10 dark:text-white"
-                  >
-                    <option value="Husband">{tr("Husband")}</option>
-                    <option value="Family Caregiver">{tr("Family Caregiver")}</option>
-                    <option value="Mother / Mother-in-Law">{tr("Mother / Mother-in-Law")}</option>
-                    <option value="Consulting Doctor">{tr("Consulting Doctor")}</option>
-                  </select>
-                </div>
-
-                <div>
-                  <label className="block text-xs font-black uppercase tracking-wider text-muted">{tr("QR Access Token")}</label>
-                  <Input
-                    placeholder={tr("Paste or enter token...")}
-                    value={manualTokenInput}
-                    onChange={(e) => setManualTokenInput(e.target.value)}
-                    className="mt-1.5"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => setManualTokenInput(token)}
-                    className="mt-1 text-xs font-bold text-primary hover:underline"
-                  >{tr("Fill current mother's token for demo testing")}</button>
-                </div>
-
-                {requestStatusMsg && (
-                  <p className="rounded-xl bg-lavender-100 p-3 text-xs font-bold text-ink dark:bg-white/10 dark:text-white">
-                    {requestStatusMsg}
-                  </p>
-                )}
-
-                <Button className="w-full" onClick={() => void handleSimulateScan()}>{tr("Submit Access Request")}</Button>
-              </div>
             </Card>
           )}
         </>

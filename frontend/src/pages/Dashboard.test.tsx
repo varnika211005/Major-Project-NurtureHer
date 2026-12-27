@@ -31,7 +31,7 @@ beforeEach(() => {
   vi.spyOn(api, "analytics").mockResolvedValue({ cycle_insights: { regularity: "regular", average_cycle_length: 28 } });
   vi.spyOn(api, "moods").mockResolvedValue([{ id: "mo1", mood: "tired", note: null, created_at: now }]);
   vi.spyOn(api, "symptoms").mockResolvedValue([{ id: "s1", fatigue: true, headache: false, sleep_issue: true, anxiety: false, cramps: false, created_at: now }]);
-  vi.spyOn(api, "journals").mockResolvedValue([{ id: "j1", title: "Slow morning", content: "Rested well.", created_at: now }]);
+  vi.spyOn(api, "checkinToday").mockRejectedValue(new Error("not loaded"));
   vi.spyOn(api, "cycles").mockResolvedValue([
     { id: "c1", last_period_date: dayNumberToIso(start), cycle_length: 28, next_period_prediction: dayNumberToIso(start + 28), created_at: now },
   ]);
@@ -82,11 +82,14 @@ describe("merged mother dashboard (C1)", () => {
   it("puts the date, cycle day and greeting in the header, and keeps every earlier section", async () => {
     renderDashboard();
     expect(await screen.findByRole("heading", { level: 1, name: /^Good (morning|afternoon|evening), Ananya$/ })).toBeInTheDocument();
-    expect(screen.getByText(/Cycle day 4/)).toBeInTheDocument();
+    expect(await screen.findByText(/Cycle day 4/)).toBeInTheDocument();
     for (const label of ["PCOS Risk", "PPD Status", "Latest Mood", "Active Symptoms", "7-Day Consistency", "Cycle Rhythm"]) {
       expect(screen.getAllByText(label).length).toBeGreaterThan(0);
     }
-    expect(screen.getByRole("heading", { name: "How does today feel?" })).toBeInTheDocument();
+    // One check-in card: the mood map is part of "Today's check-in".
+    const checkin = screen.getByRole("region", { name: "Today's check-in" });
+    expect(within(checkin).getByRole("heading", { name: "How does today feel?" })).toBeInTheDocument();
+    expect(within(checkin).getAllByRole("button", { name: "Save" })).toHaveLength(1);
     expect(screen.getByRole("img", { name: "Check-in rhythm: 14%" })).toBeInTheDocument(); // 1 of the last 7 days
     expect(screen.getByText("Reported Symptom Frequency")).toBeInTheDocument(); // Body tab is open first
     expect(screen.getByRole("heading", { name: "Need someone right now?" })).toBeInTheDocument();
@@ -96,11 +99,11 @@ describe("merged mother dashboard (C1)", () => {
     expect(document.getElementById("mother-dashboard-herreach-card")).not.toBeNull();
   });
 
-  it("switches between the Body, Cycle, Mind and Journal tabs", async () => {
+  it("switches between the Body, Cycle and Mind tabs, and links to the full journal", async () => {
     const user = userEvent.setup();
     renderDashboard();
     const tabs = await screen.findByRole("tablist");
-    expect(within(tabs).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Body", "Cycle", "Mind", "Journal"]);
+    expect(within(tabs).getAllByRole("tab").map((tab) => tab.textContent)).toEqual(["Body", "Cycle", "Mind"]);
     await user.click(within(tabs).getByRole("tab", { name: "Cycle" }));
     expect(screen.getByRole("tabpanel")).toHaveTextContent("Cycle day 4");
     expect(screen.getByRole("tabpanel")).toHaveTextContent("All dates are estimates");
@@ -111,12 +114,11 @@ describe("merged mother dashboard (C1)", () => {
     expect(mind).toHaveTextContent("not a psychiatric diagnosis");
     expect(mind).toHaveTextContent("Emotional Energy Flow Curve");
     expect(mind).toHaveTextContent("Emotional Balance");
-    await user.click(within(tabs).getByRole("tab", { name: "Journal" }));
-    expect(screen.getByRole("tabpanel")).toHaveTextContent("Slow morning");
+    expect(within(mind).getByRole("button", { name: "Open Mood Journal" })).toBeInTheDocument();
   });
 
   it("places a mood with a chip and saves it through the existing mood API", async () => {
-    const createMood = vi.spyOn(api, "createMood").mockResolvedValue({ id: "mo2", mood: "happy", note: "Good walk", created_at: now });
+    const createMood = vi.spyOn(api, "createMood").mockResolvedValue({ id: "mo2", mood: "happy", note: null, created_at: now });
     const user = userEvent.setup();
     renderDashboard();
     const chips = await screen.findByRole("group", { name: "Or choose a mood" });
@@ -126,9 +128,8 @@ describe("merged mother dashboard (C1)", () => {
     expect(within(chips).getByRole("button", { name: "Bright" })).toHaveAttribute("aria-pressed", "true");
     expect(screen.getByRole("heading", { name: "Today feels Bright" })).toBeInTheDocument();
     expect(screen.getByText(/Saved in your log as "Happy"/)).toBeInTheDocument();
-    await user.type(screen.getByLabelText("Write your private note..."), "Good walk");
     await user.click(save);
-    await waitFor(() => expect(createMood).toHaveBeenCalledWith("happy", "Good walk"));
+    await waitFor(() => expect(createMood).toHaveBeenCalledWith("happy", null));
     expect(await screen.findByText("Check-in saved.")).toBeInTheDocument();
   });
 

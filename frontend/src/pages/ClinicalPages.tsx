@@ -11,10 +11,10 @@ import {
   Info,
   PhoneCall,
   ShieldAlert,
-  Sparkles,
   X,
 } from "lucide-react";
 import { useEffect, useId, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import { useForm } from "react-hook-form";
 import { api, CyclePrediction, PCOSPrediction, PPDAssessment } from "@/lib/api";
 import { formatDate } from "@/lib/locale";
@@ -931,11 +931,23 @@ export function CyclePage() {
 
 export function EmergencyPage() {
   const { t } = useLanguage();
-  const [dispatchStatus, setDispatchStatus] = useState<string | null>(null);
+  const { user } = useAuth();
+  const isMother = user?.role === "mother";
+  // Her saved emergency contact; null while loading or when it could not be loaded.
+  const [contact, setContact] = useState<string | null>(null);
 
-  const triggerDispatch = () => {
-    setDispatchStatus(tr("SOS Alert dispatched to your emergency contact and nearest healthcare center."));
-  };
+  useEffect(() => {
+    if (!isMother) return;
+    let active = true;
+    api
+      .profile()
+      .then((profile) => active && setContact(profile.emergency_contact?.trim() ?? ""))
+      .catch(() => undefined);
+    return () => {
+      active = false;
+    };
+  }, [isMother]);
+  const contactNumber = contact?.match(/\+?\d[\d\s-]{5,}/)?.[0].replace(/[\s-]/g, "");
 
   return (
     <Page title={t.emergency.title} subtitle={t.emergency.subtitle}>
@@ -962,18 +974,20 @@ export function EmergencyPage() {
             onClick={() => window.open("tel:112")}
           >
             <PhoneCall className="h-4 w-4" />{" "}{tr("Dial National Emergency 112")}</Button>
-          <Button
-            variant="secondary"
-            className="bg-white/20 text-white hover:bg-white/30 font-bold border border-white/30 gap-2"
-            onClick={triggerDispatch}
-          >
-            <Sparkles className="h-4 w-4" />{" "}{tr("Dispatch CareCircle SOS")}</Button>
+          {contactNumber && (
+            <Button
+              variant="secondary"
+              className="bg-white/20 text-white hover:bg-white/30 font-bold border border-white/30 gap-2"
+              onClick={() => window.open(`tel:${contactNumber}`)}
+            >
+              <PhoneCall className="h-4 w-4" />{" "}{tr("Call my emergency contact")}</Button>
+          )}
         </div>
-
-        {dispatchStatus && (
-          <div className="mt-4 rounded-xl bg-white/20 p-3 text-xs font-bold text-white backdrop-blur-sm">
-            ✅ {dispatchStatus}
-          </div>
+        {contact !== null && !contactNumber && (
+          <p className="mt-4 text-xs font-bold text-white">
+            {tr("No emergency contact number is saved.")}{" "}
+            <Link to="/profile" className="underline">{tr("Add one in your profile")}</Link>
+          </p>
         )}
       </Card>
 

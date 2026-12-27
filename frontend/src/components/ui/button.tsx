@@ -12,10 +12,10 @@ export interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(
   ({ className, variant = "primary", size = "md", ...props }, ref) => {
     const variants = {
-      primary: "bg-gradient-to-r from-primary to-accent text-onbrand shadow-glow hover:-translate-y-0.5",
-      secondary: "bg-surface text-ink shadow-card hover:-translate-y-0.5",
+      primary: "bg-gradient-to-r from-primary to-accent text-onbrand shadow-glow motion-safe:hover:-translate-y-0.5",
+      secondary: "bg-surface text-ink shadow-card motion-safe:hover:-translate-y-0.5",
       ghost: "bg-transparent text-muted hover:bg-surface/70",
-      danger: "bg-danger text-onbrand shadow-card hover:-translate-y-0.5",
+      danger: "bg-danger text-onbrand shadow-card motion-safe:hover:-translate-y-0.5",
     };
 
     const sizes = {

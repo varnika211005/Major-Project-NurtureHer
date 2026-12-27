@@ -469,7 +469,6 @@ export const ta: TranslationSchema = {
     tabBody: "உடல்",
     tabCycle: "சுழற்சி",
     tabMind: "மனம்",
-    tabJournal: "நாட்குறிப்பு",
     needSomeone: "இப்போதே யாராவது தேவையா?",
     callSos: "SOS 112 ஐ அழைக்கவும்",
     gentleStep: "மென்மையான படி {n} / {total}",

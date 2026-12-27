@@ -469,7 +469,6 @@ export const ml: TranslationSchema = {
     tabBody: "ശരീരം",
     tabCycle: "ചക്രം",
     tabMind: "മനസ്സ്",
-    tabJournal: "ഡയറി",
     needSomeone: "ഇപ്പോൾ ആരെയെങ്കിലും വേണോ?",
     callSos: "SOS 112-ൽ വിളിക്കുക",
     gentleStep: "സൗമ്യമായ ചുവട് {n} / {total}",

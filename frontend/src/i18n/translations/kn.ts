@@ -469,7 +469,6 @@ export const kn: TranslationSchema = {
     tabBody: "ದೇಹ",
     tabCycle: "ಋತುಚಕ್ರ",
     tabMind: "ಮನಸ್ಸು",
-    tabJournal: "ದಿನಚರಿ",
     needSomeone: "ಈಗಲೇ ಯಾರಾದರೂ ಬೇಕೇ?",
     callSos: "SOS 112 ಗೆ ಕರೆ ಮಾಡಿ",
     gentleStep: "ಸೌಮ್ಯ ಹೆಜ್ಜೆ {n} / {total}",

@@ -565,7 +565,7 @@ export function DoctorDashboard() {
                         </div>
                         <p className="mt-0.5 text-xs text-muted">
                           {timelineData.patient.age ? tr("{0} years old", timelineData.patient.age) : tr("Age unrecorded")} ·{" "}
-                          {tr(timelineData.patient.pregnancy_status || tr("Postpartum / Antenatal"))}
+                          {tr(timelineData.patient.pregnancy_status || tr("Not specified"))}
                         </p>
                         <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted">
                           <span className="flex items-center gap-1">

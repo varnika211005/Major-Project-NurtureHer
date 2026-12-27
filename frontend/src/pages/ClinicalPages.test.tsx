@@ -1,10 +1,11 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AuthContext } from "@/context/auth-context";
+import { MemoryRouter } from "react-router-dom";
+import { AuthContext, type AuthContextValue } from "@/context/auth-context";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { api } from "@/lib/api";
-import { PCOSPage, PPDPage } from "./ClinicalPages";
+import { EmergencyPage, PCOSPage, PPDPage } from "./ClinicalPages";
 import { pcosBlankDefaults, pcosSchema } from "./clinical-schemas";
 
 vi.mock("@/lib/api", async (importOriginal) => {
@@ -324,5 +325,35 @@ describe("PPDPage flashcards", () => {
     expect(assessPPD.mock.calls[0][0]).toHaveLength(10);
     expect(assessPPD.mock.calls[0][0].every((value: number) => typeof value === "number")).toBe(true);
     expect(await screen.findByText(/assessment outcome/i)).toBeInTheDocument();
+  });
+});
+
+describe("EmergencyPage", () => {
+  const show = () =>
+    render(
+      <LanguageProvider>
+        <AuthContext.Provider value={{ user: { id: "m1", name: "Asha", role: "mother" }, loading: false } as unknown as AuthContextValue}>
+          <MemoryRouter>
+            <EmergencyPage />
+          </MemoryRouter>
+        </AuthContext.Provider>
+      </LanguageProvider>,
+    );
+  type Profile = Awaited<ReturnType<typeof api.profile>>;
+
+  it("calls her saved emergency contact and never claims an alert was sent", async () => {
+    vi.spyOn(api, "profile").mockResolvedValue({ emergency_contact: "Ravi +91 98765 43210" } as Profile);
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    show();
+    await userEvent.click(await screen.findByRole("button", { name: "Call my emergency contact" }));
+    expect(open).toHaveBeenCalledWith("tel:+919876543210");
+    expect(screen.queryByText(/dispatch/i)).not.toBeInTheDocument();
+  });
+
+  it("asks her to add a contact when none is saved", async () => {
+    vi.spyOn(api, "profile").mockResolvedValue({ emergency_contact: null } as Profile);
+    show();
+    expect(await screen.findByRole("link", { name: "Add one in your profile" })).toHaveAttribute("href", "/profile");
+    expect(screen.queryByRole("button", { name: "Call my emergency contact" })).not.toBeInTheDocument();
   });
 });

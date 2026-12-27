@@ -5,15 +5,17 @@ import { useMemo } from "react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import type { Mood } from "@/lib/api";
 import { formatDate, formatTime } from "@/lib/locale";
+import { useChartMotion } from "@/lib/useChartMotion";
 import { Badge } from "@/components/ui/badge";
 import { MOOD_SCORES } from "./dashboard-data";
 
 /**
  * Mood trends for the dashboard's Mind tab: the emotional energy flow chart for the selected
- * window and the mood distribution ("Emotional Balance"). Check-ins are made in MoodField.
+ * window and the mood distribution ("Emotional Balance"). Check-ins are made in DailyCheckinCard.
  */
 export function MoodTrends({ moods, windowMoods }: { moods: Mood[]; windowMoods: Mood[] }) {
   useTr();
+  const chartMotion = useChartMotion();
   const moodChartData = useMemo(
     () =>
       [...windowMoods]
@@ -101,6 +103,7 @@ export function MoodTrends({ moods, windowMoods }: { moods: Mood[]; windowMoods:
                   }}
                 />
                 <Area
+                  {...chartMotion}
                   type="monotone"
                   dataKey="score"
                   stroke="#EC4899"

@@ -32,11 +32,30 @@ export const WORD_POSITION: Record<FieldWord, FieldPoint> = {
 /** Where a saved check-in is drawn; the stored value is all that is kept, so this is approximate. */
 export const MOOD_POSITION: Record<Mood["mood"], FieldPoint> = {
   happy: { x: 74, y: 24 },
-  tired: { x: 36, y: 50 },
-  anxious: { x: 66, y: 72 },
+  tired: { x: 26, y: 40 },
+  anxious: { x: 64, y: 70 },
   sad: { x: 26, y: 78 },
-  angry: { x: 86, y: 86 },
+  angry: { x: 88, y: 80 },
 };
+
+/**
+ * The last three moods as dots, oldest first. Repeats of a mood step down and left of its latest dot, and
+ * only that latest dot is labelled, so labels never cover each other, the corner words or the map's edge.
+ */
+export function recentMarks(moods: Mood[]) {
+  const seen: Partial<Record<Mood["mood"], number>> = {};
+  return moods
+    .slice(0, 3)
+    .map((m) => {
+      const key = m.mood.toLowerCase() as Mood["mood"];
+      const mood = MOOD_POSITION[key] ? key : "tired";
+      const repeat = seen[mood] ?? 0;
+      seen[mood] = repeat + 1;
+      const base = MOOD_POSITION[mood];
+      return { id: m.id, mood, date: m.created_at, labelled: repeat === 0, x: base.x - repeat * 4, y: base.y + repeat * 2.5 };
+    })
+    .reverse();
+}
 
 /** Tailwind classes per word (literal strings so Tailwind keeps them). */
 export const WORD_STYLE: Record<FieldWord, { dot: string; text: string }> = {

@@ -475,7 +475,6 @@ export interface TranslationSchema {
     tabBody: string;
     tabCycle: string;
     tabMind: string;
-    tabJournal: string;
     needSomeone: string;
     callSos: string;
     gentleStep: string;

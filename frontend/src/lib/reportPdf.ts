@@ -253,7 +253,7 @@ export function printOrSaveClinicalReport(data: ReportExportData) {
     </div>
     <div>
       <strong>${tr("Status")}</strong>
-      ${data.pregnancyStage || tr("General Wellness")}
+      ${data.pregnancyStage || tr("Not specified")}
     </div>
     <div>
       <strong>${tr("Emergency SOS")}</strong>
@@ -426,7 +426,7 @@ export function generatePrintableReportWindow(options: PrintableReportWindowOpti
   <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; background: #F8F7FF; border: 1px solid #EDE9FE; border-radius: 12px; padding: 14px; margin-bottom: 20px; font-size: 12px;">
     <div><span style="font-size: 10px; text-transform: uppercase; color: #64748B; display: block;">${tr("Patient Name")}</span><strong>${options.patientName}</strong></div>
     <div><span style="font-size: 10px; text-transform: uppercase; color: #64748B; display: block;">${tr("Age")}</span><strong>${options.patientAge ? tr("{0} years", options.patientAge) : tr("Unspecified")}</strong></div>
-    <div><span style="font-size: 10px; text-transform: uppercase; color: #64748B; display: block;">${tr("Status")}</span><strong>${options.pregnancyStage || tr("General Care")}</strong></div>
+    <div><span style="font-size: 10px; text-transform: uppercase; color: #64748B; display: block;">${tr("Status")}</span><strong>${options.pregnancyStage || tr("Not specified")}</strong></div>
     <div><span style="font-size: 10px; text-transform: uppercase; color: #64748B; display: block;">${tr("Emergency Contact")}</span><strong>${options.emergencyContact || "112"}</strong></div>
   </div>
 

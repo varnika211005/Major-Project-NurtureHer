@@ -1,5 +1,6 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { loadUiLanguage } from "@/i18n/tr";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthContext, type AuthContextValue } from "@/context/auth-context";
 import { LanguageProvider } from "@/context/LanguageContext";
@@ -83,7 +84,8 @@ describe("PcosScreenings", () => {
     expect(screen.queryByText(/hared with/)).not.toBeInTheDocument();
   });
 
-  it("is translated", () => {
+  it("is translated", async () => {
+    await loadUiLanguage("kn");
     localStorage.setItem("nurtureher_language", "kn");
     const { container } = show([item()]);
     expect(screen.getByText("ನನ್ನ PCOS ತಪಾಸಣೆಗಳು")).toBeInTheDocument();

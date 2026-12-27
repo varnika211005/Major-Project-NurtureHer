@@ -1,6 +1,6 @@
 import { useEffect, useId, useState } from "react";
-import { ArrowDownRight, ArrowUpRight, HeartPulse, Printer, RotateCcw, ShieldCheck } from "lucide-react";
-import { Line, LineChart, ResponsiveContainer, XAxis, YAxis } from "recharts";
+import { ArrowDown, ArrowUp, HeartPulse, Printer, RotateCcw, ShieldCheck } from "lucide-react";
+import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { fill } from "@/components/messages/messaging-utils";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,8 @@ import { useAuth } from "@/context/useAuth";
 import { useLanguage } from "@/context/useLanguage";
 import { api, type PCOSPrediction } from "@/lib/api";
 import { formatDate } from "@/lib/locale";
+import { tr } from "@/i18n/tr";
+import { useChartMotion } from "@/lib/useChartMotion";
 import { cn } from "@/lib/utils";
 import { doctorsWhoSeeScreenings, factorValue, isRetakeDue, printPcosSummary, retakeDate, riskTier, SHORT_DATE, TIER_BADGE, TIER_ORDER, TIERS } from "./pcos-history";
 
@@ -25,6 +27,7 @@ export function PcosScreenings({ history, onRetake }: { history: PCOSPrediction[
   const { user } = useAuth();
   const h = t.pcosHistory;
   const titleId = useId();
+  const chartMotion = useChartMotion();
   const [openId, setOpenId] = useState<string | null>(null);
   // null: not known, so no status is shown.
   const [doctors, setDoctors] = useState<string[] | null>(null);
@@ -62,7 +65,7 @@ export function PcosScreenings({ history, onRetake }: { history: PCOSPrediction[
   const trend = items
     .slice(0, TREND_POINTS)
     .reverse()
-    .map((item) => ({ id: item.id, date: formatDate(item.created_at, { day: "numeric", month: "short" }), level: TIER_ORDER[riskTier(item.risk_level)] }));
+    .map((item) => ({ id: item.id, date: formatDate(item.created_at, { day: "numeric", month: "short" }), fullDate: formatDate(item.created_at, SHORT_DATE), level: TIER_ORDER[riskTier(item.risk_level)] }));
 
   return (
     <section aria-labelledby={titleId}>
@@ -79,18 +82,32 @@ export function PcosScreenings({ history, onRetake }: { history: PCOSPrediction[
       </p>
 
       {change !== null && (
-        <div className="mt-3">
+        <Card className="mt-3 p-4 md:p-5">
           <p className="text-sm font-bold text-ink">{change === 0 ? h.same : change < 0 ? h.lower : h.higher}</p>
-          <div className="h-24 w-full max-w-md" role="img" aria-label={`${h.trendLabel}: ${trend.map((p) => `${p.date} ${h.risk[TIERS[p.level]]}`).join(", ")}`}>
+          <div className="mt-3 h-44 w-full" role="img" aria-label={`${h.trendLabel}: ${trend.map((p) => `${p.date} ${h.risk[TIERS[p.level]]}`).join(", ")}`}>
             <ResponsiveContainer width="100%" height="100%">
-              <LineChart data={trend} margin={{ top: 8, right: 20, bottom: 0, left: 0 }}>
-                <XAxis dataKey="id" tickFormatter={(id: string) => trend.find((p) => p.id === id)?.date ?? ""} tickLine={false} axisLine={false} tick={{ fill: MUTED, fontSize: 11 }} />
+              <LineChart data={trend} margin={{ top: 8, right: 24, bottom: 0, left: 0 }}>
+                <CartesianGrid vertical={false} stroke={MUTED} strokeOpacity={0.15} />
+                <XAxis dataKey="id" tickFormatter={(id: string) => trend.find((p) => p.id === id)?.date ?? ""} tickLine={false} axisLine={false} padding={{ left: 16 }} minTickGap={12} tick={{ fill: MUTED, fontSize: 11 }} />
                 <YAxis domain={[0, 2]} ticks={[0, 1, 2]} width={96} tickLine={false} axisLine={false} tick={{ fill: MUTED, fontSize: 10 }} tickFormatter={(v: number) => h.risk[TIERS[v]]} />
-                <Line dataKey="level" stroke={LINE} strokeWidth={2} dot={{ r: 4, fill: LINE }} isAnimationActive={false} />
+                <Tooltip
+                  cursor={{ stroke: MUTED, strokeOpacity: 0.3 }}
+                  content={({ active, payload }) => {
+                    const p = payload?.[0]?.payload as (typeof trend)[number] | undefined;
+                    if (!active || !p) return null;
+                    return (
+                      <div className="rounded-2xl border border-lavender-200 bg-surface p-3 text-xs shadow-glow dark:border-white/10">
+                        <p className="text-muted">{p.fullDate}</p>
+                        <p className="font-black text-ink">{h.risk[TIERS[p.level]]}</p>
+                      </div>
+                    );
+                  }}
+                />
+                <Line {...chartMotion} dataKey="level" stroke={LINE} strokeWidth={2} dot={{ r: 4, fill: LINE }} activeDot={{ r: 6 }} />
               </LineChart>
             </ResponsiveContainer>
           </div>
-        </div>
+        </Card>
       )}
 
       <ul className="mt-3 space-y-3">
@@ -99,7 +116,7 @@ export function PcosScreenings({ history, onRetake }: { history: PCOSPrediction[
           const factors = (item.top_factors ?? []).slice(0, 3);
           const open = openId === item.id;
           return (
-            <li key={item.id} className="rounded-2xl border border-lavender-200 bg-surface p-4 shadow-soft dark:border-white/10">
+            <li key={item.id} className="card-motion rounded-2xl border border-lavender-200 bg-surface p-4 shadow-soft dark:border-white/10">
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <time dateTime={item.created_at} className="text-sm font-black text-ink">
                   {formatDate(item.created_at, SHORT_DATE)}
@@ -112,7 +129,7 @@ export function PcosScreenings({ history, onRetake }: { history: PCOSPrediction[
                 <ul aria-label={h.factorsTitle} className="mt-2 flex flex-wrap gap-1.5">
                   {factors.map((f) => {
                     const raises = f.shap_value >= 0;
-                    const Icon = raises ? ArrowUpRight : ArrowDownRight;
+                    const Icon = raises ? ArrowUp : ArrowDown;
                     return (
                       <li
                         key={f.feature}
@@ -127,6 +144,7 @@ export function PcosScreenings({ history, onRetake }: { history: PCOSPrediction[
                   })}
                 </ul>
               )}
+              {factors.length > 0 && <p className="mt-1.5 text-[11px] text-muted">{tr("↑ raised your estimate, ↓ lowered it")}</p>}
 
               {doctors && (
                 <p className="mt-2 flex items-center gap-1.5 text-xs text-muted">

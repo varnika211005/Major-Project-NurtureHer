@@ -1193,13 +1193,13 @@ export function CaregiverPage() {
                               <div>
                                 <p className="text-xs font-bold text-muted">{tr("Emergency contact")}</p>
                                 <p className="mt-0.5 break-words text-sm font-bold text-ink dark:text-white">
-                                  {String((sharedSummary.emergency as Record<string, string>).emergency_contact ?? tr("Not configured"))}
+                                  {tr((sharedSummary.emergency as Record<string, string>).emergency_contact || "Not configured")}
                                 </p>
                               </div>
                               <div>
                                 <p className="text-xs font-bold text-muted">{tr("Blood group")}</p>
                                 <p className="mt-0.5 text-sm font-bold text-ink dark:text-white">
-                                  {String((sharedSummary.emergency as Record<string, string>).blood_group ?? tr("Not recorded"))}
+                                  {tr((sharedSummary.emergency as Record<string, string>).blood_group || "Not recorded")}
                                 </p>
                               </div>
                               <a href="tel:112" className="inline-flex items-center gap-1 text-xs font-black text-rose-700 hover:underline dark:text-rose-300">{tr("Emergency services: 112")}</a>
@@ -1220,7 +1220,7 @@ export function CaregiverPage() {
                               ].map(([label, value]) => (
                                 <div key={label} className="flex items-center justify-between gap-3 rounded-xl bg-lavender-50 px-3 py-2 dark:bg-white/5">
                                   <span className="text-xs font-bold text-muted">{label}</span>
-                                  <span className="text-sm font-black capitalize text-ink dark:text-white">{String(value ?? tr("Not shared"))}</span>
+                                  <span className="text-sm font-black capitalize text-ink dark:text-white">{tr(String(value ?? "Not shared"))}</span>
                                 </div>
                               ))}
                               <p className="text-[11px] leading-4 text-muted dark:text-white/50">{tr("Risk categories are screening information, not a diagnosis.")}</p>
@@ -1238,7 +1238,7 @@ export function CaregiverPage() {
                               <div>
                                 <p className="text-xs font-bold text-muted">{tr("Most recent mood")}</p>
                                 <p className="mt-0.5 text-sm font-black capitalize text-ink dark:text-white">
-                                  {String((sharedSummary.wellness as Record<string, string>).today_mood ?? tr("Not logged"))}
+                                  {tr(String((sharedSummary.wellness as Record<string, string>).today_mood ?? "Not logged"))}
                                 </p>
                               </div>
                               <div>

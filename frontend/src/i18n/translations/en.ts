@@ -493,7 +493,6 @@ export const en: TranslationSchema = {
     tabBody: "Body",
     tabCycle: "Cycle",
     tabMind: "Mind",
-    tabJournal: "Journal",
     needSomeone: "Need someone right now?",
     callSos: "Call SOS 112",
     gentleStep: "Gentle step {n} of {total}",

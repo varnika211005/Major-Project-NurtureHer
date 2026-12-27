@@ -1,12 +1,13 @@
 import { msg, tr } from "@/i18n/tr";
 import { useTr } from "@/i18n/useTr";
-import { CalendarDays, CheckCircle2, ChevronRight, Heart, HeartPulse, Moon, Plus, Shield } from "lucide-react";
+import { CalendarDays, CheckCircle2, ChevronRight, HeartPulse, Plus, Shield } from "lucide-react";
 import { useId, useMemo, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
 import { Area, AreaChart, Bar, BarChart, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
-import type { Cycle, CyclePrediction, Journal, PCOSPrediction, PPDAssessment, Symptom } from "@/lib/api";
+import type { Cycle, CyclePrediction, PCOSPrediction, PPDAssessment, Symptom } from "@/lib/api";
 import { cycleLayout, cycleSummary, dayNumberToDate, parseIsoDay, phaseSegments, readPeriodLength } from "@/lib/cycle";
 import { formatDate } from "@/lib/locale";
+import { useChartMotion } from "@/lib/useChartMotion";
 import { cn } from "@/lib/utils";
 import { CELL_CLASS } from "@/components/cycle/styles";
 import { riskTier, TIER_ORDER } from "@/components/pcos/pcos-history";
@@ -17,12 +18,11 @@ import { Progress } from "@/components/ui/progress";
 import { useLanguage } from "@/context/useLanguage";
 import type { AnalyticsData } from "./dashboard-data";
 
-export type InsightTab = "body" | "cycle" | "mind" | "journal";
+export type InsightTab = "body" | "cycle" | "mind";
 type TabKey = InsightTab;
-const TAB_ORDER: TabKey[] = ["body", "cycle", "mind", "journal"];
+const TAB_ORDER: TabKey[] = ["body", "cycle", "mind"];
 
 type Props = {
-  symptoms: Symptom[];
   windowSymptoms: Symptom[];
   onLogSymptoms: () => void;
   prediction: CyclePrediction | null;
@@ -30,7 +30,6 @@ type Props = {
   analytics: AnalyticsData | null;
   pcosHistory: PCOSPrediction[];
   ppdHistory: PPDAssessment[];
-  journals: Journal[];
   translateRisk: (risk: string | null | undefined) => string;
 };
 
@@ -43,16 +42,16 @@ type TabsProps = Props & {
   toolbar: ReactNode;
 };
 
-/** Right column of the dashboard: Body (symptoms), Cycle, Mind (screenings and mood trends) and Journal. */
+/** Right column of the dashboard: Body (symptoms), Cycle and Mind (screenings, mood trends and the way to the full journal). */
 export function InsightTabs({ tab, onTabChange: setTab, mind, toolbar, ...props }: TabsProps) {
   const { t } = useLanguage();
+  const navigate = useNavigate();
   const baseId = useId();
-  const tabRefs = useRef<Record<TabKey, HTMLButtonElement | null>>({ body: null, cycle: null, mind: null, journal: null });
+  const tabRefs = useRef<Record<TabKey, HTMLButtonElement | null>>({ body: null, cycle: null, mind: null });
   const labels: Record<TabKey, string> = {
     body: t.today.tabBody,
     cycle: t.today.tabCycle,
     mind: t.today.tabMind,
-    journal: t.today.tabJournal,
   };
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -72,7 +71,7 @@ export function InsightTabs({ tab, onTabChange: setTab, mind, toolbar, ...props 
   return (
     <Card id="dashboard-insights" className="flex flex-1 scroll-mt-6 flex-col p-5 md:p-6">
       {toolbar}
-      <div role="tablist" aria-label={t.dashboard.latestSignalsTitle} onKeyDown={onKeyDown} className="grid grid-cols-4 gap-1 rounded-full bg-lavender-50 p-1 dark:bg-white/5">
+      <div role="tablist" aria-label={t.dashboard.latestSignalsTitle} onKeyDown={onKeyDown} className="grid grid-cols-3 gap-1 rounded-full bg-lavender-50 p-1 dark:bg-white/5">
         {TAB_ORDER.map((key) => (
           <button
             key={key}
@@ -102,27 +101,29 @@ export function InsightTabs({ tab, onTabChange: setTab, mind, toolbar, ...props 
           <div className="space-y-6">
             <ScreeningsPanel {...props} />
             {mind}
+            <Button size="sm" variant="secondary" className="rounded-2xl" onClick={() => navigate("/journal")}>
+              {tr("Open Mood Journal")} <ChevronRight className="ml-1 h-3.5 w-3.5" />
+            </Button>
           </div>
         ) : null}
-        {tab === "journal" ? <JournalPanel {...props} /> : null}
       </div>
     </Card>
   );
 }
 
-function SymptomsPanel({ symptoms, windowSymptoms, onLogSymptoms }: Props) {
+function SymptomsPanel({ windowSymptoms, onLogSymptoms }: Props) {
   useTr();
   const data = useMemo(() => {
-    const source = windowSymptoms.length > 0 ? windowSymptoms : symptoms;
-    const count = (key: keyof Symptom) => source.filter((s) => Boolean(s[key])).length;
+    const count = (key: keyof Symptom) => windowSymptoms.filter((s) => Boolean(s[key])).length;
     return [
       { name: tr("Fatigue"), count: count("fatigue"), fill: "#EC4899" },
       { name: tr("Headache"), count: count("headache"), fill: "#A855F7" },
       { name: tr("Sleep Issue"), count: count("sleep_issue"), fill: "#8B5CF6" },
       { name: tr("Anxiety"), count: count("anxiety"), fill: "#F59E0B" },
       { name: tr("Cramps"), count: count("cramps"), fill: "#3B82F6" },
-    ];
-  }, [symptoms, windowSymptoms]);
+    ].filter((item) => item.count > 0);
+  }, [windowSymptoms]);
+  const chartMotion = useChartMotion();
 
   return (
     <div className="space-y-4">
@@ -135,8 +136,8 @@ function SymptomsPanel({ symptoms, windowSymptoms, onLogSymptoms }: Props) {
           {windowSymptoms.length} {tr(windowSymptoms.length === 1 ? "log" : "logs")}
         </Badge>
       </div>
-      {data.some((item) => item.count > 0) ? (
-        <div className="h-56 w-full">
+      {data.length > 0 ? (
+        <div className="w-full" style={{ height: 40 + data.length * 36 }}>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} layout="vertical">
               <XAxis type="number" allowDecimals={false} tickLine={false} axisLine={false} tick={{ fill: "#9CA3AF", fontSize: 11 }} />
@@ -153,7 +154,7 @@ function SymptomsPanel({ symptoms, windowSymptoms, onLogSymptoms }: Props) {
                   );
                 }}
               />
-              <Bar dataKey="count" radius={[0, 8, 8, 0]} barSize={16}>
+              <Bar {...chartMotion} dataKey="count" radius={[0, 8, 8, 0]} barSize={16}>
                 {data.map((entry) => (
                   <Cell key={entry.name} fill={entry.fill} />
                 ))}
@@ -261,6 +262,7 @@ function CyclePanel({ prediction, cycles, analytics }: Props) {
 }
 
 function Sparkline({ data, max, color, id }: { data: { label: string; value: number }[]; max: number; color: string; id: string }) {
+  const chartMotion = useChartMotion();
   if (data.length < 2) return null;
   return (
     <div className="h-16 w-full" aria-hidden="true">
@@ -283,7 +285,7 @@ function Sparkline({ data, max, color, id }: { data: { label: string; value: num
               ) : null
             }
           />
-          <Area type="monotone" dataKey="value" stroke={color} strokeWidth={2} fill={`url(#${id})`} dot={{ r: 2.5, fill: color }} />
+          <Area {...chartMotion} type="monotone" dataKey="value" stroke={color} strokeWidth={2} fill={`url(#${id})`} dot={{ r: 2.5, fill: color }} />
         </AreaChart>
       </ResponsiveContainer>
     </div>
@@ -347,7 +349,7 @@ function ScreeningsPanel({ pcosHistory, ppdHistory, analytics, translateRisk }: 
             <Progress value={Math.min(100, (ppdScore / 30) * 100)} className="h-2" />
             <div className="flex items-center justify-between text-xs">
               <span className="text-muted">{tr("Observation:")}</span>
-              <Badge variant="outline" className="capitalize border-teal-200 text-teal-700 dark:border-teal-800 dark:text-teal-300">{tr("{0} Risk", ppdRisk || tr("Low"))}</Badge>
+              <Badge variant="outline" className="capitalize border-teal-200 text-teal-700 dark:border-teal-800 dark:text-teal-300">{translateRisk(ppdRisk)}</Badge>
             </div>
             <Sparkline data={ppdTrend} max={30} color="#0F766E" id="ppdTrendFill" />
             <p className="text-[11px] leading-relaxed text-muted">
@@ -363,40 +365,6 @@ function ScreeningsPanel({ pcosHistory, ppdHistory, analytics, translateRisk }: 
         </Button>
         <p className="mt-2 border-t border-lavender-100 pt-2 text-[10px] text-muted/80 dark:border-white/10">{tr("ℹ️ NurtureHer assessments provide wellness tracking observations and are not a psychiatric diagnosis.")}</p>
       </section>
-    </div>
-  );
-}
-
-function JournalPanel({ journals }: Props) {
-  useTr();
-  const navigate = useNavigate();
-  const latest = journals[0];
-  return (
-    <div className="space-y-4">
-      <div>
-        <div className="flex items-center gap-2">
-          <Heart className="h-4 w-4 text-pink-600 dark:text-pink-300" />
-          <h3 className="text-sm font-black text-ink">{tr("Latest Journal Reflection")}</h3>
-        </div>
-        <p className="mt-1 text-xs text-muted">{tr("Private thoughts recorded in your mood journal")}</p>
-      </div>
-      {latest ? (
-        <div className="rounded-2xl border border-lavender-100 bg-lavender-50/40 p-4 dark:border-white/10 dark:bg-white/5">
-          <p className="text-xs font-bold text-ink">"{latest.title}"</p>
-          <p className="mt-2 line-clamp-4 text-xs leading-relaxed text-muted">{latest.content}</p>
-          <p className="mt-3 text-[10px] font-semibold text-muted">{tr("Recorded on {0}", formatDate(latest.created_at, { month: "short", day: "numeric" }))}</p>
-        </div>
-      ) : (
-        <div className="flex flex-col items-center justify-center py-6 text-center">
-          <Moon className="mb-2 h-7 w-7 text-muted/40" />
-          <p className="text-xs text-muted">{tr("No journal entries yet")}</p>
-        </div>
-      )}
-      <div className="rounded-2xl bg-lavender-50/30 p-3 text-[11px] leading-relaxed text-muted dark:bg-white/5">
-        💡 <span className="font-semibold">{tr("Gentle note:")}</span>{" "}{tr("Emotional highs and lows are a normal part of maternity. Expressing your feelings creates clarity and relief.")}</div>
-      <Button size="sm" variant="secondary" className="rounded-2xl" onClick={() => navigate("/journal")}>
-        {latest ? tr("Write a Journal Entry") : tr("Write first entry")} <ChevronRight className="ml-1 h-3.5 w-3.5" />
-      </Button>
     </div>
   );
 }

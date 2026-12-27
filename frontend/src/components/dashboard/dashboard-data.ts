@@ -27,6 +27,9 @@ export type TimeFilter = "7d" | "30d" | "all";
 export type MoodKey = Mood["mood"];
 export const MOOD_KEYS: MoodKey[] = ["happy", "tired", "anxious", "sad", "angry"];
 
+/** One face per logged mood, the same ones the mood journal uses. */
+export const MOOD_FACE: Record<MoodKey, string> = { happy: "😊", sad: "😢", anxious: "😰", tired: "😴", angry: "😠" };
+
 // Mood weight score for trend visualization
 export const MOOD_SCORES: Record<string, { score: number; label: string; color: string; emoji: string }> = {
   happy: { score: 5, get label() { return tr("Happy & Joyful"); }, color: "#EC4899", emoji: "🌸" },
@@ -48,15 +51,14 @@ export function activeSymptomNames(symptom: Symptom | null | undefined): string[
   ].filter(Boolean) as string[];
 }
 
-/** Records within the selected window; falls back to the latest seven so charts are never blank. */
+/** Records within the selected window. */
 export function filterByWindow<T extends { created_at: string }>(items: T[], filter: TimeFilter): T[] {
   if (filter === "all") return items;
   const cutoff = Date.now() - (filter === "7d" ? 7 : 30) * 86_400_000;
-  const inWindow = items.filter((item) => {
+  return items.filter((item) => {
     const time = new Date(item.created_at).getTime();
     return Number.isNaN(time) ? true : time >= cutoff;
   });
-  return inWindow.length > 0 ? inWindow : items.slice(-7);
 }
 
 /** Percentage of the last seven days with at least one mood or symptom record. */
@@ -93,12 +95,15 @@ export function buildRecommendations({
   cycles,
   analytics,
   ppdHistory,
+  nextPeriod,
 }: {
   moods: Mood[];
   symptoms: Symptom[];
   cycles: Cycle[];
   analytics: AnalyticsData | null;
   ppdHistory: PPDAssessment[];
+  /** Her next estimated period, once it is known. */
+  nextPeriod: { date: Date; inDays: number } | null;
 }): Recommendation[] {
   const list: Recommendation[] = [];
   const todayStr = new Date().toISOString().slice(0, 10);
@@ -110,7 +115,7 @@ export function buildRecommendations({
       title: tr("Check in with yourself today"),
       explanation: tr("You haven't recorded how you're feeling today. A 30-second mood check-in keeps your wellness rhythm up to date."),
       actionText: tr("Record Today's Mood"),
-      actionPath: "#mood-checkin",
+      actionPath: "#daily-checkin",
       icon: Sun,
       badge: tr("Daily Habit"),
       tone: "from-pink-500 to-rose-400",
@@ -123,7 +128,7 @@ export function buildRecommendations({
       actionText: tr("View Your Trends"),
       actionPath: "#wellness-trends",
       icon: Sparkles,
-      badge: tr("Streak Active"),
+      badge: tr("Daily Habit"),
       tone: "from-emerald-500 to-teal-400",
     });
   }
@@ -166,14 +171,10 @@ export function buildRecommendations({
     });
   }
 
-  if (cycles.length > 0 && analytics?.cycle_insights?.next_period_prediction) {
-    const predDate = new Date(analytics.cycle_insights.next_period_prediction);
-    const formattedDate = !Number.isNaN(predDate.getTime())
-      ? formatDate(predDate, { month: "short", day: "numeric" })
-      : analytics.cycle_insights.next_period_prediction;
+  if (nextPeriod && nextPeriod.inDays <= 7) {
     list.push({
       id: "cycle-tracking",
-      title: tr("Estimated period: {0}", formattedDate),
+      title: tr("Estimated period: {0}", formatDate(nextPeriod.date, { month: "short", day: "numeric", timeZone: "UTC" })),
       explanation: tr("Your estimated cycle window is approaching. Log cycle milestones when they occur to refine the estimate."),
       actionText: tr("Open Cycle Tracker"),
       actionPath: "/cycle",

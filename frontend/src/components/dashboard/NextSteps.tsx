@@ -36,7 +36,7 @@ export function NextSteps({ recommendations, onLocalAction }: { recommendations:
     <section
       aria-labelledby="next-steps-title"
       aria-roledescription="carousel"
-      className="flex flex-col gap-4 rounded-[28px] border border-lavender-100 bg-surface p-4 shadow-soft dark:border-white/10 md:flex-row md:items-center md:px-5"
+      className="card-motion flex flex-col gap-4 rounded-[28px] border border-lavender-100 bg-surface p-4 shadow-soft dark:border-white/10 md:flex-row md:items-center md:px-5"
     >
       <h2 id="next-steps-title" className="sr-only">
         {t.today.gentleSteps}

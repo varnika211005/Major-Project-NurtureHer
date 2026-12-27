@@ -9,6 +9,7 @@ import { LanguageProvider } from "@/context/LanguageContext";
 import { translations } from "@/i18n";
 import { api, type CheckinToday, type PatientCheckins, type User } from "@/lib/api";
 import * as voice from "@/lib/voiceUtils";
+import { moodWeek } from "./checkin-utils";
 import { DailyCheckinCard } from "./DailyCheckinCard";
 import { HelpTodayCard } from "./HelpTodayCard";
 import { PatientCheckinsCard } from "./PatientCheckinsCard";
@@ -65,7 +66,7 @@ describe("DailyCheckinCard", () => {
     const save = vi.spyOn(api, "saveCheckin").mockResolvedValue(
       today({ status: "answered", score: 2, tip: { topic: "sleep", title: "PPD support", publisher: "WHO reference", page: null } }),
     );
-    show(<DailyCheckinCard />);
+    show(<DailyCheckinCard moods={[]} consistency={0} />);
     expect(await screen.findByText("How did you sleep last night?")).toBeInTheDocument();
     expect(screen.getAllByRole("radio")).toHaveLength(5);
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
@@ -73,7 +74,8 @@ describe("DailyCheckinCard", () => {
     await userEvent.type(screen.getByRole("textbox", { name: "Your note" }), "woke up a lot");
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(save).toHaveBeenCalledWith({ topic: "sleep", score: 2, note: "woke up a lot", language: "en" });
-    expect(await screen.findByRole("status")).toHaveTextContent("Thank you for telling us");
+    expect(await screen.findByText(/Thank you for telling us/)).toBeInTheDocument();
+    expect(screen.getByRole("status")).toHaveTextContent("Check-in saved.");
     expect(screen.getByText("Source: PPD support, WHO reference")).toBeInTheDocument();
     expect(screen.queryByRole("radio")).not.toBeInTheDocument();
   });
@@ -81,7 +83,7 @@ describe("DailyCheckinCard", () => {
   it("can be skipped, and answered or edited later the same day", async () => {
     vi.spyOn(api, "checkinToday").mockResolvedValue(today());
     const skip = vi.spyOn(api, "skipCheckin").mockResolvedValue(today({ status: "skipped" }));
-    show(<DailyCheckinCard />);
+    show(<DailyCheckinCard moods={[]} consistency={0} />);
     await userEvent.click(await screen.findByRole("button", { name: "Skip today" }));
     expect(skip).toHaveBeenCalledWith("sleep");
     await userEvent.click(await screen.findByRole("button", { name: "Answer now" }));
@@ -90,7 +92,7 @@ describe("DailyCheckinCard", () => {
 
   it("prefills the earlier answer when editing", async () => {
     vi.spyOn(api, "checkinToday").mockResolvedValue(today({ status: "answered", score: 4, note: "fine" }));
-    show(<DailyCheckinCard />);
+    show(<DailyCheckinCard moods={[]} consistency={0} />);
     await userEvent.click(await screen.findByRole("button", { name: "Change my answer" }));
     expect(screen.getByRole("radio", { name: "Good" })).toBeChecked();
     expect(screen.getByRole("textbox")).toHaveValue("fine");
@@ -100,7 +102,7 @@ describe("DailyCheckinCard", () => {
     vi.spyOn(api, "checkinToday").mockResolvedValue(
       today({ status: "answered", score: 5, suggest_epds: true, emergency_message: "Please get help now." }),
     );
-    show(<DailyCheckinCard />);
+    show(<DailyCheckinCard moods={[]} consistency={0} />);
     const alert = await screen.findByRole("alert");
     expect(alert).toHaveTextContent("Please get help now.");
     expect(within(alert).getByRole("link", { name: "Call 112" })).toHaveAttribute("href", "tel:112");
@@ -125,7 +127,7 @@ describe("DailyCheckinCard", () => {
     show(
       <>
         <CareAlertCenter />
-        <DailyCheckinCard />
+        <DailyCheckinCard moods={[]} consistency={0} />
       </>,
     );
     const card = await screen.findByRole("region", { name: "Today's check-in" });
@@ -134,7 +136,7 @@ describe("DailyCheckinCard", () => {
 
   it("gently suggests the EPDS on a low trend", async () => {
     vi.spyOn(api, "checkinToday").mockResolvedValue(today({ status: "answered", score: 2, suggest_epds: true }));
-    show(<DailyCheckinCard />);
+    show(<DailyCheckinCard moods={[]} consistency={0} />);
     expect(await screen.findByRole("note")).toHaveTextContent("talk to your doctor");
     await userEvent.click(screen.getByRole("button", { name: "Take the EPDS questionnaire" }));
     expect(screen.getByTestId("where")).toHaveTextContent("/ppd");
@@ -145,7 +147,7 @@ describe("DailyCheckinCard", () => {
     const file = new File(["audio"], "n.webm", { type: "audio/webm" });
     vi.spyOn(voice, "startAudioRecorder").mockImplementation(async (ready) => ({ stop: () => void ready(file) }));
     const send = vi.spyOn(api, "checkinVoice").mockResolvedValue(today({ status: "answered", score: 3 }));
-    show(<DailyCheckinCard />);
+    show(<DailyCheckinCard moods={[]} consistency={0} />);
     await userEvent.click(await screen.findByRole("radio", { name: "Okay" }));
     await userEvent.click(screen.getByRole("button", { name: "Record a voice note" }));
     expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
@@ -155,19 +157,51 @@ describe("DailyCheckinCard", () => {
     expect(send).toHaveBeenCalledWith(file, { topic: "sleep", score: 3, language: "en" });
   });
 
-  it("keeps her answer when saving fails, and shows nothing if it cannot load", async () => {
+  it("keeps her answer when saving fails, and still offers the mood map if the question cannot load", async () => {
     const load = vi.spyOn(api, "checkinToday").mockResolvedValue(today());
     vi.spyOn(api, "saveCheckin").mockRejectedValue(new Error("offline"));
-    const { container, unmount } = show(<DailyCheckinCard />);
+    const { unmount } = show(<DailyCheckinCard moods={[]} consistency={0} />);
     await userEvent.click(await screen.findByRole("radio", { name: "Good" }));
     await userEvent.click(screen.getByRole("button", { name: "Save" }));
     expect(await screen.findByRole("alert")).toHaveTextContent("Could not save");
     expect(screen.getByRole("radio", { name: "Good" })).toBeChecked();
     unmount();
     load.mockRejectedValue(new Error("down"));
-    show(<DailyCheckinCard />);
+    show(<DailyCheckinCard moods={[]} consistency={0} />);
     await waitFor(() => expect(load).toHaveBeenCalled());
-    expect(container.querySelector("#daily-checkin")).toBeNull();
+    expect(screen.queryByRole("radio")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Bright" })).toBeInTheDocument();
+  });
+
+  it("saves the mood, the answer and the note together, and sends the note only through the safety-checked check-in", async () => {
+    vi.spyOn(api, "checkinToday").mockResolvedValue(today());
+    const answer = vi.spyOn(api, "saveCheckin").mockResolvedValue(today({ status: "answered", score: 4, note: "slept well" }));
+    const mood = vi.spyOn(api, "createMood").mockResolvedValue({ id: "m9", mood: "happy", note: null, created_at: "2026-12-27T08:00:00Z" });
+    show(<DailyCheckinCard moods={[]} consistency={0} />);
+    await userEvent.type(await screen.findByRole("textbox", { name: "Your note" }), "slept well");
+    await userEvent.click(screen.getByRole("button", { name: "Bright" }));
+    // A note without an answer would skip the safety check, so it cannot be saved yet.
+    expect(screen.getByRole("button", { name: "Save" })).toBeDisabled();
+    expect(screen.getByText(/please also answer the question/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole("radio", { name: "Good" }));
+    await userEvent.click(screen.getByRole("button", { name: "Save" }));
+    await waitFor(() => expect(mood).toHaveBeenCalledWith("happy", null));
+    expect(answer).toHaveBeenCalledWith({ topic: "sleep", score: 4, note: "slept well", language: "en" });
+    expect(await screen.findByText("slept well")).toBeInTheDocument();
+  });
+
+  it("shows the latest mood of each day in My week, from the same moods as the map", () => {
+    const at = (day: number, hour: number) => new Date(2026, 11, day, hour).toISOString();
+    const moods = [
+      { id: "a", mood: "happy" as const, note: null, created_at: at(27, 18) },
+      { id: "b", mood: "sad" as const, note: null, created_at: at(27, 9) },
+      { id: "c", mood: "tired" as const, note: null, created_at: at(24, 9) },
+      { id: "d", mood: "angry" as const, note: null, created_at: at(10, 9) },
+    ];
+    const answers = week.map((day) => (day.date === "2026-12-24" ? { ...day, topic: "sleep" as const, score: 2 } : day));
+    const days = moodWeek(moods, answers, new Date(2026, 11, 27, 20));
+    expect(days.map((day) => day.mood)).toEqual([null, null, null, "tired", null, null, "happy"]);
+    expect(days[3]).toMatchObject({ key: "2026-12-24", topic: "sleep", score: 2 });
   });
 });
 

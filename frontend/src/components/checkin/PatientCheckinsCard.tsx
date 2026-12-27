@@ -7,6 +7,7 @@ import { Card } from "@/components/ui/card";
 import { useLanguage } from "@/context/useLanguage";
 import type { CheckinTopic } from "@/i18n/types";
 import { api, type PatientCheckins } from "@/lib/api";
+import { useChartMotion } from "@/lib/useChartMotion";
 import { formatDate } from "@/lib/locale";
 import { checkinDate } from "./checkin-utils";
 
@@ -18,6 +19,7 @@ const MUTED = "rgb(var(--nh-muted, 110 92 134))";
 
 /** Daily check-ins in the doctor's Inspect view: 14-day scores, days missed and the low-trend flag. */
 export function PatientCheckinsCard({ patientId }: { patientId: string }) {
+  const chartMotion = useChartMotion();
   const { t } = useLanguage();
   const c = t.checkin;
   const [data, setData] = useState<PatientCheckins | null>(null);
@@ -114,7 +116,7 @@ export function PatientCheckinsCard({ patientId }: { patientId: string }) {
                     );
                   }}
                 />
-                <Line type="linear" dataKey="score" stroke={LINE} strokeWidth={2} connectNulls={false} dot={{ r: 4, fill: LINE }} activeDot={{ r: 6 }} isAnimationActive={false} />
+                <Line type="linear" dataKey="score" stroke={LINE} strokeWidth={2} connectNulls={false} dot={{ r: 4, fill: LINE }} activeDot={{ r: 6 }} {...chartMotion} />
               </LineChart>
             </ResponsiveContainer>
           </div>

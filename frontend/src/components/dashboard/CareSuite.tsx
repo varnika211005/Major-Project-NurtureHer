@@ -80,7 +80,7 @@ export function CareSuite() {
             id={tool.id}
             type="button"
             onClick={() => navigate(tool.path)}
-            className="group rounded-2xl border border-lavender-100 bg-surface/90 p-4 text-left transition-all hover:-translate-y-1 hover:border-primary/40 hover:shadow-soft focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            className="card-motion group rounded-2xl border border-lavender-100 bg-surface/90 p-4 text-left hover:border-primary/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <span className={`flex h-11 w-11 items-center justify-center rounded-2xl transition ${tool.iconClass}`}>
               <tool.icon className="h-5 w-5" />

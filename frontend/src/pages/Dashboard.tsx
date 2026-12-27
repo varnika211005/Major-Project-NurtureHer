@@ -7,20 +7,18 @@ import {
   type Cycle,
   type CyclePrediction,
   type DashboardStats,
-  type Journal,
   type Mood,
   type PCOSPrediction,
   type PPDAssessment,
   type Symptom,
 } from "@/lib/api";
-import { cycleLayout, cycleSummary, parseIsoDay, readPeriodLength } from "@/lib/cycle";
+import { cycleLayout, cycleSummary, dayNumberToDate, parseIsoDay, readPeriodLength } from "@/lib/cycle";
 import { formatDate } from "@/lib/locale";
 import { ErrorState, LoadingSkeleton } from "@/components/common/States";
 import { MetricCard } from "@/components/common/Premium";
 import { DailyCheckinCard } from "@/components/checkin/DailyCheckinCard";
 import { CareSuite } from "@/components/dashboard/CareSuite";
 import { InsightTabs, type InsightTab } from "@/components/dashboard/InsightTabs";
-import { MoodField } from "@/components/dashboard/MoodField";
 import { MoodTrends } from "@/components/dashboard/MoodTrends";
 import { NextSteps } from "@/components/dashboard/NextSteps";
 import { SymptomLogDialog } from "@/components/dashboard/SymptomLogDialog";
@@ -41,14 +39,13 @@ type Records = {
   analytics: AnalyticsData | null;
   moods: Mood[];
   symptoms: Symptom[];
-  journals: Journal[];
   cycles: Cycle[];
   prediction: CyclePrediction | null;
   ppdHistory: PPDAssessment[];
   pcosHistory: PCOSPrediction[];
 };
 
-const EMPTY_RECORDS: Records = { analytics: null, moods: [], symptoms: [], journals: [], cycles: [], prediction: null, ppdHistory: [], pcosHistory: [] };
+const EMPTY_RECORDS: Records = { analytics: null, moods: [], symptoms: [], cycles: [], prediction: null, ppdHistory: [], pcosHistory: [] };
 
 const settled = <T,>(result: PromiseSettledResult<T>, fallback: T): T => (result.status === "fulfilled" && result.value != null ? result.value : fallback);
 
@@ -84,19 +81,17 @@ export function Dashboard() {
       api.analytics(),
       api.moods(),
       api.symptoms(),
-      api.journals(),
       api.cycles(),
       api.cyclePrediction(),
       api.ppdHistory(),
       api.pcosHistory(),
     ]).then((results) => {
-      const [analyticsRes, moodsRes, symptomsRes, journalsRes, cyclesRes, predictionRes, ppdRes, pcosRes] = results;
+      const [analyticsRes, moodsRes, symptomsRes, cyclesRes, predictionRes, ppdRes, pcosRes] = results;
       setRecordsFailed(results.every((result) => result.status === "rejected"));
       setRecords({
         analytics: settled(analyticsRes, null) as AnalyticsData | null,
         moods: settled(moodsRes, []),
         symptoms: settled(symptomsRes, []),
-        journals: settled(journalsRes, []),
         cycles: settled(cyclesRes, []),
         prediction: settled(predictionRes, null),
         ppdHistory: settled(ppdRes, []),
@@ -119,17 +114,19 @@ export function Dashboard() {
     }
   };
 
-  const { analytics, moods, symptoms, journals, cycles, prediction, ppdHistory, pcosHistory } = records ?? EMPTY_RECORDS;
+  const { analytics, moods, symptoms, cycles, prediction, ppdHistory, pcosHistory } = records ?? EMPTY_RECORDS;
   const windowMoods = useMemo(() => filterByWindow(moods, timeFilter), [moods, timeFilter]);
   const windowSymptoms = useMemo(() => filterByWindow(symptoms, timeFilter), [symptoms, timeFilter]);
   const consistency = useMemo(() => trackingConsistency(moods, symptoms), [moods, symptoms]);
-  // Not memoized: the texts are in the chosen language, so they must follow a language change.
-  const recommendations = buildRecommendations({ moods, symptoms, cycles, analytics, ppdHistory });
-  const cycleDay = useMemo(() => {
+  const cycle = useMemo(() => {
     const start = parseIsoDay(prediction?.last_period_date);
     if (start === null || !prediction) return null;
-    return cycleSummary(start, cycleLayout(readPeriodLength(), prediction.cycle_length))?.cycleDay ?? null;
+    return cycleSummary(start, cycleLayout(readPeriodLength(), prediction.cycle_length));
   }, [prediction]);
+  const cycleDay = cycle?.cycleDay ?? null;
+  const nextPeriod = cycle ? { date: dayNumberToDate(cycle.nextPeriod), inDays: cycle.daysUntilNextPeriod } : null;
+  // Not memoized: the texts are in the chosen language, so they must follow a language change.
+  const recommendations = buildRecommendations({ moods, symptoms, cycles, analytics, ppdHistory, nextPeriod });
 
   // Header (shown in the top bar beside SOS, theme, language and avatar): date, cycle day, greeting.
   const hour = new Date().getHours();
@@ -200,8 +197,6 @@ export function Dashboard() {
 
   return (
     <div className="space-y-5">
-      <DailyCheckinCard />
-
       {/* Medical Non-diagnostic Disclaimer */}
       <div className="flex items-center gap-2 rounded-2xl border border-lavender-200 bg-lavender-50/70 px-4 py-2 text-xs text-lavender-900 dark:border-white/10 dark:bg-white/5 dark:text-white/80">
         <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" />
@@ -209,16 +204,15 @@ export function Dashboard() {
         <span className="truncate">{tr("NurtureHer AI provides screening insights, not medical diagnoses. Consult a licensed healthcare provider for clinical evaluation.")}</span>
       </div>
 
-      {/* Main: mood field | tabbed insights over the safety net (one column on narrow screens) */}
+      {/* Main: today's check-in | tabbed insights over the safety net (one column on narrow screens) */}
       <section className="grid gap-5 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)] xl:items-stretch">
-        <MoodField moods={moods} consistency={consistency} onSaved={load} />
+        <DailyCheckinCard moods={moods} consistency={consistency} onSaved={load} />
         <div className="flex min-w-0 flex-col gap-5">
           <InsightTabs
             tab={tab}
             onTabChange={setTab}
             toolbar={toolbar}
             mind={<MoodTrends moods={moods} windowMoods={windowMoods} />}
-            symptoms={symptoms}
             windowSymptoms={windowSymptoms}
             onLogSymptoms={openSymptoms}
             prediction={prediction}
@@ -226,12 +220,11 @@ export function Dashboard() {
             analytics={analytics}
             pcosHistory={pcosHistory}
             ppdHistory={ppdHistory}
-            journals={journals}
             translateRisk={translateRisk}
           />
 
           {/* Safety net */}
-          <section aria-labelledby="safety-strip-title" className="rounded-[24px] border border-rose-200 bg-surface p-5 dark:border-rose-900/50">
+          <section aria-labelledby="safety-strip-title" className="card-motion rounded-[24px] border border-rose-200 bg-surface p-5 dark:border-rose-900/50">
             <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
               <h2 id="safety-strip-title" className="flex items-center gap-2 text-base font-black text-ink">
                 <LifeBuoy className="h-4 w-4 text-rose-500" /> {t.today.needSomeone}
@@ -261,7 +254,6 @@ export function Dashboard() {
           label={t.dashboard.pcosRiskCard}
           value={translateRisk(current.pcos_risk)}
           icon={HeartPulse}
-          progress={riskProgress(current.pcos_risk)}
           note={t.dashboard.pcosRiskNote}
           tone="from-primary to-secondary"
         />
@@ -269,7 +261,7 @@ export function Dashboard() {
           label={t.dashboard.ppdStatusCard}
           value={translateRisk(current.ppd_status)}
           icon={Stethoscope}
-          progress={riskProgress(current.ppd_status)}
+          progress={ppdHistory[0] ? Math.min(100, (ppdHistory[0].epds_score / 30) * 100) : undefined}
           note={t.dashboard.ppdStatusNote}
           tone="from-purple-500 to-accent"
         />
@@ -294,8 +286,8 @@ export function Dashboard() {
           value={tr(analytics?.cycle_insights?.regularity || (cycles.length > 0 ? "Tracking" : "Untracked"))}
           icon={CalendarDays}
           note={
-            current.cycle_prediction
-              ? `${t.dashboard.nextCycleEstimate}: ${current.cycle_prediction}`
+            nextPeriod
+              ? `${t.dashboard.nextCycleEstimate}: ${formatDate(nextPeriod.date, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" })}`
               : analytics?.cycle_insights?.average_cycle_length
                 ? tr("Avg cycle: {0} days", analytics.cycle_insights.average_cycle_length)
                 : tr("Log periods to track rhythm")
@@ -309,8 +301,4 @@ export function Dashboard() {
       <SymptomLogDialog open={showSymptomModal} onOpenChange={setShowSymptomModal} latest={current.symptoms} onSaved={load} />
     </div>
   );
-}
-
-function riskProgress(value: string | null) {
-  return value?.toLowerCase() === "high" ? 90 : value?.toLowerCase() === "moderate" ? 55 : value ? 20 : 0;
 }

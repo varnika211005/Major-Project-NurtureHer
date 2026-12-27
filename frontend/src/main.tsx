@@ -1,3 +1,4 @@
+import { MotionConfig } from "framer-motion";
 import React from "react";
 import ReactDOM from "react-dom/client";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
@@ -33,7 +34,10 @@ async function start() {
         <AuthProvider>
           <LanguageProvider>
             <BrowserRouter>
-              <App />
+              {/* framer-motion follows the system's reduced-motion setting everywhere. */}
+              <MotionConfig reducedMotion="user">
+                <App />
+              </MotionConfig>
             </BrowserRouter>
           </LanguageProvider>
         </AuthProvider>

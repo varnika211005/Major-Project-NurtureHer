@@ -469,7 +469,6 @@ export const hi: TranslationSchema = {
     tabBody: "शरीर",
     tabCycle: "चक्र",
     tabMind: "मन",
-    tabJournal: "डायरी",
     needSomeone: "क्या अभी किसी की ज़रूरत है?",
     callSos: "SOS 112 पर कॉल करें",
     gentleStep: "सौम्य कदम {n} / {total}",

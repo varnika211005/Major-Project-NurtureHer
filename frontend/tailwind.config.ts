@@ -71,6 +71,7 @@ export default {
         card: "32px",
       },
       keyframes: {
+        "soft-fade": { from: { opacity: "0" } },
         // Subtle sidebar logo slide (A4); only applied through `motion-safe:`.
         "logo-slide": {
           from: { opacity: "0.55", transform: "translateX(-6px)" },
@@ -78,6 +79,7 @@ export default {
         },
       },
       animation: {
+        "soft-fade": "soft-fade 300ms ease-out backwards",
         "logo-slide": "logo-slide 250ms ease-out both",
       },
       boxShadow: {
