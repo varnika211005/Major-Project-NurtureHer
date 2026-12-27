@@ -8,7 +8,7 @@ import type { Cycle, CyclePrediction, PCOSPrediction, PPDAssessment, Symptom } f
 import { cycleLayout, cycleSummary, dayNumberToDate, parseIsoDay, phaseSegments, readPeriodLength } from "@/lib/cycle";
 import { formatDate } from "@/lib/locale";
 import { useChartMotion } from "@/lib/useChartMotion";
-import { cn } from "@/lib/utils";
+import { capitalize, cn } from "@/lib/utils";
 import { CELL_CLASS } from "@/components/cycle/styles";
 import { riskTier, TIER_ORDER } from "@/components/pcos/pcos-history";
 import { Badge } from "@/components/ui/badge";
@@ -188,7 +188,7 @@ function CyclePanel({ prediction, cycles, analytics }: Props) {
     luteal: t.cycle.legendLuteal,
   };
   const shortDate = (dayNumber: number) => formatDate(dayNumberToDate(dayNumber), { day: "numeric", month: "short", timeZone: "UTC" });
-  const rhythm = tr(analytics?.cycle_insights?.regularity || (cycles.length > 0 ? msg("Tracking") : msg("Untracked")));
+  const rhythm = capitalize(tr(analytics?.cycle_insights?.regularity || (cycles.length > 0 ? msg("Tracking") : msg("Untracked"))));
 
   if (!prediction || !summary) {
     return (

@@ -73,16 +73,14 @@ export function DailyCheckinCard({ moods, consistency, onSaved }: { moods: Mood[
     heavy: f.wordHeavy,
     restless: f.wordRestless,
     frustrated: f.wordFrustrated,
-    okay: f.wordOkay,
-    calm: f.wordCalm,
+    tired: f.wordTired,
     bright: f.wordBright,
   };
   const reading: Record<FieldWord, string> = {
     heavy: f.readingHeavy,
     restless: f.readingRestless,
     frustrated: f.readingFrustrated,
-    okay: f.readingOkay,
-    calm: f.readingCalm,
+    tired: f.readingTired,
     bright: f.readingBright,
   };
   const moodName = (mood: string) => t.journal.moods[mood.toLowerCase() as Mood["mood"]] ?? mood;

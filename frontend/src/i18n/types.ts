@@ -333,8 +333,6 @@ export interface TranslationSchema {
   journal: {
     title: string;
     subtitle: string;
-    moodPrompt: string;
-    moodSubtitle: string;
     moods: {
       happy: string;
       sad: string;
@@ -342,15 +340,8 @@ export interface TranslationSchema {
       tired: string;
       angry: string;
     };
-    notePlaceholder: string;
-    saveBtn: string;
-    saveSuccess: string;
-    timelineTitle: string;
-    timelineSubtitle: string;
     noEntries: string;
     noEntriesDesc: string;
-    recentMoodLog: string;
-    recentMoodLogSubtitle: string;
   };
   emergency: {
     title: string;
@@ -448,14 +439,12 @@ export interface TranslationSchema {
     wordHeavy: string;
     wordRestless: string;
     wordFrustrated: string;
-    wordOkay: string;
-    wordCalm: string;
+    wordTired: string;
     wordBright: string;
     readingHeavy: string;
     readingRestless: string;
     readingFrustrated: string;
-    readingOkay: string;
-    readingCalm: string;
+    readingTired: string;
     readingBright: string;
     lighter: string;
     heavier: string;

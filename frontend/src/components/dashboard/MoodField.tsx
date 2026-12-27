@@ -122,7 +122,7 @@ export function MoodField({
         ))}
 
         {/* Corner and axis labels */}
-        <span aria-hidden="true" className={cn(corner, "left-4 top-3", WORD_STYLE.calm.text)}>{f.wordCalm}</span>
+        <span aria-hidden="true" className={cn(corner, "left-4 top-3", WORD_STYLE.tired.text)}>{f.wordTired}</span>
         <span aria-hidden="true" className={cn(corner, "right-4 top-3 text-right", WORD_STYLE.bright.text)}>{f.wordBright}</span>
         <span aria-hidden="true" className={cn(corner, "bottom-3 left-4", WORD_STYLE.heavy.text)}>{f.wordHeavy}</span>
         <span aria-hidden="true" className={cn(corner, "bottom-3 right-4 text-right", WORD_STYLE.restless.text)}>{f.wordRestless}</span>

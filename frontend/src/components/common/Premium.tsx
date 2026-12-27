@@ -5,7 +5,7 @@ import { LucideIcon } from "lucide-react";
 import { motion } from "framer-motion";
 import { Card, MotionCard } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
-import { cn } from "@/lib/utils";
+import { capitalize, cn } from "@/lib/utils";
 
 export function SectionHeader({ title, subtitle, action }: { title: string; subtitle?: string; action?: ReactNode }) {
   return (
@@ -43,7 +43,7 @@ export function MetricCard({
         <div>
           <p className="text-sm font-bold text-muted">{label}</p>
           <div className="mt-3 flex items-end gap-1">
-            <motion.span initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="text-3xl font-black text-ink">{value}</motion.span>
+            <motion.span initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} className="text-3xl font-black text-ink">{capitalize(value)}</motion.span>
             {suffix ? <span className="pb-1 text-sm font-black text-muted">{suffix}</span> : null}
           </div>
         </div>

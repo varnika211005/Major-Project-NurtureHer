@@ -77,6 +77,8 @@ export type AdminUserUpdatePayload = Partial<
 >;
 export type Mood = { id: string; mood: "happy" | "sad" | "anxious" | "tired" | "angry"; note: string | null; created_at: string };
 export type Symptom = { id: string; fatigue: boolean; headache: boolean; sleep_issue: boolean; anxiety: boolean; cramps: boolean; created_at: string };
+/** Entries fetched at a time. */
+export const JOURNAL_PAGE = 50;
 export type Journal = { id: string; title: string; content: string; created_at: string };
 export type Cycle = { id: string; last_period_date: string; cycle_length: number; next_period_prediction: string; created_at: string };
 export type CyclePrediction = Cycle & { ovulation_prediction: string; fertility_window_start: string; fertility_window_end: string };
@@ -660,11 +662,11 @@ export const api = {
   reports: () => request<{ count: number; reports: ReportItem[]; disclaimer: string }>("/wellness/reports"),
 
   // Moods & Symptoms & Journal
-  moods: () => request<Mood[]>("/wellness/mood"),
+  moods: (limit = 50) => request<Mood[]>(`/wellness/mood?limit=${limit}`),
   createMood: (mood: Mood["mood"], note: string | null) => request<Mood>("/wellness/mood", { method: "POST", body: JSON.stringify({ mood, note }) }),
   symptoms: () => request<Symptom[]>("/wellness/symptoms"),
   createSymptoms: (payload: Omit<Symptom, "id" | "created_at">) => request<Symptom>("/wellness/symptoms", { method: "POST", body: JSON.stringify(payload) }),
-  journals: () => request<Journal[]>("/wellness/journal"),
+  journals: (offset = 0) => request<Journal[]>(`/wellness/journal?limit=${JOURNAL_PAGE}&offset=${offset}`),
   createJournal: (title: string, content: string) => request<Journal>("/wellness/journal", { method: "POST", body: JSON.stringify({ title, content }) }),
 
   // Cycles

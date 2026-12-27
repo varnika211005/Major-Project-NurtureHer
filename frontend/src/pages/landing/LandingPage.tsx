@@ -23,10 +23,10 @@ import {
   resolveLandingLang,
   type LandingDict,
 } from "./landingContent";
-import { ChatButton, Demo, Faq, FinalCta, Guides, MenuOverlay, SiteFooter, TalkModal, Voices } from "./LandingSections2";
+import { ChatButton, Demo, Faq, FinalCta, Guides, MenuOverlay, SiteFooter, TalkModal, WhoFor } from "./LandingSections2";
 import { Hero, Marquee, Platform, SiteHeader, Why, type Headline, type HeadWord } from "./LandingSections";
 
-const SEEN_IDS = ["marq", "why", "platform", "demo", "guides", "voices", "faq", "cta"];
+const SEEN_IDS = ["marq", "why", "platform", "demo", "guides", "who", "faq", "cta"];
 
 const two = (k: number) => (k < 9 ? "0" : "") + (k + 1);
 
@@ -67,7 +67,6 @@ export default function LandingPage() {
   const [ans, setAns] = useState<number[]>([-1, -1, -1]);
   const [ran, setRan] = useState(false);
   const [runs, setRuns] = useState<{ k: number; score: number }[]>([]);
-  const [voice, setVoice] = useState(0);
   const [faqTab, setFaqTab] = useState(0);
   const [faqOpen, setFaqOpen] = useState(0);
   const [modal, setModal] = useState("");
@@ -377,18 +376,6 @@ export default function LandingPage() {
     };background:${demoTab === i ? "var(--blush)" : "transparent"};color:var(--ink);`,
   }));
 
-  const VOICE_ICONS: ("heart" | "users" | "lotus" | "moon" | "spark")[] = ["heart", "users", "lotus", "moon", "spark"];
-  const voiceBtns = t.voices.map((_quote, i) => ({
-    icon: VOICE_ICONS[i],
-    d: ICON_PATHS[VOICE_ICONS[i]],
-    aria: `${t.noteWord} ${i + 1}`,
-    on: voice === i,
-    pick: () => setVoice(i),
-    style: `width:${voice === i ? 72 : 60}px;height:${voice === i ? 72 : 60}px;padding:0;border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--ink);border:${
-      voice === i ? "2px solid var(--ink)" : "1.5px solid var(--line)"
-    };background:${voice === i ? "linear-gradient(135deg,var(--blush),var(--lav))" : "var(--surface)"};transition:all .3s ease;`,
-  }));
-
   const faqTabs = t.faq.map((tab, i) => ({
     label: tab.label,
     on: faqTab === i,
@@ -569,14 +556,7 @@ export default function LandingPage() {
         }}
       />
 
-      <Voices
-        headline={hd("voices", t.voicesH1, t.voicesH2, true)}
-        eyebrow={t.voicesEye}
-        revealStyle={rv("voices")}
-        voiceBtns={voiceBtns}
-        voiceQuote={t.voices[voice]}
-        voiceNote={t.voiceNote}
-      />
+      <WhoFor headline={hd("who", t.whoH1, t.whoH2, true)} eyebrow={t.whoEye} revealStyle={rv("who")} items={t.who} />
 
       <Faq headline={hd("faq", t.faqH1, t.faqH2, true)} eyebrow={t.faqEye} revealStyle={rv("faq")} faqTabs={faqTabs} faqItems={faqItems} />
 

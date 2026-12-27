@@ -1,6 +1,5 @@
 import { tr } from "@/i18n/tr";
 import {
-  Activity,
   AlertCircle,
   CheckCircle2,
   FileText,
@@ -13,12 +12,11 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, ChatMessage, Profile } from "@/lib/api";
-import { formatDate } from "@/lib/locale";
 import { IconNote } from "@/components/common/InfoBlocks";
 import { MarkdownMessage } from "@/components/chat/MarkdownMessage";
 import { EmptyState, LoadingSkeleton } from "@/components/common/States";
 import { Page } from "@/components/common/Page";
-import { SectionHeader, Timeline } from "@/components/common/Premium";
+import { SectionHeader } from "@/components/common/Premium";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -30,172 +28,6 @@ import { CaregiverProfile } from "@/components/caregiver/CaregiverProfile";
 import { AlertSoundSetting } from "@/components/alerts/AlertSoundSetting";
 
 export { CaregiverProfile };
-
-export function JournalPage() {
-  const { t } = useLanguage();
-  const [mood, setMood] = useState<"happy" | "sad" | "anxious" | "tired" | "angry">("happy");
-  const [note, setNote] = useState("");
-  const [entries, setEntries] = useState<{ id: string; title: string; detail: string; time: string }[]>([]);
-  const [moodHistory, setMoodHistory] = useState<{ id: string; mood: string; note: string | null; created_at: string }[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [loadError, setLoadError] = useState("");
-  const [saveError, setSaveError] = useState("");
-  const [saved, setSaved] = useState(false);
-
-  const MOOD_EMOJI: Record<string, string> = { happy: "😊", sad: "😢", anxious: "😰", tired: "😴", angry: "😠" };
-
-  const loadEntries = useCallback(async () => {
-    setLoading(true);
-    setLoadError("");
-    try {
-      const [items, moods] = await Promise.all([api.journals(), api.moods()]);
-      setEntries(
-        items.map((item) => ({
-          id: item.id,
-          title: item.title,
-          detail: item.content,
-          time: formatDate(item.created_at),
-        })),
-      );
-      setMoodHistory(moods.slice(0, 10));
-    } catch (reason) {
-      setLoadError(reason instanceof Error ? tr(reason.message) : tr("Unable to load saved journal entries"));
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadEntries();
-  }, [loadEntries]);
-
-  async function save() {
-    const content = note.trim();
-    if (!content || saving) return;
-    setSaving(true);
-    setSaveError("");
-    setSaved(false);
-    try {
-      const [item] = await Promise.all([
-        api.createJournal(`Mood: ${mood}`, content),
-        api.createMood(mood, content.slice(0, 200)),
-      ]);
-      setEntries((items) => [
-        { id: item.id, title: item.title, detail: item.content, time: t.common.today },
-        ...items.filter((entry) => entry.id !== item.id),
-      ]);
-      setNote("");
-      setSaved(true);
-      await loadEntries();
-    } catch (reason) {
-      setSaveError(reason instanceof Error ? tr(reason.message) : tr("Journal save failed"));
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  const moodList: Array<"happy" | "sad" | "anxious" | "tired" | "angry"> = ["happy", "sad", "anxious", "tired", "angry"];
-
-  return (
-    <Page title={t.journal.title} subtitle={t.journal.subtitle}>
-      <div className="grid gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
-        <Card className="p-6">
-          <SectionHeader title={t.journal.moodPrompt} subtitle={t.journal.moodSubtitle} />
-          <div className="mt-4 grid grid-cols-5 gap-2">
-            {moodList.map((value) => (
-              <button
-                key={value}
-                id={`mood-btn-${value}`}
-                type="button"
-                onClick={() => {
-                  setMood(value);
-                  setSaved(false);
-                }}
-                className={`flex flex-col items-center gap-1 rounded-2xl p-2.5 text-xs font-black capitalize transition-all ${
-                  mood === value
-                    ? "scale-105 bg-primary text-white shadow-xs"
-                    : "bg-lavender-50 text-muted hover:bg-lavender-100 dark:bg-white/10 dark:text-white/60"
-                }`}
-              >
-                <span className="text-xl">{MOOD_EMOJI[value]}</span>
-                {t.journal.moods[value]}
-              </button>
-            ))}
-          </div>
-
-          <textarea
-            id="journal-note-input"
-            className="mt-5 min-h-36 w-full rounded-2xl border border-lavender-200 bg-white/80 p-3.5 text-xs outline-none focus:border-primary dark:border-white/10 dark:bg-white/10 dark:text-white"
-            value={note}
-            onChange={(event) => {
-              setNote(event.target.value);
-              setSaved(false);
-            }}
-            placeholder={t.journal.notePlaceholder}
-          />
-
-          {saveError ? <p className="mt-2 text-xs font-bold text-danger">{saveError}</p> : null}
-          {saved ? <p className="mt-2 text-xs font-bold text-emerald-700 dark:text-emerald-300">✅ {t.journal.saveSuccess}</p> : null}
-
-          <Button id="save-journal-btn" className="mt-4 w-full" disabled={!note.trim() || saving} onClick={() => void save()}>
-            <CheckCircle2 className="h-4 w-4" />
-            {saving ? t.common.saving : t.journal.saveBtn}
-          </Button>
-        </Card>
-
-        <div className="space-y-6">
-          <Card className="p-6">
-            <SectionHeader
-              title={t.journal.timelineTitle}
-              subtitle={t.journal.timelineSubtitle}
-              action={
-                <Button variant="secondary" size="sm" disabled={loading} onClick={() => void loadEntries()}>
-                  {t.common.refresh}
-                </Button>
-              }
-            />
-            {loading && !entries.length ? (
-              <LoadingSkeleton />
-            ) : loadError ? (
-              <div className="space-y-4">
-                <IconNote icon={Activity} title={tr("Could not load journal history")} text={loadError} />
-                <Button variant="secondary" onClick={() => void loadEntries()}>
-                  {t.common.tryAgain}
-                </Button>
-              </div>
-            ) : entries.length ? (
-              <Timeline items={entries} />
-            ) : (
-              <EmptyState title={t.journal.noEntries} text={t.journal.noEntriesDesc} />
-            )}
-          </Card>
-
-          {moodHistory.length > 0 && (
-            <Card className="p-6">
-              <SectionHeader title={t.journal.recentMoodLog} subtitle={t.journal.recentMoodLogSubtitle} />
-              <div className="mt-4 flex flex-wrap gap-2">
-                {moodHistory.map((entry) => {
-                  const mKey = entry.mood.toLowerCase() as keyof typeof t.journal.moods;
-                  const label = t.journal.moods[mKey] ?? entry.mood.toLowerCase();
-                  return (
-                    <div key={entry.id} className="flex items-center gap-2 rounded-2xl border border-lavender-100 bg-lavender-50/60 px-3 py-2 dark:border-white/10 dark:bg-white/10">
-                      <span className="text-lg">{MOOD_EMOJI[entry.mood.toLowerCase()] ?? "🌸"}</span>
-                      <div>
-                        <p className="text-xs font-black capitalize text-ink dark:text-white">{label}</p>
-                        <p className="text-[10px] text-muted dark:text-white/50">{formatDate(entry.created_at)}</p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </Card>
-          )}
-        </div>
-      </div>
-    </Page>
-  );
-}
 
 export function NutritionPage() {
   // Re-export or redirect if imported from here

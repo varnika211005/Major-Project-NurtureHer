@@ -2,13 +2,13 @@ import { describe, expect, it } from "vitest";
 import { FIELD_WORDS, WORD_POSITION, WORD_TO_MOOD, clampPoint, recentMarks, rhythmSegments, wordAt } from "./mood-field";
 
 describe("mood field mapping", () => {
-  it("reads each corner and the centre as the matching word", () => {
-    expect(wordAt({ x: 10, y: 10 })).toBe("calm");
+  it("reads each corner as the matching word", () => {
+    expect(wordAt({ x: 10, y: 10 })).toBe("tired");
     expect(wordAt({ x: 90, y: 10 })).toBe("bright");
     expect(wordAt({ x: 10, y: 90 })).toBe("heavy");
     expect(wordAt({ x: 60, y: 70 })).toBe("restless");
     expect(wordAt({ x: 90, y: 90 })).toBe("frustrated");
-    expect(wordAt({ x: 50, y: 50 })).toBe("okay");
+    expect(wordAt({ x: 25, y: 45 })).toBe("tired");
   });
 
   it("puts every chip where it reads as its own word, and saves an existing mood value", () => {

@@ -33,7 +33,6 @@ export const MOOD_FACE: Record<MoodKey, string> = { happy: "😊", sad: "😢", 
 // Mood weight score for trend visualization
 export const MOOD_SCORES: Record<string, { score: number; label: string; color: string; emoji: string }> = {
   happy: { score: 5, get label() { return tr("Happy & Joyful"); }, color: "#EC4899", emoji: "🌸" },
-  calm: { score: 4, get label() { return tr("Calm & Peaceful"); }, color: "#8B5CF6", emoji: "🕊️" },
   tired: { score: 3, get label() { return tr("Tired & Rest Needed"); }, color: "#A855F7", emoji: "🌙" },
   anxious: { score: 2, get label() { return tr("Anxious & Uneasy"); }, color: "#F59E0B", emoji: "🌿" },
   sad: { score: 1, get label() { return tr("Low & Heavy"); }, color: "#3B82F6", emoji: "🌧️" },

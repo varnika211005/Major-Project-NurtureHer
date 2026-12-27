@@ -138,7 +138,7 @@ describe("merged mother dashboard (C1)", () => {
     const user = userEvent.setup();
     renderDashboard();
     const chips = await screen.findByRole("group", { name: "Or choose a mood" });
-    const expected: [string, string][] = [["Heavy", "sad"], ["Restless", "anxious"], ["Frustrated", "angry"], ["Okay", "tired"], ["Calm", "happy"]];
+    const expected: [string, string][] = [["Heavy", "sad"], ["Restless", "anxious"], ["Frustrated", "angry"], ["Tired", "tired"], ["Bright", "happy"]];
     for (const [chip, mood] of expected) {
       await user.click(within(chips).getByRole("button", { name: chip }));
       await user.click(screen.getByRole("button", { name: "Save" }));
@@ -151,9 +151,9 @@ describe("merged mother dashboard (C1)", () => {
     const field = await screen.findByRole("group", { name: /Mood field/ });
     expect(within(field).getByRole("listitem")).toHaveTextContent(/· Tired$/); // last check-in, listed for screen readers
     fireEvent.keyDown(field, { key: "ArrowDown" }); // first key press starts from the centre
-    expect(screen.getByRole("heading", { name: "Today feels Okay" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Today feels Restless" })).toBeInTheDocument();
     for (let i = 0; i < 4; i++) fireEvent.keyDown(field, { key: "ArrowDown" });
-    fireEvent.keyDown(field, { key: "ArrowLeft" });
+    for (let i = 0; i < 2; i++) fireEvent.keyDown(field, { key: "ArrowLeft" });
     expect(screen.getByRole("heading", { name: "Today feels Heavy" })).toBeInTheDocument();
   });
 
