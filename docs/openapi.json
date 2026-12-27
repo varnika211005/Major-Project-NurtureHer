@@ -6021,6 +6021,48 @@
         ]
       }
     },
+    "/api/v1/care-alerts/{alert_id}/open": {
+      "post": {
+        "tags": [
+          "Care-team alerts"
+        ],
+        "summary": "Open Alert",
+        "description": "Record that the signed-in user opened this alert (every opening is audit-logged).",
+        "operationId": "open_alert_api_v1_care_alerts__alert_id__open_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "alert_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "title": "Alert Id"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/care-alerts/{alert_id}/acknowledge": {
       "post": {
         "tags": [
@@ -6531,6 +6573,31 @@
         ],
         "title": "Body_voice_api_v1_chat_voice_post"
       },
+      "CareAlertEventRead": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "source": {
+            "type": "string",
+            "title": "Source"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "source",
+          "created_at"
+        ],
+        "title": "CareAlertEventRead"
+      },
       "CareAlertList": {
         "properties": {
           "alerts": {
@@ -6608,6 +6675,10 @@
             "type": "string",
             "title": "Recipient Role"
           },
+          "unassigned": {
+            "type": "boolean",
+            "title": "Unassigned"
+          },
           "delivered_at": {
             "anyOf": [
               {
@@ -6620,6 +6691,18 @@
             ],
             "title": "Delivered At"
           },
+          "opened_at": {
+            "anyOf": [
+              {
+                "type": "string",
+                "format": "date-time"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opened At"
+          },
           "acknowledged_at": {
             "anyOf": [
               {
@@ -6631,6 +6714,13 @@
               }
             ],
             "title": "Acknowledged At"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/CareAlertEventRead"
+            },
+            "type": "array",
+            "title": "Events"
           }
         },
         "type": "object",
@@ -6643,8 +6733,11 @@
           "mother_id",
           "mother_name",
           "recipient_role",
+          "unassigned",
           "delivered_at",
-          "acknowledged_at"
+          "opened_at",
+          "acknowledged_at",
+          "events"
         ],
         "title": "CareAlertRead"
       },

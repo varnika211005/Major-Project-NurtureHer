@@ -639,6 +639,7 @@ class AIChatEngine:
             self.db.add(row)
             await self.db.commit()
             await self.db.refresh(row)
+            reply_id = row.id  # kept separately: a failed escalation may expire the ORM row
             try:
                 await escalate_from_chat(
                     self.db,
@@ -651,7 +652,9 @@ class AIChatEngine:
                 logger.warning("Chat urgent escalation failed for user=%s: %s", user.id, exc)
             reply = self._row_to_reply(row, role="mother", fallback_session_id=sess.id)
             # Live care-team pop-up (E4); reuses the gate's verdict and never blocks the reply.
-            await raise_alert_safely(self.db, mother=user, alert_type=urgent_kind, source="chat")
+            await raise_alert_safely(
+                self.db, mother=user, alert_type=urgent_kind, source="chat", chat_message_id=reply_id
+            )
             return reply
 
         # 2. Scope guard & conversational greeting handling

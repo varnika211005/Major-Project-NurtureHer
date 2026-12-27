@@ -1,6 +1,7 @@
 """Live care-team alert routes (E4): pushed over Server-Sent Events, with polling as the fallback.
 
-The pop-up only ever carries the alert type, time and the mother's name; never chat text.
+Alerts only ever carry the type, times and the mother's name; never chat text. Admins can use these routes
+but only receive unassigned alerts (mothers with no doctor or consented caregiver to notify).
 """
 
 from datetime import datetime
@@ -19,7 +20,13 @@ from app.services import care_alerts
 from app.services.care_alert_stream import event_stream
 
 router = APIRouter(prefix="/care-alerts", tags=["Care-team alerts"])
-participant = Depends(require_roles(UserRole.MOTHER, UserRole.DOCTOR, UserRole.CAREGIVER))
+participant = Depends(require_roles(UserRole.MOTHER, UserRole.DOCTOR, UserRole.CAREGIVER, UserRole.ADMIN))
+
+
+class CareAlertEventRead(BaseModel):
+    id: UUID
+    source: str
+    created_at: datetime
 
 
 class CareAlertRead(BaseModel):
@@ -31,8 +38,11 @@ class CareAlertRead(BaseModel):
     mother_id: UUID
     mother_name: str
     recipient_role: str
+    unassigned: bool
     delivered_at: datetime | None
+    opened_at: datetime | None
     acknowledged_at: datetime | None
+    events: list[CareAlertEventRead]
 
 
 class CareAlertList(BaseModel):
@@ -66,7 +76,7 @@ async def _alert_list(db: AsyncSession, user: User, limit: int = 30) -> CareAler
 
 def _signature(payload: CareAlertList) -> str:
     # What the client reacts to; delivered_at is left out so marking delivery does not re-send.
-    parts = [f"{a.id}:{a.trigger_count}:{a.acknowledged_at is not None}" for a in payload.alerts]
+    parts = [f"{a.id}:{a.trigger_count}:{a.acknowledged_at is not None}:{a.opened_at is not None}:{a.unassigned}" for a in payload.alerts]
     return f"{payload.sound_enabled}|" + ",".join(parts)
 
 
@@ -91,6 +101,13 @@ async def stream_alerts(request: Request, user: User = participant):
         media_type="text/event-stream",
         headers={"Cache-Control": "no-cache, no-transform", "X-Accel-Buffering": "no", "Connection": "keep-alive"},
     )
+
+
+@router.post("/{alert_id}/open", status_code=status.HTTP_204_NO_CONTENT)
+async def open_alert(alert_id: UUID, user: User = participant, db: AsyncSession = Depends(get_db)):
+    """Record that the signed-in user opened this alert (every opening is audit-logged)."""
+    if not await care_alerts.mark_opened(db, user, alert_id):
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Alert not found")
 
 
 @router.post("/{alert_id}/acknowledge", status_code=status.HTTP_204_NO_CONTENT)

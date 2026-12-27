@@ -16,8 +16,9 @@ from app.core.database import Base, get_db
 from app.core.security import UserRole
 from app.main import app
 from app.models.audit import AuditLog
-from app.models.care_alert import CareAlert, CareAlertRecipient
+from app.models.care_alert import CareAlert, CareAlertEvent, CareAlertRecipient
 from app.models.carecircle import CareCircleAccess
+from app.models.chat import ChatMessage
 from app.models.doctor import DoctorPatient
 from app.models.user import User
 from app.schemas.health import PPDAssessmentRequest
@@ -192,12 +193,99 @@ async def test_revoking_consent_stops_caregiver_alerts_at_once(factory, world):
         assert world["doctor"].id in await _recipients(db, "self_harm")
 
 
-async def test_no_care_team_means_no_alert(factory):
+async def test_no_care_team_saves_unassigned_alert_for_mother_and_active_admins(factory):
     async with factory() as db:
         lonely = await _user(db, UserRole.MOTHER, "Mother Alone")
+        admin = await _user(db, UserRole.ADMIN, "Admin One")
+        disabled = await _user(db, UserRole.ADMIN, "Admin Disabled")
+        disabled.is_active = False
+        await _user(db, UserRole.DOCTOR, "Doctor Unrelated")
         await db.commit()
-        assert await care_alerts.raise_alert(db, mother=lonely, alert_type="self_harm", source="chat") is None
-        assert (await db.scalars(select(CareAlert))).all() == []
+        alert = await care_alerts.raise_alert(db, mother=lonely, alert_type="self_harm", source="chat")
+        assert alert.unassigned is True
+        assert await _recipients(db) == {lonely.id: "mother", admin.id: "admin"}
+        for user in (lonely, admin):
+            (view,) = await care_alerts.list_for_user(db, user)
+            assert view.unassigned is True and view.mother_name == "Mother Alone"
+
+
+async def test_admin_never_sees_alerts_for_mothers_with_a_care_team(factory, world):
+    async with factory() as db:
+        admin = await _user(db, UserRole.ADMIN, "Admin One")
+        lonely = await _user(db, UserRole.MOTHER, "Mother Alone")
+        await db.commit()
+        mother = await db.get(User, world["mother"].id)
+        alert = await care_alerts.raise_alert(db, mother=mother, alert_type="self_harm", source="chat")
+        assert alert.unassigned is False and admin.id not in await _recipients(db)
+        assert await care_alerts.list_for_user(db, admin) == []
+
+        # Once an unassigned mother gets a doctor, the admin loses access to her earlier alert at once.
+        lonely_alert = await care_alerts.raise_alert(db, mother=lonely, alert_type="self_harm", source="chat")
+        assert len(await care_alerts.list_for_user(db, admin)) == 1
+        db.add(DoctorPatient(doctor_id=world["doctor"].id, patient_id=lonely.id, status="active"))
+        await db.commit()
+        assert await care_alerts.list_for_user(db, admin) == []
+        assert await care_alerts.mark_opened(db, admin, lonely_alert.id) is False
+        assert await care_alerts.acknowledge(db, admin, lonely_alert.id) is False
+        # The next trigger goes to the doctor and is no longer unassigned.
+        again = await care_alerts.raise_alert(db, mother=lonely, alert_type="self_harm", source="chat")
+        assert again.id == lonely_alert.id and again.unassigned is False
+        assert world["doctor"].id in await _recipients(db)
+        assert await care_alerts.list_for_user(db, admin) == []
+
+
+async def test_caregiver_without_emergency_consent_leaves_alert_unassigned(factory, world):
+    async with factory() as db:
+        lonely = await _user(db, UserRole.MOTHER, "Mother Alone")
+        db.add(CareCircleAccess(user_id=lonely.id, requester_id=world["no_consent_cg"].id, status="approved"))
+        await db.commit()
+        alert = await care_alerts.raise_alert(db, mother=lonely, alert_type="urgent_medical", source="chat")
+        assert alert.unassigned is True
+        assert world["no_consent_cg"].id not in await _recipients(db)
+
+
+async def test_every_emergency_message_is_saved_and_linked_without_its_text(factory, world, monkeypatch):
+    async with factory() as db:
+        mother = await db.get(User, world["mother"].id)
+        engine = _offline_engine(db, monkeypatch)
+        for _ in range(3):
+            await engine.send_mother_message(user=mother, message="I have heavy bleeding", language="en")
+        events = (await db.scalars(select(CareAlertEvent))).all()
+        messages = (await db.scalars(select(ChatMessage.id))).all()
+        assert len(events) == 3 and {e.chat_message_id for e in events} == set(messages)
+        assert {c.name for c in CareAlertEvent.__table__.columns} == {
+            "id", "alert_id", "source", "chat_message_id", "created_at", "updated_at", "deleted_at",
+        }
+        (view,) = await care_alerts.list_for_user(db, world["doctor"])
+        assert [e.source for e in view.events] == ["chat"] * 3
+
+
+async def test_api_logs_every_opening_per_person(factory, world, client):
+    http, current = client
+    async with factory() as db:
+        mother = await db.get(User, world["mother"].id)
+        alert = await care_alerts.raise_alert(db, mother=mother, alert_type="self_harm", source="chat")
+    for person, times in (("doctor", 2), ("emergency_cg", 1), ("mother", 1)):
+        current["user"] = world[person]
+        assert (await http.get(BASE)).json()["alerts"][0]["opened_at"] is None
+        for _ in range(times):
+            assert (await http.post(f"{BASE}/{alert.id}/open")).status_code == 204
+        body = (await http.get(BASE)).json()
+        assert body["alerts"][0]["opened_at"] is not None
+        assert body["unread_count"] == 1  # opening is not acknowledging
+    for person in ("other_doctor", "no_consent_cg"):
+        current["user"] = world[person]
+        assert (await http.post(f"{BASE}/{alert.id}/open")).status_code == 404
+    async with factory() as db:
+        openers = (await db.scalars(select(AuditLog.user_id).where(AuditLog.action == "care_alert.opened"))).all()
+        assert sorted(openers, key=str) == sorted(
+            [world["doctor"].id, world["doctor"].id, world["emergency_cg"].id, world["mother"].id], key=str
+        )
+        # A new trigger is a new notification: it is unopened again.
+        mother = await db.get(User, world["mother"].id)
+        await care_alerts.raise_alert(db, mother=mother, alert_type="self_harm", source="chat")
+        (view,) = await care_alerts.list_for_user(db, world["doctor"])
+        assert view.opened_at is None
 
 
 @pytest.fixture
@@ -236,7 +324,7 @@ async def test_api_delivers_acknowledges_and_audits_without_message_text(factory
     assert alert["mother_name"] == "Mother One" and alert["alert_type"] == "self_harm"
     assert set(alert) == {
         "id", "alert_type", "created_at", "last_triggered_at", "trigger_count", "mother_id",
-        "mother_name", "recipient_role", "delivered_at", "acknowledged_at",
+        "mother_name", "recipient_role", "unassigned", "delivered_at", "opened_at", "acknowledged_at", "events",
     }
     assert (await http.post(f"{BASE}/{alert['id']}/acknowledge")).status_code == 204
     assert (await http.get(BASE)).json()["unread_count"] == 0
@@ -267,13 +355,16 @@ async def test_api_sound_preference_is_saved_per_user(world, client):
     assert (await http.get(f"{BASE}/preferences")).json() == {"sound_enabled": True}
 
 
-async def test_admin_cannot_use_care_alert_routes(factory, client):
+async def test_admin_alert_list_is_empty_when_mother_has_a_care_team(factory, world, client):
     http, current = client
     async with factory() as db:
         admin = await _user(db, UserRole.ADMIN, "Admin One")
         await db.commit()
+        mother = await db.get(User, world["mother"].id)
+        await care_alerts.raise_alert(db, mother=mother, alert_type="self_harm", source="chat")
     current["user"] = admin
-    assert (await http.get(BASE)).status_code == 403
+    response = await http.get(BASE)
+    assert response.status_code == 200 and response.json()["alerts"] == []
 
 
 # --- Real-time alerts: every trigger alerts, SSE push ---------------------------------------------------
