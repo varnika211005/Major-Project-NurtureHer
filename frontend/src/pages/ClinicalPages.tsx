@@ -1,3 +1,4 @@
+import { msg, tr } from "@/i18n/tr";
 import { zodResolver } from "@hookform/resolvers/zod";
 import {
   AlertTriangle,
@@ -122,7 +123,7 @@ export function PCOSPage() {
       setCalcWeightKg("");
       setCalcHeightCm("");
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Prediction failed");
+      setError(reason instanceof Error ? tr(reason.message) : tr("Prediction failed"));
     }
   }
 
@@ -145,8 +146,8 @@ export function PCOSPage() {
   [t.pcos.weightGain, "weightGain"],
   [t.pcos.hairGrowth, "hairGrowth"],
   [t.pcos.skinDarkening, "skinDarkening"],
-  ["Hair loss", "hairLoss"],
-  ["Pimples / acne", "pimples"],
+  [tr("Hair loss"), "hairLoss"],
+  [tr("Pimples / acne"), "pimples"],
 ];
 
   return (
@@ -155,11 +156,7 @@ export function PCOSPage() {
       <div className="mb-6 flex items-start gap-3 rounded-2xl border border-lavender-200 bg-lavender-50/70 p-4 text-xs leading-relaxed text-lavender-900 shadow-sm">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
         <div>
-          <span className="font-bold">Medical Disclaimer:</span> This PCOS screening estimate uses the nine
-          model inputs (age, BMI, cycle category, period duration, weight gain, hair growth, skin darkening,
-          hair loss, and pimples). It is a model-based screening estimate, not a medical diagnosis.
-          Always review findings with a certified gynecologist.
-        </div>
+          <span className="font-bold">{tr("Medical Disclaimer:")}</span>{" "}{tr("This PCOS screening estimate uses the nine model inputs (age, BMI, cycle category, period duration, weight gain, hair growth, skin darkening, hair loss, and pimples). It is a model-based screening estimate, not a medical diagnosis. Always review findings with a certified gynecologist.")}</div>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[440px_minmax(0,1fr)]">
@@ -194,16 +191,16 @@ export function PCOSPage() {
                             event.stopPropagation();
                             setShowBmiCalc((open) => !open);
                           }}
-                          aria-label="Open BMI calculator"
-                          title="Calculate BMI from weight & height"
+                          aria-label={tr("Open BMI calculator")}
+                          title={tr("Calculate BMI from weight & height")}
                           className="inline-flex items-center gap-1 rounded-lg bg-lavender-100/90 px-2 py-1 text-[11px] font-bold text-primary hover:bg-lavender-200/80 dark:bg-white/10"
                         >
                           <Calculator className="h-3.5 w-3.5" />
-                          <span>Calc</span>
+                          <span>{tr("Calc")}</span>
                         </button>
                       ) : undefined
                     }
-                    error={errors[name]?.message}
+                    error={tr(errors[name]?.message)}
                     hint={name === "cycleLength" ? t.pcos.periodDurationHint : undefined}
                     {...register(name)}
                   />
@@ -211,31 +208,27 @@ export function PCOSPage() {
                   {name === "bmi" && showBmiCalc ? (
                     <div
                       role="region"
-                      aria-label="BMI Calculator"
+                      aria-label={tr("BMI Calculator")}
                       className="rounded-2xl border border-primary/25 bg-lavender-50/90 p-3.5 shadow-soft dark:border-primary/30 dark:bg-white/5"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <div className="flex items-center gap-1.5 text-xs font-black text-ink dark:text-white">
                           <Calculator className="h-3.5 w-3.5 text-primary" />
-                          <span>Quick BMI Calculator</span>
+                          <span>{tr("Quick BMI Calculator")}</span>
                         </div>
                         <button
                           type="button"
                           onClick={() => setShowBmiCalc(false)}
-                          aria-label="Close BMI calculator"
+                          aria-label={tr("Close BMI calculator")}
                           className="rounded-lg p-1 text-muted hover:text-ink dark:hover:text-white"
                         >
                           <X className="h-3.5 w-3.5" />
                         </button>
                       </div>
-                      <p className="mt-1 text-[11px] text-muted">
-                        Not sure of your BMI? Enter your weight and height to auto-fill it.
-                      </p>
+                      <p className="mt-1 text-[11px] text-muted">{tr("Not sure of your BMI? Enter your weight and height to auto-fill it.")}</p>
                       <div className="mt-2.5 grid grid-cols-2 gap-2.5">
                         <div>
-                          <label htmlFor={bmiCalcWeightId} className="block text-[11px] font-bold text-muted">
-                            Weight (kg)
-                          </label>
+                          <label htmlFor={bmiCalcWeightId} className="block text-[11px] font-bold text-muted">{tr("Weight (kg)")}</label>
                           <input
                             id={bmiCalcWeightId}
                             type="number"
@@ -249,9 +242,7 @@ export function PCOSPage() {
                           />
                         </div>
                         <div>
-                          <label htmlFor={bmiCalcHeightId} className="block text-[11px] font-bold text-muted">
-                            Height (cm)
-                          </label>
+                          <label htmlFor={bmiCalcHeightId} className="block text-[11px] font-bold text-muted">{tr("Height (cm)")}</label>
                           <input
                             id={bmiCalcHeightId}
                             type="number"
@@ -267,7 +258,7 @@ export function PCOSPage() {
                       </div>
                       <div className="mt-3 flex items-center justify-between gap-2">
                         <span className="text-xs font-bold text-ink dark:text-white">
-                          {calculatedBmi !== null ? `Calculated: ${calculatedBmi} kg/m²` : "Enter valid weight & height"}
+                          {calculatedBmi !== null ? tr("Calculated: {0} kg/m²", calculatedBmi) : tr("Enter valid weight & height")}
                         </span>
                         <Button
                           type="button"
@@ -279,9 +270,7 @@ export function PCOSPage() {
                               setShowBmiCalc(false);
                             }
                           }}
-                        >
-                          Apply BMI
-                        </Button>
+                        >{tr("Apply BMI")}</Button>
                       </div>
                     </div>
                   ) : null}
@@ -301,25 +290,19 @@ export function PCOSPage() {
                   defaultValue=""
                   {...register("cycle")}
                 >
-                  <option value="" disabled>
-                    Select a category
-                  </option>
-                  <option value={2}>Category 2 — Regular cycle (every 21–35 days)</option>
-                  <option value={4}>Category 4 — Irregular / infrequent cycle (&gt;35 days or missed)</option>
+                  <option value="" disabled>{tr("Select a category")}</option>
+                  <option value={2}>{tr("Category 2 — Regular cycle (every 21–35 days)")}</option>
+                  <option value={4}>{tr("Category 4 — Irregular / infrequent cycle (>35 days or missed)")}</option>
                 </select>
                 <p className="rounded-xl border border-lavender-100 bg-lavender-50/50 px-3 py-2 text-[11px] leading-relaxed text-muted">
-                  <strong className="text-ink">Category 2 (Regular):</strong> Predictable periods every 21–35 days.{" "}
-                  <strong className="text-ink">Category 4 (Irregular):</strong> Infrequent, delayed, or skipped cycles (&gt;35 days apart).
-                </p>
+                  <strong className="text-ink">{tr("Category 2 (Regular):")}</strong>{" "}{tr("Predictable periods every 21–35 days.")}{" "}<strong className="text-ink">{tr("Category 4 (Irregular):")}</strong>{" "}{tr("Infrequent, delayed, or skipped cycles (>35 days apart).")}</p>
                 {errors.cycle?.message ? (
-                  <p className="text-xs font-bold text-danger">{errors.cycle.message}</p>
+                  <p className="text-xs font-bold text-danger">{tr(errors.cycle.message)}</p>
                 ) : null}
               </div>
 
               <div className="space-y-2 pt-2">
-                <p className="text-xs font-bold uppercase tracking-wider text-muted">
-                  Phenotypic & Symptom Indicators
-                </p>
+                <p className="text-xs font-bold uppercase tracking-wider text-muted">{tr("Phenotypic & Symptom Indicators")}</p>
                 {checkboxes.map(([label, name]) => (
                   <label
                     key={name}
@@ -383,60 +366,53 @@ function PCOSResult({
             <Badge className={TIER_BADGE[tier]}>{t.pcosHistory.risk[tier]}</Badge>
           </div>
           <div>
-            <Badge variant="outline" className="border-emerald-300 text-emerald-700 dark:text-emerald-300">
-              Model-based screening estimate
-            </Badge>
+            <Badge variant="outline" className="border-emerald-300 text-emerald-700 dark:text-emerald-300">{tr("Model-based screening estimate")}</Badge>
             <h3 className="mt-2 text-xl font-black text-ink">{t.pcos.recommendationSummary}</h3>
             <p className="mt-1 text-xs leading-relaxed text-muted">{t.pcosHistory.meaning[tier]} {t.pcosHistory.next[tier]}</p>
           </div>
         </div>
 
         <Button variant="secondary" size="sm" onClick={onDownloadReport} className="shrink-0 gap-1.5 self-start">
-          <Download className="h-3.5 w-3.5" /> Download Report PDF
-        </Button>
+          <Download className="h-3.5 w-3.5" />{" "}{tr("Download Report PDF")}</Button>
       </div>
 
       {/* Submitted inputs for this result (echo of what was sent, not model explanations) */}
       {formValues && (
           <div className="mt-6 border-t border-lavender-100 pt-5">
-          <h4 className="text-xs font-black uppercase tracking-wider text-muted">
-            Submitted inputs for this result
-          </h4>
+          <h4 className="text-xs font-black uppercase tracking-wider text-muted">{tr("Submitted inputs for this result")}</h4>
           <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <div className="rounded-xl border border-lavender-100 bg-lavender-50/40 p-3 text-xs">
-              <span className="text-muted">Age:</span>
+              <span className="text-muted">{tr("Age:")}</span>
               <p className="font-bold text-ink">{formValues.age}</p>
             </div>
             <div className="rounded-xl border border-lavender-100 bg-lavender-50/40 p-3 text-xs">
-              <span className="text-muted">BMI:</span>
+              <span className="text-muted">{tr("BMI:")}</span>
               <p className="font-bold text-ink">{formValues.bmi}</p>
             </div>
             <div className="rounded-xl border border-lavender-100 bg-lavender-50/40 p-3 text-xs">
-              <span className="text-muted">Cycle category:</span>
-              <p className="font-bold text-ink">Category {formValues.cycle}</p>
+              <span className="text-muted">{tr("Cycle category:")}</span>
+              <p className="font-bold text-ink">{tr("Category {0}", formValues.cycle)}</p>
             </div>
             <div className="rounded-xl border border-lavender-100 bg-lavender-50/40 p-3 text-xs">
-              <span className="text-muted">Period duration:</span>
-              <p className="font-bold text-ink">{formValues.cycleLength} days</p>
+              <span className="text-muted">{tr("Period duration:")}</span>
+              <p className="font-bold text-ink">{tr("{0} days", formValues.cycleLength)}</p>
             </div>
             <div className="rounded-xl border border-lavender-100 bg-lavender-50/40 p-3 text-xs">
-              <span className="text-muted">Symptoms noted:</span>
+              <span className="text-muted">{tr("Symptoms noted:")}</span>
               <p className="font-bold text-ink">
                 {[
-                  formValues.weightGain && "weight gain",
-                  formValues.hairGrowth && "hair growth",
-                  formValues.skinDarkening && "skin darkening",
-                  formValues.hairLoss && "hair loss",
-                  formValues.pimples && "pimples",
+                  formValues.weightGain && tr("weight gain"),
+                  formValues.hairGrowth && tr("hair growth"),
+                  formValues.skinDarkening && tr("skin darkening"),
+                  formValues.hairLoss && tr("hair loss"),
+                  formValues.pimples && tr("pimples"),
                 ]
                   .filter(Boolean)
-                  .join(", ") || "None"}
+                  .join(", ") || tr("None")}
               </p>
             </div>
           </div>
-          <p className="mt-3 text-[11px] leading-relaxed text-muted">
-            This is a screening estimate based on the inputs above, not a medical diagnosis.
-          </p>
+          <p className="mt-3 text-[11px] leading-relaxed text-muted">{tr("This is a screening estimate based on the inputs above, not a medical diagnosis.")}</p>
         </div>
       )}
     </Card>
@@ -444,10 +420,10 @@ function PCOSResult({
 }
 
 const EPDS_OPTION_LABELS: [number, string][] = [
-  [0, "Never / Not at all"],
-  [1, "Hardly ever / Occasionally"],
-  [2, "Yes, quite often"],
-  [3, "Yes, most of the time"],
+  [0, msg("Never / Not at all")],
+  [1, msg("Hardly ever / Occasionally")],
+  [2, msg("Yes, quite often")],
+  [3, msg("Yes, most of the time")],
 ];
 
 export function PPDPage() {
@@ -480,17 +456,17 @@ export function PPDPage() {
       setResult(assessment);
       setHistory((items) => [assessment, ...items]);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Assessment failed");
+      setError(reason instanceof Error ? tr(reason.message) : tr("Assessment failed"));
     }
   }
 
   const handleDownloadPPDReport = () => {
     if (!result) return;
     generatePrintableReportWindow({
-      patientName: user?.name || "Patient",
+      patientName: user?.name || tr("Patient"),
       reports: [
         {
-          title: "Edinburgh Postnatal Depression Scale (EPDS) Screening",
+          title: tr("Edinburgh Postnatal Depression Scale (EPDS) Screening"),
           type: "PPD",
           date: formatDate(result.created_at),
           risk_level: result.risk_level,
@@ -498,8 +474,8 @@ export function PPDPage() {
           sentiment: result.sentiment,
           recommendations:
             result.epds_score >= 10
-              ? "Score indicates possible depressive symptoms. A clinical consultation with your healthcare provider or counselor is strongly encouraged."
-              : "Score within typical range. Continue routine postpartum wellness checkups and self-care.",
+              ? tr("Score indicates possible depressive symptoms. A clinical consultation with your healthcare provider or counselor is strongly encouraged.")
+              : tr("Score within typical range. Continue routine postpartum wellness checkups and self-care."),
         },
       ],
       disclaimer:
@@ -513,10 +489,7 @@ export function PPDPage() {
       <div className="mb-6 flex items-start gap-3 rounded-2xl border border-lavender-200 bg-lavender-50/70 p-4 text-xs leading-relaxed text-lavender-900 shadow-sm">
         <Info className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
         <div>
-          <span className="font-bold">Clinical Care Standard:</span> The Edinburgh Postnatal Depression Scale (EPDS) is a
-          10-question screening questionnaire. Scores of 10 or above indicate elevated risk and warrant compassionate follow-up
-          with a maternal mental health professional. Emergency crisis support is always available via 112.
-        </div>
+          <span className="font-bold">{tr("Clinical Care Standard:")}</span>{" "}{tr("The Edinburgh Postnatal Depression Scale (EPDS) is a 10-question screening questionnaire. Scores of 10 or above indicate elevated risk and warrant compassionate follow-up with a maternal mental health professional. Emergency crisis support is always available via 112.")}</div>
       </div>
 
       <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
@@ -526,16 +499,14 @@ export function PPDPage() {
           {/* Flashcard progress header */}
           <div className="mt-5 space-y-3">
             <div className="flex items-center justify-between text-xs font-bold text-muted">
-              <span>
-                Question {currentCard + 1} of {t.ppd.epdsQuestions.length}
-              </span>
-              <span>{reviewedCards.filter(Boolean).length} / 10 answered</span>
+              <span>{tr("Question {0} of {1}", currentCard + 1, t.ppd.epdsQuestions.length)}</span>
+              <span>{tr("{0} / 10 answered", reviewedCards.filter(Boolean).length)}</span>
             </div>
             <Progress
               value={((currentCard + 1) / t.ppd.epdsQuestions.length) * 100}
               className="h-2"
             />
-            <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="EPDS Questions">
+            <div className="flex flex-wrap gap-1.5" role="tablist" aria-label={tr("EPDS Questions")}>
               {t.ppd.epdsQuestions.map((_, index) => {
                 const active = index === currentCard;
                 const answered = reviewedCards[index];
@@ -543,7 +514,7 @@ export function PPDPage() {
                   <button
                     key={index}
                     type="button"
-                    aria-label={`Question ${index + 1}`}
+                    aria-label={tr("Question {0}", index + 1)}
                     aria-current={active ? "step" : undefined}
                     onClick={() => setCurrentCard(index)}
                     className={`h-7 min-w-[28px] rounded-full px-2 text-xs font-bold transition ${
@@ -564,8 +535,8 @@ export function PPDPage() {
           {/* Single interactive flashcard */}
           <div className="mt-5 rounded-3xl border border-lavender-200 bg-lavender-50/50 p-5 shadow-sm">
             <div className="flex items-center justify-between gap-2">
-              <Badge variant="outline">Card {currentCard + 1} of {t.ppd.epdsQuestions.length}</Badge>
-              <span className="text-[11px] font-bold text-primary">Score selected: {answers[currentCard] ?? "—"}</span>
+              <Badge variant="outline">{tr("Card {0} of {1}", currentCard + 1, t.ppd.epdsQuestions.length)}</Badge>
+              <span className="text-[11px] font-bold text-primary">{tr("Score selected: {0}", answers[currentCard] ?? "—")}</span>
             </div>
             <h3 className="mt-3 text-base font-black leading-snug text-ink">
               {currentCard + 1}. {t.ppd.epdsQuestions[currentCard]}
@@ -593,8 +564,8 @@ export function PPDPage() {
                         : "border-lavender-300 bg-surface text-ink shadow-2xs hover:border-primary/50 hover:bg-lavender-50 dark:border-white/25 dark:bg-white/10 dark:text-white dark:hover:border-primary/60 dark:hover:bg-white/15"
                     }`}
                   >
-                    <span>{value} — {labelText}</span>
-                    {selected ? <span className="text-[11px] font-black uppercase">Selected</span> : null}
+                    <span>{value} — {tr(labelText)}</span>
+                    {selected ? <span className="text-[11px] font-black uppercase">{tr("Selected")}</span> : null}
                   </button>
                 );
               })}
@@ -608,8 +579,7 @@ export function PPDPage() {
                 disabled={currentCard === 0}
                 onClick={() => setCurrentCard((step) => Math.max(0, step - 1))}
               >
-                <ChevronLeft className="mr-1 h-4 w-4" /> Previous
-              </Button>
+                <ChevronLeft className="mr-1 h-4 w-4" />{" "}{tr("Previous")}</Button>
               {currentCard < t.ppd.epdsQuestions.length - 1 ? (
                 <Button
                   type="button"
@@ -617,11 +587,10 @@ export function PPDPage() {
                   onClick={() =>
                     setCurrentCard((step) => Math.min(t.ppd.epdsQuestions.length - 1, step + 1))
                   }
-                >
-                  Next <ChevronRight className="ml-1 h-4 w-4" />
+                >{tr("Next")}{" "}<ChevronRight className="ml-1 h-4 w-4" />
                 </Button>
               ) : (
-                <Badge className="bg-emerald-600 text-white">Final question</Badge>
+                <Badge className="bg-emerald-600 text-white">{tr("Final question")}</Badge>
               )}
             </div>
           </div>
@@ -640,9 +609,7 @@ export function PPDPage() {
               type="button"
               onClick={() => setShowJournalBox(true)}
               className="mt-4 text-xs font-bold text-primary hover:underline"
-            >
-              + Add optional mood reflection note
-            </button>
+            >{tr("+ Add optional mood reflection note")}</button>
           )}
 
           {error ? <p className="mt-3 text-xs font-bold text-danger">{error}</p> : null}
@@ -658,14 +625,12 @@ export function PPDPage() {
             </>
           ) : (
             <div className="mt-4 flex items-center justify-between text-[11px] text-muted">
-              <span>Step through all 10 flashcards to submit, or review your answers.</span>
+              <span>{tr("Step through all 10 flashcards to submit, or review your answers.")}</span>
               <button
                 type="button"
                 onClick={() => setCurrentCard(t.ppd.epdsQuestions.length - 1)}
                 className="font-bold text-primary hover:underline"
-              >
-                Jump to submit
-              </button>
+              >{tr("Jump to submit")}</button>
             </div>
           )}
         </Card>
@@ -674,12 +639,9 @@ export function PPDPage() {
           {result ? (
             <Card className="p-6">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-black uppercase tracking-wider text-muted">
-                  Assessment Outcome
-                </span>
+                <span className="text-xs font-black uppercase tracking-wider text-muted">{tr("Assessment Outcome")}</span>
                 <Button variant="secondary" size="sm" onClick={handleDownloadPPDReport} className="gap-1 text-xs">
-                  <Download className="h-3 w-3" /> Report PDF
-                </Button>
+                  <Download className="h-3 w-3" />{" "}{tr("Report PDF")}</Button>
               </div>
 
               <div className="mt-4 flex items-center gap-4">
@@ -687,10 +649,8 @@ export function PPDPage() {
                   <ShieldAlert className="h-7 w-7" />
                 </div>
                 <div>
-                  <h3 className="text-2xl font-black text-ink">
-                    Score: {result.epds_score}/30
-                  </h3>
-                  <p className="text-xs font-bold capitalize text-primary">Risk Tier: {result.risk_level}</p>
+                  <h3 className="text-2xl font-black text-ink">{tr("Score: {0}/30", result.epds_score)}</h3>
+                  <p className="text-xs font-bold capitalize text-primary">{tr("Risk Tier: {0}", result.risk_level)}</p>
                 </div>
               </div>
 
@@ -698,12 +658,12 @@ export function PPDPage() {
 
               <div className="mt-4 rounded-xl bg-lavender-50/50 p-3 text-xs text-muted">
                 <p>
-                  <span className="font-bold text-ink">Sentiment Telemetry:</span> {result.sentiment}
+                  <span className="font-bold text-ink">{tr("Sentiment Telemetry:")}</span> {tr(result.sentiment)}
                 </p>
                 <p className="mt-1">
                   {result.epds_score >= 10
-                    ? "Care recommendation: We advise sharing this screening summary with your doctor or reaching out to your care circle for continuous emotional support."
-                    : "Your answers suggest positive emotional adaptation. Reach out to your care circle whenever needed."}
+                    ? tr("Care recommendation: We advise sharing this screening summary with your doctor or reaching out to your care circle for continuous emotional support.")
+                    : tr("Your answers suggest positive emotional adaptation. Reach out to your care circle whenever needed.")}
                 </p>
               </div>
             </Card>
@@ -715,14 +675,14 @@ export function PPDPage() {
           )}
 
           <Card className="p-6">
-            <h3 className="mb-4 text-sm font-black text-ink">Assessment History</h3>
+            <h3 className="mb-4 text-sm font-black text-ink">{tr("Assessment History")}</h3>
             <DataTable
               rows={history.map((item) => ({
                 date: formatDate(item.created_at),
                 score: `${item.epds_score}/30`,
                 risk: item.risk_level,
               }))}
-              columns={["date", "score", "risk"]}
+              columns={[msg("date"), msg("score"), msg("risk")]}
             />
           </Card>
         </div>
@@ -842,7 +802,7 @@ export function CyclePage() {
       setSaved(await api.cyclePrediction());
       setNotice(t.common.saved);
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : "Cycle entry failed");
+      setError(reason instanceof Error ? tr(reason.message) : tr("Cycle entry failed"));
     } finally {
       setSaving(false);
     }
@@ -974,7 +934,7 @@ export function EmergencyPage() {
   const [dispatchStatus, setDispatchStatus] = useState<string | null>(null);
 
   const triggerDispatch = () => {
-    setDispatchStatus("SOS Alert dispatched to your emergency contact and nearest healthcare center.");
+    setDispatchStatus(tr("SOS Alert dispatched to your emergency contact and nearest healthcare center."));
   };
 
   return (
@@ -986,7 +946,7 @@ export function EmergencyPage() {
             <AlertTriangle className="h-6 w-6 text-white" />
           </div>
           <div>
-            <span className="text-xs font-black uppercase tracking-wider text-white/75">Maternal Rapid Response</span>
+            <span className="text-xs font-black uppercase tracking-wider text-white/75">{tr("Maternal Rapid Response")}</span>
             <h2 className="text-2xl font-black md:text-4xl">{t.emergency.mainHeading}</h2>
           </div>
         </div>
@@ -1001,15 +961,13 @@ export function EmergencyPage() {
             className="bg-white text-rose-700 hover:bg-white/90 font-black gap-2"
             onClick={() => window.open("tel:112")}
           >
-            <PhoneCall className="h-4 w-4" /> Dial National Emergency 112
-          </Button>
+            <PhoneCall className="h-4 w-4" />{" "}{tr("Dial National Emergency 112")}</Button>
           <Button
             variant="secondary"
             className="bg-white/20 text-white hover:bg-white/30 font-bold border border-white/30 gap-2"
             onClick={triggerDispatch}
           >
-            <Sparkles className="h-4 w-4" /> Dispatch CareCircle SOS
-          </Button>
+            <Sparkles className="h-4 w-4" />{" "}{tr("Dispatch CareCircle SOS")}</Button>
         </div>
 
         {dispatchStatus && (
@@ -1023,38 +981,32 @@ export function EmergencyPage() {
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         <Card className="border-lavender-100 p-5">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-black text-ink">National Emergency</h3>
-            <Badge className="bg-rose-100 text-rose-700">24/7 Police & Fire</Badge>
+            <h3 className="text-sm font-black text-ink">{tr("National Emergency")}</h3>
+            <Badge className="bg-rose-100 text-rose-700">{tr("24/7 Police & Fire")}</Badge>
           </div>
           <div className="mt-3 text-2xl font-black text-primary">112</div>
-          <p className="mt-1 text-xs text-muted">All-India unified emergency service</p>
-          <Button size="sm" variant="secondary" className="mt-4 w-full" onClick={() => window.open("tel:112")}>
-            Call 112
-          </Button>
+          <p className="mt-1 text-xs text-muted">{tr("All-India unified emergency service")}</p>
+          <Button size="sm" variant="secondary" className="mt-4 w-full" onClick={() => window.open("tel:112")}>{tr("Call 112")}</Button>
         </Card>
 
         <Card className="border-lavender-100 p-5">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-black text-ink">Ambulance Service</h3>
-              <Badge className="bg-warning/15 text-orange-700 dark:text-orange-300">Medical Transit</Badge>
+            <h3 className="text-sm font-black text-ink">{tr("Ambulance Service")}</h3>
+              <Badge className="bg-warning/15 text-orange-700 dark:text-orange-300">{tr("Medical Transit")}</Badge>
             </div>
             <div className="mt-3 text-2xl font-black text-orange-700 dark:text-orange-300">108 / 102</div>
-          <p className="mt-1 text-xs text-muted">Free maternal & infant ambulance</p>
-          <Button size="sm" variant="secondary" className="mt-4 w-full" onClick={() => window.open("tel:108")}>
-            Call 108
-          </Button>
+          <p className="mt-1 text-xs text-muted">{tr("Free maternal & infant ambulance")}</p>
+          <Button size="sm" variant="secondary" className="mt-4 w-full" onClick={() => window.open("tel:108")}>{tr("Call 108")}</Button>
         </Card>
 
         <Card className="border-lavender-100 p-5">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-black text-ink">Maternal Health Helpline</h3>
-            <Badge className="bg-emerald-100 text-emerald-700">Tele-triage</Badge>
+            <h3 className="text-sm font-black text-ink">{tr("Maternal Health Helpline")}</h3>
+            <Badge className="bg-emerald-100 text-emerald-700">{tr("Tele-triage")}</Badge>
           </div>
           <div className="mt-3 text-2xl font-black text-emerald-600">104</div>
-          <p className="mt-1 text-xs text-muted">State health information & clinical advice</p>
-          <Button size="sm" variant="secondary" className="mt-4 w-full" onClick={() => window.open("tel:104")}>
-            Call 104
-          </Button>
+          <p className="mt-1 text-xs text-muted">{tr("State health information & clinical advice")}</p>
+          <Button size="sm" variant="secondary" className="mt-4 w-full" onClick={() => window.open("tel:104")}>{tr("Call 104")}</Button>
         </Card>
       </div>
     </Page>

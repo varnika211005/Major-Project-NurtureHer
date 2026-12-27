@@ -1,3 +1,4 @@
+import { tr } from "@/i18n/tr";
 import { Moon, PhoneCall, Sun } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Avatar } from "@/components/ui/avatar";
@@ -79,7 +80,7 @@ export function Topbar() {
             <Avatar initials={initials} />
             <span className="hidden min-w-0 text-left sm:block">
               <span className="block max-w-32 truncate text-sm font-black text-ink">{user?.name}</span>
-              <span className="block text-xs font-semibold capitalize text-muted">{user?.role?.replace("_", " ")}</span>
+              <span className="block text-xs font-semibold capitalize text-muted">{tr(user?.role?.replace("_", " "))}</span>
             </span>
           </button>
         </div>

@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useState } from "react";
 import { DEFAULT_LANGUAGE, LanguageCode, SUPPORTED_LANGUAGES, translations } from "@/i18n";
+import { isUiLanguageLoaded, loadUiLanguage, setUiLanguage } from "@/i18n/tr";
 import { LanguageContext, LANGUAGE_STORAGE_KEY } from "./language-context";
 
 export function LanguageProvider({ children }: { children: React.ReactNode }) {
@@ -17,6 +18,20 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     setLanguageState(lang);
   };
 
+  // Set while rendering, so that every tr() call below uses this language.
+  setUiLanguage(language);
+  const [phrasesFor, setPhrasesFor] = useState<LanguageCode | null>(null);
+  useEffect(() => {
+    if (isUiLanguageLoaded(language)) return;
+    let current = true;
+    loadUiLanguage(language)
+      .then(() => current && setPhrasesFor(language))
+      .catch(() => undefined);
+    return () => {
+      current = false;
+    };
+  }, [language]);
+
   useEffect(() => {
     document.documentElement.lang = language;
     localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
@@ -30,15 +45,17 @@ export function LanguageProvider({ children }: { children: React.ReactNode }) {
     return SUPPORTED_LANGUAGES.find((item) => item.code === language) || SUPPORTED_LANGUAGES[0];
   }, [language]);
 
+  // phrasesFor gives consumers a new value, and so a re-render, once the phrase dictionary arrives.
   const value = useMemo(
     () => ({
+      phrasesFor,
       language,
       setLanguage,
       t,
       languages: SUPPORTED_LANGUAGES,
       currentLanguage,
     }),
-    [language, t, currentLanguage],
+    [language, t, currentLanguage, phrasesFor],
   );
 
   return <LanguageContext.Provider value={value}>{children}</LanguageContext.Provider>;

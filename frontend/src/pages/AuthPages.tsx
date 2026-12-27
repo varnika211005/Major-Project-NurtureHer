@@ -1,3 +1,4 @@
+import { tr } from "@/i18n/tr";
 import { FormEvent, useEffect, useState } from "react";
 import {
   AlertTriangle,
@@ -122,7 +123,7 @@ export function AuthPage({
     setForgotNotice("");
     const targetEmail = resetEmail.trim();
     if (!targetEmail) {
-      setError("Please enter your account email address.");
+      setError(tr("Please enter your account email address."));
       return;
     }
     setSubmitting(true);
@@ -131,7 +132,7 @@ export function AuthPage({
       if (response.reset_token) {
         setResetToken(response.reset_token);
         setForgotNotice(
-          `${response.message} A recovery token was generated and filled in below so you can set a new password right away.`,
+          tr("{0} A recovery token was generated and filled in below so you can set a new password right away.", response.message),
         );
       } else {
         setForgotNotice(response.message);
@@ -148,21 +149,21 @@ export function AuthPage({
     event.preventDefault();
     setError("");
     if (!resetToken.trim()) {
-      setError("Please enter the password reset token.");
+      setError(tr("Please enter the password reset token."));
       return;
     }
     if (resetNewPassword.length < 8) {
-      setError(t.auth.passwordMinLength ?? "Password must be at least 8 characters.");
+      setError(t.auth.passwordMinLength ?? tr("Password must be at least 8 characters."));
       return;
     }
     if (resetNewPassword !== resetConfirmPassword) {
-      setError(t.auth.passwordsDoNotMatch ?? "Passwords do not match.");
+      setError(t.auth.passwordsDoNotMatch ?? tr("Passwords do not match."));
       return;
     }
     setSubmitting(true);
     try {
       const response = await api.resetPassword(resetToken.trim(), resetNewPassword);
-      setForgotNotice(response.message || "Your password has been updated. You can now sign in.");
+      setForgotNotice(response.message || tr("Your password has been updated. You can now sign in."));
       setForgotStep("done");
     } catch (reason) {
       setError(authErrorMessage(reason));
@@ -200,15 +201,15 @@ export function AuthPage({
     if (registering) {
       // Validate common registration fields
       if (password !== confirmPassword) {
-        setError(t.auth.passwordsDoNotMatch ?? "Passwords do not match.");
+        setError(t.auth.passwordsDoNotMatch ?? tr("Passwords do not match."));
         return;
       }
       if (password.length < 8) {
-        setError(t.auth.passwordMinLength ?? "Password must be at least 8 characters.");
+        setError(t.auth.passwordMinLength ?? tr("Password must be at least 8 characters."));
         return;
       }
       if (!phone.trim() || !/^\+?[0-9\s-]{10,15}$/.test(phone.trim())) {
-        setError("Please enter a valid phone number (10-15 digits).");
+        setError(tr("Please enter a valid phone number (10-15 digits)."));
         return;
       }
 
@@ -216,22 +217,22 @@ export function AuthPage({
       if (role === "mother" || role === "doctor") {
         parsedAge = parseInt(age, 10);
         if (isNaN(parsedAge) || parsedAge < 14 || parsedAge > 120) {
-          setError("Please enter a valid age.");
+          setError(tr("Please enter a valid age."));
           return;
         }
       }
 
       // Role-specific required fields
       if (role === "mother" && !registerDoctorId.trim()) {
-        setError("Doctor ID is required for mother registration.");
+        setError(tr("Doctor ID is required for mother registration."));
         return;
       }
       if (role === "doctor" && !registerMedicalLicense.trim()) {
-        setError("Medical License / Registration Number is required for doctor registration.");
+        setError(tr("Medical License / Registration Number is required for doctor registration."));
         return;
       }
       if (role === "caregiver" && !registerMotherId.trim()) {
-        setError("Mother / Patient ID is required for caregiver registration.");
+        setError(tr("Mother / Patient ID is required for caregiver registration."));
         return;
       }
 
@@ -261,15 +262,15 @@ export function AuthPage({
     } else {
       // Login validation
       if (loginPortal === "mother" && !loginDoctorId.trim()) {
-        setError("Doctor ID is required to sign in as a Mother.");
+        setError(tr("Doctor ID is required to sign in as a Mother."));
         return;
       }
       if (loginPortal === "doctor" && !loginMedicalLicense.trim()) {
-        setError("Medical License / Registration Number is required to sign in as a Doctor.");
+        setError(tr("Medical License / Registration Number is required to sign in as a Doctor."));
         return;
       }
       if (loginPortal === "caregiver" && !loginMotherId.trim()) {
-        setError("Mother / Patient ID is required to sign in as a Caregiver.");
+        setError(tr("Mother / Patient ID is required to sign in as a Caregiver."));
         return;
       }
 
@@ -293,7 +294,7 @@ export function AuthPage({
       type="button"
       onClick={onToggle}
       tabIndex={-1}
-      aria-label={show ? (t.auth.hidePassword ?? "Hide password") : (t.auth.showPassword ?? "Show password")}
+      aria-label={show ? (t.auth.hidePassword ?? tr("Hide password")) : (t.auth.showPassword ?? tr("Show password"))}
       className="p-1 text-muted hover:text-ink focus:outline-none dark:hover:text-white"
     >
       {show ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -325,15 +326,13 @@ export function AuthPage({
                 <KeyRound className="h-4 w-4" />
               </div>
               <div>
-                <h1 className="nh-auth-title text-xl font-black text-ink dark:text-white">
-                  Reset your password
-                </h1>
+                <h1 className="nh-auth-title text-xl font-black text-ink dark:text-white">{tr("Reset your password")}</h1>
                 <p className="text-xs text-muted dark:text-white/60">
                   {forgotStep === "request"
-                    ? "Enter your account email to request a password reset token."
+                    ? tr("Enter your account email to request a password reset token.")
                     : forgotStep === "reset"
-                    ? "Enter your reset token and choose a new password."
-                    : "Password updated successfully."}
+                    ? tr("Enter your reset token and choose a new password.")
+                    : tr("Password updated successfully.")}
                 </p>
               </div>
             </div>
@@ -350,18 +349,18 @@ export function AuthPage({
             {forgotStep === "request" && (
               <form className="space-y-3.5" onSubmit={submitForgotRequest}>
                 <FormField
-                  label="Account email"
+                  label={tr("Account email")}
                   type="email"
                   value={resetEmail}
                   onChange={(event) => setResetEmail(event.target.value)}
-                  placeholder="you@example.com"
+                  placeholder={tr("you@example.com")}
                   required
                   disabled={submitting}
                 />
                 {error ? <p role="alert" className="text-xs font-bold text-danger">{error}</p> : null}
                 <Button className="w-full" disabled={submitting}>
                   <KeyRound className="h-4 w-4" />
-                  {submitting ? "Sending request..." : "Send reset instructions"}
+                  {submitting ? tr("Sending request...") : tr("Send reset instructions")}
                 </Button>
               </form>
             )}
@@ -369,15 +368,15 @@ export function AuthPage({
             {forgotStep === "reset" && (
               <form className="space-y-3.5" onSubmit={submitResetPassword}>
                 <FormField
-                  label="Reset token"
+                  label={tr("Reset token")}
                   value={resetToken}
                   onChange={(event) => setResetToken(event.target.value)}
-                  placeholder="Paste your reset token"
+                  placeholder={tr("Paste your reset token")}
                   required
                   disabled={submitting}
                 />
                 <FormField
-                  label="New password"
+                  label={tr("New password")}
                   type={showResetPassword ? "text" : "password"}
                   value={resetNewPassword}
                   onChange={(event) => setResetNewPassword(event.target.value)}
@@ -387,7 +386,7 @@ export function AuthPage({
                   trailingAction={renderPasswordToggle(showResetPassword, () => setShowResetPassword(!showResetPassword))}
                 />
                 <FormField
-                  label="Confirm new password"
+                  label={tr("Confirm new password")}
                   type={showResetPassword ? "text" : "password"}
                   value={resetConfirmPassword}
                   onChange={(event) => setResetConfirmPassword(event.target.value)}
@@ -398,16 +397,14 @@ export function AuthPage({
                 {error ? <p role="alert" className="text-xs font-bold text-danger">{error}</p> : null}
                 <Button className="w-full" disabled={submitting}>
                   <CheckCircle2 className="h-4 w-4" />
-                  {submitting ? "Updating password..." : "Update password"}
+                  {submitting ? tr("Updating password...") : tr("Update password")}
                 </Button>
               </form>
             )}
 
             {forgotStep === "done" && (
               <Button className="w-full" onClick={exitForgotPassword}>
-                <LogIn className="h-4 w-4" />
-                Back to Sign In
-              </Button>
+                <LogIn className="h-4 w-4" />{tr("Back to Sign In")}</Button>
             )}
 
             {forgotStep !== "done" && (
@@ -416,9 +413,7 @@ export function AuthPage({
                 onClick={exitForgotPassword}
                 className="flex w-full items-center justify-center gap-1.5 text-xs font-bold text-primary hover:underline"
               >
-                <ArrowLeft className="h-3.5 w-3.5" />
-                Back to Sign In
-              </button>
+                <ArrowLeft className="h-3.5 w-3.5" />{tr("Back to Sign In")}</button>
             )}
           </div>
         ) : registeredUser ? (
@@ -428,25 +423,21 @@ export function AuthPage({
               <CheckCircle2 className="h-6 w-6 shrink-0 text-emerald-600 dark:text-emerald-400" />
               <div>
                 <h2 className="text-base font-black text-ink dark:text-white">
-                  {t.auth.regSuccessTitle ?? "Registration Successful"}
+                  {t.auth.regSuccessTitle ?? tr("Registration Successful")}
                 </h2>
-                <p className="text-xs text-muted dark:text-white/70">
-                  Account for <span className="font-bold text-ink dark:text-white">{registeredUser.name}</span> ({registeredUser.email}) has been created.
-                </p>
+                <p className="text-xs text-muted dark:text-white/70">{tr("Account for")}{" "}<span className="font-bold text-ink dark:text-white">{registeredUser.name}</span>{" "}{tr("({0}) has been created.", registeredUser.email)}</p>
               </div>
             </div>
 
             {/* Generated ID highlight */}
             <div className="rounded-2xl border border-lavender-200 bg-surface/90 p-4 text-center dark:border-white/10 dark:bg-white/5">
               <p className="text-xs font-bold uppercase tracking-wider text-muted dark:text-white/60">
-                {t.auth.yourAssignedId ?? "Your Generated ID"}
+                {t.auth.yourAssignedId ?? tr("Your Generated ID")}
               </p>
               <p className="mt-1 font-mono text-2xl font-black text-primary dark:text-lavender-100 selection:bg-primary/20">
                 {registeredUser.custom_id || registeredUser.id}
               </p>
-              <p className="mt-1 text-[11px] text-muted dark:text-white/50">
-                Please save this identifier for your records and portal sign-in.
-              </p>
+              <p className="mt-1 text-[11px] text-muted dark:text-white/50">{tr("Please save this identifier for your records and portal sign-in.")}</p>
             </div>
 
             {/* Role-specific notice */}
@@ -455,11 +446,11 @@ export function AuthPage({
                 <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
                 <div>
                   <p className="text-xs font-black">
-                    {t.auth.verificationPending ?? "Verification Pending"}
+                    {t.auth.verificationPending ?? tr("Verification Pending")}
                   </p>
                   <p className="mt-0.5 text-[11px] leading-4 text-muted dark:text-white/70">
                     {t.auth.regSuccessDoctorPending ??
-                      "Your doctor account has been registered and is pending verification. An administrator or clinical coordinator will review your medical credentials before login is permitted."}
+                      tr("Your doctor account has been registered and is pending verification. An administrator or clinical coordinator will review your medical credentials before login is permitted.")}
                   </p>
                 </div>
               </div>
@@ -470,11 +461,11 @@ export function AuthPage({
                 <Clock className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
                 <div>
                   <p className="text-xs font-black">
-                    {t.auth.consentPending ?? "Consent Pending"}
+                    {t.auth.consentPending ?? tr("Consent Pending")}
                   </p>
                   <p className="mt-0.5 text-[11px] leading-4 text-muted dark:text-white/70">
                     {t.auth.regSuccessCaregiverPending ??
-                      "Your caregiver account has been registered. Access to records remains pending until the mother grants consent in her portal."}
+                      tr("Your caregiver account has been registered. Access to records remains pending until the mother grants consent in her portal.")}
                   </p>
                 </div>
               </div>
@@ -484,10 +475,10 @@ export function AuthPage({
               <div className="flex items-start gap-2.5 rounded-2xl border border-primary/20 bg-primary/10 p-3.5 text-ink dark:border-primary/30 dark:bg-primary/15 dark:text-white">
                 <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                 <div>
-                  <p className="text-xs font-black">Account Active</p>
+                  <p className="text-xs font-black">{tr("Account Active")}</p>
                   <p className="mt-0.5 text-[11px] leading-4 text-muted dark:text-white/70">
                     {t.auth.regSuccessMother ??
-                      "Your mother account has been registered successfully. Share your Mother ID with your family caregivers."}
+                      tr("Your mother account has been registered successfully. Share your Mother ID with your family caregivers.")}
                   </p>
                 </div>
               </div>
@@ -511,7 +502,7 @@ export function AuthPage({
               }}
             >
               <LogIn className="h-4 w-4" />
-              {t.auth.proceedToSignIn ?? "Proceed to Sign In"}
+              {t.auth.proceedToSignIn ?? tr("Proceed to Sign In")}
             </Button>
           </div>
         ) : (
@@ -594,14 +585,14 @@ export function AuthPage({
                       className="h-10 w-full rounded-2xl border border-lavender-200 bg-white/80 px-3 text-xs font-semibold text-ink outline-none transition focus:border-primary dark:border-white/10 dark:bg-white/10 dark:text-white"
                     >
                       <option value="mother">{t.auth.roleMother}</option>
-                      <option value="doctor">{t.auth.roleDoctor ?? "Doctor (licensed clinical professional)"}</option>
+                      <option value="doctor">{t.auth.roleDoctor ?? tr("Doctor (licensed clinical professional)")}</option>
                       <option value="caregiver">{t.auth.roleCaregiver}</option>
                     </select>
                     <p className="mt-1 text-[11px] leading-4 text-muted dark:text-white/60">
                       {role === "doctor"
-                        ? (t.auth.doctorNotice ?? "Doctor accounts require administrative verification before portal login is enabled.")
+                        ? (t.auth.doctorNotice ?? tr("Doctor accounts require administrative verification before portal login is enabled."))
                         : role === "caregiver"
-                        ? (t.auth.caregiverNotice ?? "Caregiver access remains pending until the mother explicitly approves consent in her Care Circle.")
+                        ? (t.auth.caregiverNotice ?? tr("Caregiver access remains pending until the mother explicitly approves consent in her Care Circle."))
                         : t.auth.roleProvisioningNote}
                     </p>
                   </div>
@@ -609,7 +600,7 @@ export function AuthPage({
                   {/* Age: Required for Mother and Doctor */}
                   {(role === "mother" || role === "doctor") && (
                     <FormField
-                      label={t.auth.age ?? "Age"}
+                      label={t.auth.age ?? tr("Age")}
                       type="number"
                       value={age}
                       onChange={(event) => setAge(event.target.value)}
@@ -633,7 +624,7 @@ export function AuthPage({
 
               {registering ? (
                 <FormField
-                  label={t.auth.phoneNumber ?? "Phone Number"}
+                  label={t.auth.phoneNumber ?? tr("Phone Number")}
                   type="tel"
                   value={phone}
                   onChange={(event) => setPhone(event.target.value)}
@@ -661,16 +652,14 @@ export function AuthPage({
                     onClick={openForgotPassword}
                     disabled={submitting}
                     className="text-xs font-bold text-primary hover:underline focus:outline-none"
-                  >
-                    Forgot password?
-                  </button>
+                  >{tr("Forgot password?")}</button>
                 </div>
               )}
 
               {registering ? (
                 <>
                   <FormField
-                    label={t.auth.confirmPassword ?? "Confirm Password"}
+                    label={t.auth.confirmPassword ?? tr("Confirm Password")}
                     type={showConfirmPassword ? "text" : "password"}
                     value={confirmPassword}
                     onChange={(event) => setConfirmPassword(event.target.value)}
@@ -683,11 +672,11 @@ export function AuthPage({
                   {/* Role-specific identifiers for registration */}
                   {role === "mother" && (
                     <FormField
-                      label={t.auth.doctorId ?? "Doctor ID"}
+                      label={t.auth.doctorId ?? tr("Doctor ID")}
                       value={registerDoctorId}
                       onChange={(event) => setRegisterDoctorId(event.target.value)}
-                      placeholder={t.auth.doctorIdPlaceholder ?? "e.g. DOC-100001"}
-                      hint="Required: ID of your registered doctor (e.g. DOC-100001)"
+                      placeholder={t.auth.doctorIdPlaceholder ?? tr("e.g. DOC-100001")}
+                      hint={tr("Required: ID of your registered doctor (e.g. DOC-100001)")}
                       required
                       disabled={submitting}
                     />
@@ -695,11 +684,11 @@ export function AuthPage({
 
                   {role === "doctor" && (
                     <FormField
-                      label={t.auth.medicalLicense ?? "Medical License / Registration Number"}
+                      label={t.auth.medicalLicense ?? tr("Medical License / Registration Number")}
                       value={registerMedicalLicense}
                       onChange={(event) => setRegisterMedicalLicense(event.target.value)}
-                      placeholder={t.auth.medicalLicensePlaceholder ?? "e.g. MCI-2024-98765"}
-                      hint="Required: Unique official medical license or council registration"
+                      placeholder={t.auth.medicalLicensePlaceholder ?? tr("e.g. MCI-2024-98765")}
+                      hint={tr("Required: Unique official medical license or council registration")}
                       required
                       disabled={submitting}
                     />
@@ -707,11 +696,11 @@ export function AuthPage({
 
                   {role === "caregiver" && (
                     <FormField
-                      label={t.auth.motherId ?? "Mother / Patient ID"}
+                      label={t.auth.motherId ?? tr("Mother / Patient ID")}
                       value={registerMotherId}
                       onChange={(event) => setRegisterMotherId(event.target.value)}
-                      placeholder={t.auth.motherIdPlaceholder ?? "e.g. MTH-100001"}
-                      hint="Required: Patient ID of the mother you are supporting (e.g. MTH-100001)"
+                      placeholder={t.auth.motherIdPlaceholder ?? tr("e.g. MTH-100001")}
+                      hint={tr("Required: Patient ID of the mother you are supporting (e.g. MTH-100001)")}
                       required
                       disabled={submitting}
                     />
@@ -722,11 +711,11 @@ export function AuthPage({
               {/* Dynamic Login Identifier Fields */}
               {!registering && !adminOnly && loginPortal === "mother" && (
                 <FormField
-                  label={t.auth.doctorId ?? "Doctor ID"}
+                  label={t.auth.doctorId ?? tr("Doctor ID")}
                   value={loginDoctorId}
                   onChange={(event) => setLoginDoctorId(event.target.value)}
-                  placeholder={t.auth.doctorIdPlaceholder ?? "e.g. DOC-100001"}
-                  hint="Required: Enter your assigned Doctor ID (e.g. DOC-100001)"
+                  placeholder={t.auth.doctorIdPlaceholder ?? tr("e.g. DOC-100001")}
+                  hint={tr("Required: Enter your assigned Doctor ID (e.g. DOC-100001)")}
                   required
                   disabled={submitting}
                 />
@@ -734,11 +723,11 @@ export function AuthPage({
 
               {!registering && !adminOnly && loginPortal === "doctor" && (
                 <FormField
-                  label={t.auth.medicalLicense ?? "Medical License / Registration Number"}
+                  label={t.auth.medicalLicense ?? tr("Medical License / Registration Number")}
                   value={loginMedicalLicense}
                   onChange={(event) => setLoginMedicalLicense(event.target.value)}
-                  placeholder={t.auth.medicalLicensePlaceholder ?? "e.g. MCI-2024-98765"}
-                  hint="Required: Enter your registered medical license number"
+                  placeholder={t.auth.medicalLicensePlaceholder ?? tr("e.g. MCI-2024-98765")}
+                  hint={tr("Required: Enter your registered medical license number")}
                   required
                   disabled={submitting}
                 />
@@ -746,11 +735,11 @@ export function AuthPage({
 
               {!registering && !adminOnly && loginPortal === "caregiver" && (
                 <FormField
-                  label={t.auth.motherId ?? "Mother / Patient ID"}
+                  label={t.auth.motherId ?? tr("Mother / Patient ID")}
                   value={loginMotherId}
                   onChange={(event) => setLoginMotherId(event.target.value)}
-                  placeholder={t.auth.motherIdPlaceholder ?? "e.g. MTH-100001"}
-                  hint="Required: Enter the Patient ID of the mother you are supporting"
+                  placeholder={t.auth.motherIdPlaceholder ?? tr("e.g. MTH-100001")}
+                  hint={tr("Required: Enter the Patient ID of the mother you are supporting")}
                   required
                   disabled={submitting}
                 />

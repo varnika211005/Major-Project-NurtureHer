@@ -1,3 +1,4 @@
+import { tr } from "@/i18n/tr";
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router-dom";
 import { Baby, Menu, PanelLeftClose, PanelLeftOpen, Sparkles, Shield, Stethoscope, X } from "lucide-react";
@@ -149,13 +150,9 @@ export function Sidebar({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 {getRoleIcon()}
-                <span className="text-xs font-black capitalize text-ink">
-                  {user?.role?.replace("_", " ") || "Mother"} Portal
-                </span>
+                <span className="text-xs font-black capitalize text-ink">{tr("{0} Portal", user?.role?.replace("_", " ") || tr("Mother"))}</span>
               </div>
-              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-primary">
-                Active
-              </span>
+              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-primary">{tr("Active")}</span>
             </div>
             <p className="mt-1 text-[11px] leading-4 text-muted">
               {user?.name} · {user?.email}

@@ -1,3 +1,5 @@
+import { msg, tr } from "@/i18n/tr";
+import { useTr } from "@/i18n/useTr";
 import { CalendarDays, CheckCircle2, ChevronRight, Heart, HeartPulse, Moon, Plus, Shield } from "lucide-react";
 import { useId, useMemo, useRef, type KeyboardEvent, type ReactNode } from "react";
 import { useNavigate } from "react-router-dom";
@@ -89,7 +91,7 @@ export function InsightTabs({ tab, onTabChange: setTab, mind, toolbar, ...props 
               tab === key ? "bg-surface text-primary shadow-soft" : "text-muted hover:text-ink",
             )}
           >
-            {labels[key]}
+            {tr(labels[key])}
           </button>
         ))}
       </div>
@@ -109,15 +111,16 @@ export function InsightTabs({ tab, onTabChange: setTab, mind, toolbar, ...props 
 }
 
 function SymptomsPanel({ symptoms, windowSymptoms, onLogSymptoms }: Props) {
+  useTr();
   const data = useMemo(() => {
     const source = windowSymptoms.length > 0 ? windowSymptoms : symptoms;
     const count = (key: keyof Symptom) => source.filter((s) => Boolean(s[key])).length;
     return [
-      { name: "Fatigue", count: count("fatigue"), fill: "#EC4899" },
-      { name: "Headache", count: count("headache"), fill: "#A855F7" },
-      { name: "Sleep Issue", count: count("sleep_issue"), fill: "#8B5CF6" },
-      { name: "Anxiety", count: count("anxiety"), fill: "#F59E0B" },
-      { name: "Cramps", count: count("cramps"), fill: "#3B82F6" },
+      { name: tr("Fatigue"), count: count("fatigue"), fill: "#EC4899" },
+      { name: tr("Headache"), count: count("headache"), fill: "#A855F7" },
+      { name: tr("Sleep Issue"), count: count("sleep_issue"), fill: "#8B5CF6" },
+      { name: tr("Anxiety"), count: count("anxiety"), fill: "#F59E0B" },
+      { name: tr("Cramps"), count: count("cramps"), fill: "#3B82F6" },
     ];
   }, [symptoms, windowSymptoms]);
 
@@ -125,11 +128,11 @@ function SymptomsPanel({ symptoms, windowSymptoms, onLogSymptoms }: Props) {
     <div className="space-y-4">
       <div className="flex items-start justify-between gap-3">
         <div>
-          <h3 className="text-sm font-black text-ink">Reported Symptom Frequency</h3>
-          <p className="text-xs text-muted">Tracks physical fatigue, sleep, and discomfort events over time</p>
+          <h3 className="text-sm font-black text-ink">{tr("Reported Symptom Frequency")}</h3>
+          <p className="text-xs text-muted">{tr("Tracks physical fatigue, sleep, and discomfort events over time")}</p>
         </div>
         <Badge variant="outline" className="shrink-0 border-purple-200 text-purple-600 dark:border-purple-800 dark:text-purple-300">
-          {windowSymptoms.length} {windowSymptoms.length === 1 ? "log" : "logs"}
+          {windowSymptoms.length} {tr(windowSymptoms.length === 1 ? "log" : "logs")}
         </Badge>
       </div>
       {data.some((item) => item.count > 0) ? (
@@ -145,9 +148,7 @@ function SymptomsPanel({ symptoms, windowSymptoms, onLogSymptoms }: Props) {
                   const d = payload[0].payload;
                   return (
                     <div className="rounded-xl border border-lavender-200 bg-white/95 p-2.5 shadow-soft dark:border-white/10 dark:bg-card">
-                      <p className="text-xs font-bold text-ink dark:text-white">
-                        {d.name}: {d.count} time{d.count === 1 ? "" : "s"}
-                      </p>
+                      <p className="text-xs font-bold text-ink dark:text-white">{tr("{0}: {1} time{2}", d.name, d.count, d.count === 1 ? "" : "s")}</p>
                     </div>
                   );
                 }}
@@ -163,13 +164,12 @@ function SymptomsPanel({ symptoms, windowSymptoms, onLogSymptoms }: Props) {
       ) : (
         <div className="flex h-40 flex-col items-center justify-center text-center">
           <CheckCircle2 className="mb-2 h-8 w-8 text-emerald-500/60" />
-          <p className="text-xs font-bold text-muted">No physical symptoms logged in this timeframe</p>
-          <p className="mt-1 text-[11px] text-muted/70">Check in regularly to track physical patterns.</p>
+          <p className="text-xs font-bold text-muted">{tr("No physical symptoms logged in this timeframe")}</p>
+          <p className="mt-1 text-[11px] text-muted/70">{tr("Check in regularly to track physical patterns.")}</p>
         </div>
       )}
       <Button id="open-symptoms-modal-btn" size="sm" className="rounded-2xl" onClick={onLogSymptoms}>
-        <Plus className="mr-1.5 h-3.5 w-3.5" /> Log Symptoms
-      </Button>
+        <Plus className="mr-1.5 h-3.5 w-3.5" />{" "}{tr("Log Symptoms")}</Button>
     </div>
   );
 }
@@ -187,7 +187,7 @@ function CyclePanel({ prediction, cycles, analytics }: Props) {
     luteal: t.cycle.legendLuteal,
   };
   const shortDate = (dayNumber: number) => formatDate(dayNumberToDate(dayNumber), { day: "numeric", month: "short", timeZone: "UTC" });
-  const rhythm = analytics?.cycle_insights?.regularity || (cycles.length > 0 ? "Tracking" : "Untracked");
+  const rhythm = tr(analytics?.cycle_insights?.regularity || (cycles.length > 0 ? msg("Tracking") : msg("Untracked")));
 
   if (!prediction || !summary) {
     return (
@@ -238,12 +238,12 @@ function CyclePanel({ prediction, cycles, analytics }: Props) {
       </div>
       <dl className="grid gap-3 sm:grid-cols-2">
         {[
-          ["Last Logged Period", prediction.last_period_date ? formatDate(prediction.last_period_date, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "—"],
+          [tr("Last Logged Period"), prediction.last_period_date ? formatDate(prediction.last_period_date, { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }) : "—"],
           [t.cycle.nextPeriod, shortDate(summary.nextPeriod)],
           [t.cycle.cycleLengthResult, `${layout.cycleLength} ${t.common.days}`],
           [
-            "Cycle Rhythm",
-            analytics?.cycle_insights?.average_cycle_length ? `${rhythm} · Avg ${analytics.cycle_insights.average_cycle_length} ${t.common.days}` : rhythm,
+            tr("Cycle Rhythm"),
+            analytics?.cycle_insights?.average_cycle_length ? tr("{0} · Avg {1} {2}", rhythm, analytics.cycle_insights.average_cycle_length, t.common.days) : rhythm,
           ],
         ].map(([label, value]) => (
           <div key={label} className="rounded-2xl border border-lavender-100 bg-lavender-50/50 p-3 dark:border-white/10 dark:bg-white/5">
@@ -324,11 +324,10 @@ function ScreeningsPanel({ pcosHistory, ppdHistory, analytics, translateRisk }: 
         </div>
         <p className="mt-1 text-xs text-muted">
           {t.dashboard.pcosRiskNote}
-          {pcosHistory.length > 0 ? ` · ${pcosHistory.length} screening${pcosHistory.length === 1 ? "" : "s"}` : ""}
+          {pcosHistory.length > 0 ? tr(" · {0} screening{1}", pcosHistory.length, pcosHistory.length === 1 ? "" : "s") : ""}
         </p>
         <Sparkline data={pcosTrend} max={3} color="#9A5560" id="pcosTrendFill" />
-        <Button size="sm" variant="ghost" className="mt-1 px-0 text-xs text-primary" onClick={() => navigate("/pcos")}>
-          Screen now <ChevronRight className="ml-0.5 h-3 w-3" />
+        <Button size="sm" variant="ghost" className="mt-1 px-0 text-xs text-primary" onClick={() => navigate("/pcos")}>{tr("Screen now")}{" "}<ChevronRight className="ml-0.5 h-3 w-3" />
         </Button>
       </section>
 
@@ -336,46 +335,40 @@ function ScreeningsPanel({ pcosHistory, ppdHistory, analytics, translateRisk }: 
       <section aria-labelledby="ppd-trend-title" className="rounded-2xl border border-lavender-100 p-4 dark:border-white/10">
         <div className="flex items-center gap-2">
           <Shield className="h-4 w-4 text-teal-600 dark:text-teal-300" />
-          <h3 id="ppd-trend-title" className="text-sm font-black text-ink">
-            PPD Screening Observation
-          </h3>
+          <h3 id="ppd-trend-title" className="text-sm font-black text-ink">{tr("PPD Screening Observation")}</h3>
         </div>
-        <p className="mt-1 text-xs text-muted">Edinburgh Postnatal Depression Scale (EPDS) score</p>
+        <p className="mt-1 text-xs text-muted">{tr("Edinburgh Postnatal Depression Scale (EPDS) score")}</p>
         {ppdScore !== null ? (
           <div className="mt-3 space-y-2">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-muted">Score</span>
+              <span className="text-xs font-bold text-muted">{tr("Score")}</span>
               <span className="text-sm font-black text-ink">{ppdScore} / 30</span>
             </div>
             <Progress value={Math.min(100, (ppdScore / 30) * 100)} className="h-2" />
             <div className="flex items-center justify-between text-xs">
-              <span className="text-muted">Observation:</span>
-              <Badge variant="outline" className="capitalize border-teal-200 text-teal-700 dark:border-teal-800 dark:text-teal-300">
-                {ppdRisk || "Low"} Risk
-              </Badge>
+              <span className="text-muted">{tr("Observation:")}</span>
+              <Badge variant="outline" className="capitalize border-teal-200 text-teal-700 dark:border-teal-800 dark:text-teal-300">{tr("{0} Risk", ppdRisk || tr("Low"))}</Badge>
             </div>
             <Sparkline data={ppdTrend} max={30} color="#0F766E" id="ppdTrendFill" />
             <p className="text-[11px] leading-relaxed text-muted">
               {ppdScore >= 10
-                ? "Your score suggests elevated stress. We encourage discussing persistent concerns with a certified healthcare specialist."
-                : "Your responses suggest balanced emotional adaptation. Reach out to your support circle whenever needed."}
+                ? tr("Your score suggests elevated stress. We encourage discussing persistent concerns with a certified healthcare specialist.")
+                : tr("Your responses suggest balanced emotional adaptation. Reach out to your support circle whenever needed.")}
             </p>
           </div>
         ) : (
-          <p className="mt-3 text-xs text-muted">No PPD check recorded yet</p>
+          <p className="mt-3 text-xs text-muted">{tr("No PPD check recorded yet")}</p>
         )}
-        <Button size="sm" variant="ghost" className="mt-1 px-0 text-xs text-primary" onClick={() => navigate("/ppd")}>
-          Take 3-min check <ChevronRight className="ml-0.5 h-3 w-3" />
+        <Button size="sm" variant="ghost" className="mt-1 px-0 text-xs text-primary" onClick={() => navigate("/ppd")}>{tr("Take 3-min check")}{" "}<ChevronRight className="ml-0.5 h-3 w-3" />
         </Button>
-        <p className="mt-2 border-t border-lavender-100 pt-2 text-[10px] text-muted/80 dark:border-white/10">
-          ℹ️ NurtureHer assessments provide wellness tracking observations and are not a psychiatric diagnosis.
-        </p>
+        <p className="mt-2 border-t border-lavender-100 pt-2 text-[10px] text-muted/80 dark:border-white/10">{tr("ℹ️ NurtureHer assessments provide wellness tracking observations and are not a psychiatric diagnosis.")}</p>
       </section>
     </div>
   );
 }
 
 function JournalPanel({ journals }: Props) {
+  useTr();
   const navigate = useNavigate();
   const latest = journals[0];
   return (
@@ -383,28 +376,26 @@ function JournalPanel({ journals }: Props) {
       <div>
         <div className="flex items-center gap-2">
           <Heart className="h-4 w-4 text-pink-600 dark:text-pink-300" />
-          <h3 className="text-sm font-black text-ink">Latest Journal Reflection</h3>
+          <h3 className="text-sm font-black text-ink">{tr("Latest Journal Reflection")}</h3>
         </div>
-        <p className="mt-1 text-xs text-muted">Private thoughts recorded in your mood journal</p>
+        <p className="mt-1 text-xs text-muted">{tr("Private thoughts recorded in your mood journal")}</p>
       </div>
       {latest ? (
         <div className="rounded-2xl border border-lavender-100 bg-lavender-50/40 p-4 dark:border-white/10 dark:bg-white/5">
           <p className="text-xs font-bold text-ink">"{latest.title}"</p>
           <p className="mt-2 line-clamp-4 text-xs leading-relaxed text-muted">{latest.content}</p>
-          <p className="mt-3 text-[10px] font-semibold text-muted">Recorded on {formatDate(latest.created_at, { month: "short", day: "numeric" })}</p>
+          <p className="mt-3 text-[10px] font-semibold text-muted">{tr("Recorded on {0}", formatDate(latest.created_at, { month: "short", day: "numeric" }))}</p>
         </div>
       ) : (
         <div className="flex flex-col items-center justify-center py-6 text-center">
           <Moon className="mb-2 h-7 w-7 text-muted/40" />
-          <p className="text-xs text-muted">No journal entries yet</p>
+          <p className="text-xs text-muted">{tr("No journal entries yet")}</p>
         </div>
       )}
       <div className="rounded-2xl bg-lavender-50/30 p-3 text-[11px] leading-relaxed text-muted dark:bg-white/5">
-        💡 <span className="font-semibold">Gentle note:</span> Emotional highs and lows are a normal part of maternity. Expressing your feelings creates
-        clarity and relief.
-      </div>
+        💡 <span className="font-semibold">{tr("Gentle note:")}</span>{" "}{tr("Emotional highs and lows are a normal part of maternity. Expressing your feelings creates clarity and relief.")}</div>
       <Button size="sm" variant="secondary" className="rounded-2xl" onClick={() => navigate("/journal")}>
-        {latest ? "Write a Journal Entry" : "Write first entry"} <ChevronRight className="ml-1 h-3.5 w-3.5" />
+        {latest ? tr("Write a Journal Entry") : tr("Write first entry")} <ChevronRight className="ml-1 h-3.5 w-3.5" />
       </Button>
     </div>
   );

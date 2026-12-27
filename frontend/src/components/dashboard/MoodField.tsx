@@ -1,3 +1,4 @@
+import { tr } from "@/i18n/tr";
 import { useRef, useState, type KeyboardEvent, type PointerEvent } from "react";
 import { api, type Mood } from "@/lib/api";
 import { formatDate } from "@/lib/locale";
@@ -84,7 +85,7 @@ export function MoodField({ moods, consistency, onSaved }: { moods: Mood[]; cons
       setStatus({ ok: true, text: f.saved });
       await onSaved();
     } catch (reason) {
-      setStatus({ ok: false, text: reason instanceof Error ? reason.message : f.saveError });
+      setStatus({ ok: false, text: reason instanceof Error ? tr(reason.message) : f.saveError });
     } finally {
       setSaving(false);
     }

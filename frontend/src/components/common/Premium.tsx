@@ -1,3 +1,5 @@
+import { tr } from "@/i18n/tr";
+import { useTr } from "@/i18n/useTr";
 import { ReactNode } from "react";
 import { LucideIcon } from "lucide-react";
 import { motion } from "framer-motion";
@@ -124,9 +126,9 @@ export function Timeline({ items }: { items: { id?: string; title: string; detai
             {index < items.length - 1 ? <span className="mt-2 h-full min-h-10 w-px bg-lavender-200" /> : null}
           </div>
           <div className="rounded-[18px] border border-lavender-200/60 bg-lavender-50/90 p-4">
-            <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary/80">{item.time}</p>
-            <h3 className="mt-1 font-black text-ink">{item.title}</h3>
-            <p className="mt-1 text-sm leading-6 text-muted">{item.detail}</p>
+            <p className="text-xs font-bold uppercase tracking-[0.18em] text-primary/80">{tr(item.time)}</p>
+            <h3 className="mt-1 font-black text-ink">{tr(item.title)}</h3>
+            <p className="mt-1 text-sm leading-6 text-muted">{tr(item.detail)}</p>
           </div>
         </div>
       ))}
@@ -137,27 +139,28 @@ export function Timeline({ items }: { items: { id?: string; title: string; detai
 export function DataTable({
   rows,
   columns,
-  title = "History",
-  subtitle = "Recent records and follow-up status",
+  title = tr("History"),
+  subtitle = tr("Recent records and follow-up status"),
 }: {
   rows: Record<string, string | number>[];
   columns: string[];
   title?: string;
   subtitle?: string;
 }) {
+  useTr();
   return (
     <Card>
       <SectionHeader title={title} subtitle={subtitle} />
       <div className="overflow-x-auto">
         <table className="w-full min-w-[520px] text-left text-sm">
           <thead className="border-b border-lavender-200/70 text-muted">
-            <tr>{columns.map((column) => <th key={column} className="pb-3 font-black capitalize">{column}</th>)}</tr>
+            <tr>{columns.map((column) => <th key={column} className="pb-3 font-black capitalize">{tr(column)}</th>)}</tr>
           </thead>
           <tbody className="divide-y divide-lavender-100">
             {rows.map((row, index) => (
               <tr key={index} className="transition hover:bg-lavender-50">
                 {columns.map((column) => (
-                  <td key={column} className="py-4 font-semibold text-ink">{row[column]}</td>
+                  <td key={column} className="py-4 font-semibold text-ink">{tr(String(row[column] ?? ""))}</td>
                 ))}
               </tr>
             ))}

@@ -1,3 +1,5 @@
+import { tr } from "@/i18n/tr";
+import { useTr } from "@/i18n/useTr";
 import { Brain, Moon } from "lucide-react";
 import { useMemo } from "react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
@@ -11,6 +13,7 @@ import { MOOD_SCORES } from "./dashboard-data";
  * window and the mood distribution ("Emotional Balance"). Check-ins are made in MoodField.
  */
 export function MoodTrends({ moods, windowMoods }: { moods: Mood[]; windowMoods: Mood[] }) {
+  useTr();
   const moodChartData = useMemo(
     () =>
       [...windowMoods]
@@ -20,7 +23,7 @@ export function MoodTrends({ moods, windowMoods }: { moods: Mood[]; windowMoods:
           const valid = !Number.isNaN(d.getTime());
           const meta = MOOD_SCORES[m.mood.toLowerCase()] || { score: 3, label: m.mood, color: "#EC4899", emoji: "🌸" };
           return {
-            date: valid ? formatDate(d, { month: "short", day: "numeric" }) : `Log ${idx + 1}`,
+            date: valid ? formatDate(d, { month: "short", day: "numeric" }) : tr("Log {0}", idx + 1),
             time: valid ? formatTime(d, { hour: "2-digit", minute: "2-digit" }) : "",
             moodLabel: meta.label,
             emoji: meta.emoji,
@@ -52,13 +55,11 @@ export function MoodTrends({ moods, windowMoods }: { moods: Mood[]; windowMoods:
       <section id="wellness-trends" aria-labelledby="mood-flow-title" className="scroll-mt-6">
         <div className="mb-4 flex items-center justify-between gap-3">
           <div>
-            <h3 id="mood-flow-title" className="text-sm font-black text-ink">
-              Emotional Energy Flow Curve
-            </h3>
-            <p className="text-xs text-muted">Higher scores represent joyful/peaceful moods; dips highlight rest needs</p>
+            <h3 id="mood-flow-title" className="text-sm font-black text-ink">{tr("Emotional Energy Flow Curve")}</h3>
+            <p className="text-xs text-muted">{tr("Higher scores represent joyful/peaceful moods; dips highlight rest needs")}</p>
           </div>
           <Badge variant="outline" className="shrink-0 border-pink-200 text-pink-600 dark:border-pink-800 dark:text-pink-300">
-            {windowMoods.length} {windowMoods.length === 1 ? "entry" : "entries"}
+            {windowMoods.length} {tr(windowMoods.length === 1 ? "entry" : "entries")}
           </Badge>
         </div>
         {moodChartData.length > 0 ? (
@@ -75,7 +76,7 @@ export function MoodTrends({ moods, windowMoods }: { moods: Mood[]; windowMoods:
                 <YAxis
                   domain={[0, 6]}
                   ticks={[1, 2, 3, 4, 5]}
-                  tickFormatter={(v) => (v === 5 ? "Happy" : v === 3 ? "Tired" : v === 1 ? "Low" : "")}
+                  tickFormatter={(v) => (v === 5 ? tr("Happy") : v === 3 ? tr("Tired") : v === 1 ? tr("Low") : "")}
                   tickLine={false}
                   axisLine={false}
                   tick={{ fill: "#9CA3AF", fontSize: 10, fontWeight: 600 }}
@@ -92,7 +93,7 @@ export function MoodTrends({ moods, windowMoods }: { moods: Mood[]; windowMoods:
                         </p>
                         <p className="mt-1 flex items-center gap-1.5 text-xs font-black text-ink dark:text-white">
                           <span>{d.emoji}</span>
-                          <span>{d.moodLabel}</span>
+                          <span>{tr(d.moodLabel)}</span>
                         </p>
                         {d.note && <p className="mt-1 max-w-[200px] text-[11px] italic text-muted">"{d.note}"</p>}
                       </div>
@@ -114,7 +115,7 @@ export function MoodTrends({ moods, windowMoods }: { moods: Mood[]; windowMoods:
         ) : (
           <div className="flex h-40 flex-col items-center justify-center text-center">
             <Moon className="mb-2 h-8 w-8 text-muted/50" />
-            <p className="text-xs font-bold text-muted">No mood records in this window</p>
+            <p className="text-xs font-bold text-muted">{tr("No mood records in this window")}</p>
           </div>
         )}
       </section>
@@ -123,18 +124,16 @@ export function MoodTrends({ moods, windowMoods }: { moods: Mood[]; windowMoods:
       <section aria-labelledby="mood-balance-title" className="border-t border-lavender-100 pt-5 dark:border-white/10">
         <div className="flex items-center gap-2">
           <Brain className="h-4 w-4 text-purple-600 dark:text-purple-300" />
-          <h3 id="mood-balance-title" className="text-sm font-black text-ink">
-            Emotional Balance
-          </h3>
+          <h3 id="mood-balance-title" className="text-sm font-black text-ink">{tr("Emotional Balance")}</h3>
         </div>
-        <p className="mt-1 text-xs text-muted">Proportion of recorded emotional states</p>
+        <p className="mt-1 text-xs text-muted">{tr("Proportion of recorded emotional states")}</p>
         {moodBreakdown.length > 0 ? (
           <div className="mt-4 grid gap-4 md:grid-cols-[minmax(0,14rem)_minmax(0,1fr)] md:items-start">
             {predominantMood ? (
               <div className="rounded-2xl bg-gradient-to-r from-pink-500/10 to-purple-500/10 p-3.5 text-xs text-ink">
-                <span className="font-bold">Most frequent state: </span>
+                <span className="font-bold">{tr("Most frequent state:")}{" "}</span>
                 <span className="font-black text-primary">
-                  {predominantMood.name} ({predominantMood.value} {predominantMood.value === 1 ? "log" : "logs"})
+                  {tr(predominantMood.name)} ({predominantMood.value} {tr(predominantMood.value === 1 ? "log" : "logs")})
                 </span>
               </div>
             ) : null}
@@ -144,7 +143,7 @@ export function MoodTrends({ moods, windowMoods }: { moods: Mood[]; windowMoods:
                   <div className="flex justify-between text-xs font-semibold">
                     <span className="flex items-center gap-1.5 text-muted">
                       <span>{item.emoji}</span>
-                      <span>{item.name}</span>
+                      <span>{tr(item.name)}</span>
                     </span>
                     <span className="font-bold text-ink">{Math.round((item.value / moods.length) * 100)}%</span>
                   </div>
@@ -156,7 +155,7 @@ export function MoodTrends({ moods, windowMoods }: { moods: Mood[]; windowMoods:
             </div>
           </div>
         ) : (
-          <p className="mt-4 text-center text-xs text-muted">No mood logs recorded yet.</p>
+          <p className="mt-4 text-center text-xs text-muted">{tr("No mood logs recorded yet.")}</p>
         )}
       </section>
     </div>

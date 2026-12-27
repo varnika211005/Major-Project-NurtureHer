@@ -1,3 +1,5 @@
+import { msg, tr } from "@/i18n/tr";
+import { useTr } from "@/i18n/useTr";
 import {
   Bar,
   BarChart,
@@ -24,12 +26,12 @@ import { Badge } from "@/components/ui/badge";
  */
 
 const DISTRICTS = [
-  "Bengaluru Urban",
-  "Mysuru",
-  "Belagavi",
-  "Hubballi-Dharwad",
-  "Dakshina Kannada",
-  "Kalaburagi",
+  msg("Bengaluru Urban"),
+  msg("Mysuru"),
+  msg("Belagavi"),
+  msg("Hubballi-Dharwad"),
+  msg("Dakshina Kannada"),
+  msg("Kalaburagi"),
 ];
 
 const pcosData = [
@@ -51,10 +53,10 @@ const ppdData = [
 ];
 
 const careCoverage = [
-  { name: "ANC Coverage", value: 78, color: "#EC4899" },
-  { name: "PNC Coverage", value: 72, color: "#C084FC" },
-  { name: "Nutrition Support", value: 64, color: "#22C55E" },
-  { name: "Mental Health Referral", value: 58, color: "#F59E0B" },
+  { get name() { return tr("ANC Coverage"); }, value: 78, color: "#EC4899" },
+  { get name() { return tr("PNC Coverage"); }, value: 72, color: "#C084FC" },
+  { get name() { return tr("Nutrition Support"); }, value: 64, color: "#22C55E" },
+  { get name() { return tr("Mental Health Referral"); }, value: 58, color: "#F59E0B" },
 ];
 
 const riskByDistrict = DISTRICTS.map((d) => {
@@ -69,6 +71,7 @@ const riskByDistrict = DISTRICTS.map((d) => {
 });
 
 export function DistrictAnalyticsPage() {
+  useTr();
   const totalScreenedPCOS = pcosData.reduce((s, d) => s + d.screened, 0);
   const totalPositivePCOS = pcosData.reduce((s, d) => s + d.positive, 0);
   const totalHighPCOS = pcosData.reduce((s, d) => s + d.highRisk, 0);
@@ -78,8 +81,8 @@ export function DistrictAnalyticsPage() {
 
   return (
     <Page
-      title="District Analytics (Synthetic)"
-      subtitle="Karnataka district-level screening trends — for demonstration only, no real patient data"
+      title={tr("District Analytics (Synthetic)")}
+      subtitle={tr("Karnataka district-level screening trends — for demonstration only, no real patient data")}
     >
       <div className="mb-6 rounded-[24px] border border-amber-200/80 bg-gradient-to-br from-amber-50/90 via-white to-orange-50/70 p-5 shadow-soft dark:border-amber-500/30 dark:from-amber-950/30 dark:to-orange-950/20">
         <div className="flex items-start gap-3">
@@ -87,11 +90,8 @@ export function DistrictAnalyticsPage() {
             <AlertTriangle className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-sm font-black text-ink dark:text-white">SYNTHETIC DATA ONLY</p>
-            <p className="mt-1 text-xs leading-5 text-muted dark:text-white/60">
-              All figures are deterministically generated for six Karnataka districts. This dashboard is intended for
-              product demonstration and does not contain, aggregate or expose real PHI.
-            </p>
+            <p className="text-sm font-black text-ink dark:text-white">{tr("SYNTHETIC DATA ONLY")}</p>
+            <p className="mt-1 text-xs leading-5 text-muted dark:text-white/60">{tr("All figures are deterministically generated for six Karnataka districts. This dashboard is intended for product demonstration and does not contain, aggregate or expose real PHI.")}</p>
           </div>
         </div>
       </div>
@@ -102,9 +102,9 @@ export function DistrictAnalyticsPage() {
             <Stethoscope className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-muted">PCOS Screened</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-muted">{tr("PCOS Screened")}</p>
             <p className="text-xl font-black text-ink dark:text-white">{formatNumber(totalScreenedPCOS)}</p>
-            <p className="text-[11px] text-muted">{totalPositivePCOS} positive · {totalHighPCOS} high-risk</p>
+            <p className="text-[11px] text-muted">{tr("{0} positive · {1} high-risk", totalPositivePCOS, totalHighPCOS)}</p>
           </div>
         </Card>
         <Card className="flex items-center gap-3">
@@ -112,9 +112,9 @@ export function DistrictAnalyticsPage() {
             <Baby className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-muted">PPD Screened</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-muted">{tr("PPD Screened")}</p>
             <p className="text-xl font-black text-ink dark:text-white">{formatNumber(totalScreenedPPD)}</p>
-            <p className="text-[11px] text-muted">{totalPositivePPD} positive · {totalHighPPD} high-risk</p>
+            <p className="text-[11px] text-muted">{tr("{0} positive · {1} high-risk", totalPositivePPD, totalHighPPD)}</p>
           </div>
         </Card>
         <Card className="flex items-center gap-3">
@@ -122,9 +122,9 @@ export function DistrictAnalyticsPage() {
             <ShieldAlert className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-muted">Combined High-Risk</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-muted">{tr("Combined High-Risk")}</p>
             <p className="text-xl font-black text-ink dark:text-white">{formatNumber(totalHighPCOS + totalHighPPD)}</p>
-            <p className="text-[11px] text-muted">Across {DISTRICTS.length} districts</p>
+            <p className="text-[11px] text-muted">{tr("Across {0} districts", DISTRICTS.length)}</p>
           </div>
         </Card>
         <Card className="flex items-center gap-3">
@@ -132,9 +132,9 @@ export function DistrictAnalyticsPage() {
             <MapPin className="h-5 w-5" />
           </span>
           <div>
-            <p className="text-xs font-bold uppercase tracking-wider text-muted">Coverage</p>
-            <p className="text-xl font-black text-ink dark:text-white">Karnataka (6)</p>
-            <p className="text-[11px] text-muted">Synthetic pilot region</p>
+            <p className="text-xs font-bold uppercase tracking-wider text-muted">{tr("Coverage")}</p>
+            <p className="text-xl font-black text-ink dark:text-white">{tr("Karnataka (6)")}</p>
+            <p className="text-[11px] text-muted">{tr("Synthetic pilot region")}</p>
           </div>
         </Card>
       </div>
@@ -143,10 +143,10 @@ export function DistrictAnalyticsPage() {
         <Card>
           <div className="mb-4 flex items-center justify-between">
             <div>
-              <p className="text-sm font-black text-ink dark:text-white">High-Risk by District</p>
-              <p className="text-xs text-muted">PCOS + PPD combined (synthetic)</p>
+              <p className="text-sm font-black text-ink dark:text-white">{tr("High-Risk by District")}</p>
+              <p className="text-xs text-muted">{tr("PCOS + PPD combined (synthetic)")}</p>
             </div>
-            <Badge>Demo</Badge>
+            <Badge>{tr("Demo")}</Badge>
           </div>
           <ResponsiveContainer width="100%" height={280}>
             <BarChart data={riskByDistrict}>
@@ -164,8 +164,8 @@ export function DistrictAnalyticsPage() {
         <Card>
           <div className="mb-4 flex items-center justify-between">
             <div>
-              <p className="text-sm font-black text-ink dark:text-white">Care Coverage Indicators</p>
-              <p className="text-xs text-muted">System readiness (synthetic)</p>
+              <p className="text-sm font-black text-ink dark:text-white">{tr("Care Coverage Indicators")}</p>
+              <p className="text-xs text-muted">{tr("System readiness (synthetic)")}</p>
             </div>
             <Activity className="h-4 w-4 text-muted" />
           </div>
@@ -185,21 +185,21 @@ export function DistrictAnalyticsPage() {
       <Card className="mt-6">
         <div className="mb-4 flex items-center justify-between">
           <div>
-            <p className="text-sm font-black text-ink dark:text-white">District Breakdown Table</p>
-            <p className="text-xs text-muted">Screening counts and risk rates (synthetic)</p>
+            <p className="text-sm font-black text-ink dark:text-white">{tr("District Breakdown Table")}</p>
+            <p className="text-xs text-muted">{tr("Screening counts and risk rates (synthetic)")}</p>
           </div>
         </div>
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
             <thead>
               <tr className="border-b border-lavender-200/70 text-xs uppercase tracking-wider text-muted dark:border-white/10">
-                <th className="pb-2 pr-4">District</th>
-                <th className="pb-2 pr-4">PCOS Screened</th>
-                <th className="pb-2 pr-4">PCOS Positive</th>
-                <th className="pb-2 pr-4">PCOS High-Risk</th>
-                <th className="pb-2 pr-4">PPD Screened</th>
-                <th className="pb-2 pr-4">PPD Positive</th>
-                <th className="pb-2">PPD High-Risk</th>
+                <th className="pb-2 pr-4">{tr("District")}</th>
+                <th className="pb-2 pr-4">{tr("PCOS Screened")}</th>
+                <th className="pb-2 pr-4">{tr("PCOS Positive")}</th>
+                <th className="pb-2 pr-4">{tr("PCOS High-Risk")}</th>
+                <th className="pb-2 pr-4">{tr("PPD Screened")}</th>
+                <th className="pb-2 pr-4">{tr("PPD Positive")}</th>
+                <th className="pb-2">{tr("PPD High-Risk")}</th>
               </tr>
             </thead>
             <tbody>
@@ -207,7 +207,7 @@ export function DistrictAnalyticsPage() {
                 const ppd = ppdData[i];
                 return (
                   <tr key={p.district} className="border-b border-lavender-100/70 dark:border-white/5">
-                    <td className="py-2.5 pr-4 font-bold text-ink dark:text-white">{p.district}</td>
+                    <td className="py-2.5 pr-4 font-bold text-ink dark:text-white">{tr(p.district)}</td>
                     <td className="py-2.5 pr-4 text-muted">{p.screened}</td>
                     <td className="py-2.5 pr-4 text-muted">{p.positive}</td>
                     <td className="py-2.5 pr-4 font-semibold text-amber-700 dark:text-amber-300">{p.highRisk}</td>

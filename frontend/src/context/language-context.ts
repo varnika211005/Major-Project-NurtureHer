@@ -8,6 +8,8 @@ export interface LanguageContextType {
   t: TranslationSchema;
   languages: LanguageInfo[];
   currentLanguage: LanguageInfo;
+  /** Changes when a language's phrase dictionary has loaded. */
+  phrasesFor?: LanguageCode | null;
 }
 
 export const LanguageContext = createContext<LanguageContextType | undefined>(undefined);

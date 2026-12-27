@@ -1,3 +1,4 @@
+import { tr } from "@/i18n/tr";
 import { Activity, CalendarDays, HeartPulse, LifeBuoy, PhoneCall, RefreshCw, ShieldCheck, Sparkles, Stethoscope } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
@@ -179,7 +180,7 @@ export function Dashboard() {
 
   const toolbar = (
     <div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-      <div className="inline-flex rounded-2xl border border-lavender-200 bg-surface/80 p-1 dark:border-white/10" role="group" aria-label="Time window">
+      <div className="inline-flex rounded-2xl border border-lavender-200 bg-surface/80 p-1 dark:border-white/10" role="group" aria-label={tr("Time window")}>
         {(["7d", "30d", "all"] as TimeFilter[]).map((f) => (
           <button
             key={f}
@@ -188,7 +189,7 @@ export function Dashboard() {
             onClick={() => setTimeFilter(f)}
             className={`rounded-xl px-3 py-1.5 text-xs font-bold transition-all ${timeFilter === f ? "bg-primary text-onbrand shadow-sm" : "text-muted hover:text-ink"}`}
           >
-            {f === "7d" ? "7 Days" : f === "30d" ? "30 Days" : "All Time"}
+            {f === "7d" ? tr("7 Days") : f === "30d" ? tr("30 Days") : tr("All Time")}
           </button>
         ))}
       </div>
@@ -206,8 +207,8 @@ export function Dashboard() {
       {/* Medical Non-diagnostic Disclaimer */}
       <div className="flex items-center gap-2 rounded-2xl border border-lavender-200 bg-lavender-50/70 px-4 py-2 text-xs text-lavender-900 dark:border-white/10 dark:bg-white/5 dark:text-white/80">
         <Sparkles className="h-3.5 w-3.5 shrink-0 text-primary" />
-        <span className="font-semibold">Clinical Decision Support:</span>
-        <span className="truncate">NurtureHer AI provides screening insights, not medical diagnoses. Consult a licensed healthcare provider for clinical evaluation.</span>
+        <span className="font-semibold">{tr("Clinical Decision Support:")}</span>
+        <span className="truncate">{tr("NurtureHer AI provides screening insights, not medical diagnoses. Consult a licensed healthcare provider for clinical evaluation.")}</span>
       </div>
 
       {/* Main: mood field | tabbed insights over the safety net (one column on narrow screens) */}
@@ -283,23 +284,23 @@ export function Dashboard() {
           tone="from-rose-400 to-primary"
         />
         <MetricCard
-          label="7-Day Consistency"
+          label={tr("7-Day Consistency")}
           value={`${consistency}%`}
           icon={Sparkles}
           progress={consistency}
-          note={consistency >= 70 ? "High tracking rhythm" : consistency >= 30 ? "Moderate regular tracking" : "Regular check-ins recommended"}
+          note={consistency >= 70 ? tr("High tracking rhythm") : consistency >= 30 ? tr("Moderate regular tracking") : tr("Regular check-ins recommended")}
           tone="from-teal-400 to-mint"
         />
         <MetricCard
-          label="Cycle Rhythm"
-          value={analytics?.cycle_insights?.regularity || (cycles.length > 0 ? "Tracking" : "Untracked")}
+          label={tr("Cycle Rhythm")}
+          value={tr(analytics?.cycle_insights?.regularity || (cycles.length > 0 ? "Tracking" : "Untracked"))}
           icon={CalendarDays}
           note={
             current.cycle_prediction
               ? `${t.dashboard.nextCycleEstimate}: ${current.cycle_prediction}`
               : analytics?.cycle_insights?.average_cycle_length
-                ? `Avg cycle: ${analytics.cycle_insights.average_cycle_length} days`
-                : "Log periods to track rhythm"
+                ? tr("Avg cycle: {0} days", analytics.cycle_insights.average_cycle_length)
+                : tr("Log periods to track rhythm")
           }
           tone="from-rose-400 to-secondary"
         />

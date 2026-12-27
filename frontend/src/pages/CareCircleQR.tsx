@@ -1,3 +1,4 @@
+import { tr } from "@/i18n/tr";
 import { Check, Copy, Download, KeyRound, Lock, QrCode, RefreshCw, ShieldCheck, Trash2, UserCheck, Users, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api, CareCircleRequestItem, CareCircleScopes } from "@/lib/api";
@@ -24,11 +25,11 @@ const NO_SCOPES_SELECTED: Record<ScopeKey, boolean> = {
 };
 
 const SCOPE_OPTIONS: { key: ScopeKey; title: string; text: string }[] = [
-  { key: "share_emergency", title: "Emergency Details & Blood Group", text: "Emergency contacts and SOS escalation info" },
-  { key: "share_risk_category", title: "Screening Risk Category", text: "Broad category (Low, Moderate, High) without raw symptom details" },
-  { key: "share_wellness_summary", title: "High-Level Wellness & Energy Trends", text: "Recent mood and fatigue indicators to help caregivers assist with daily care" },
-  { key: "share_nutrition", title: "Nutrition Preferences & Plans", text: "Dietary preferences, restrictions, allergies, and active nutrition plans" },
-  { key: "share_chat_history", title: "Conversation History", text: "Chat messages with the AI coach, shared only when you explicitly allow it" },
+  { key: "share_emergency", get title() { return tr("Emergency Details & Blood Group"); }, get text() { return tr("Emergency contacts and SOS escalation info"); } },
+  { key: "share_risk_category", get title() { return tr("Screening Risk Category"); }, get text() { return tr("Broad category (Low, Moderate, High) without raw symptom details"); } },
+  { key: "share_wellness_summary", get title() { return tr("High-Level Wellness & Energy Trends"); }, get text() { return tr("Recent mood and fatigue indicators to help caregivers assist with daily care"); } },
+  { key: "share_nutrition", get title() { return tr("Nutrition Preferences & Plans"); }, get text() { return tr("Dietary preferences, restrictions, allergies, and active nutrition plans"); } },
+  { key: "share_chat_history", get title() { return tr("Conversation History"); }, get text() { return tr("Chat messages with the AI coach, shared only when you explicitly allow it"); } },
 ];
 
 /** Every scope stored on a connection, so an edit to one scope sends the others back unchanged. */
@@ -109,7 +110,7 @@ export function CareCircleQRPage() {
       .catch(() => {
         if (active) {
           setQrImageDataUrl("");
-          setQrError("The QR code could not be generated locally. Please try again.");
+          setQrError(tr("The QR code could not be generated locally. Please try again."));
         }
       });
     return () => {
@@ -131,7 +132,7 @@ export function CareCircleQRPage() {
     } catch {
       setToken("");
       setQrPayload("");
-      setQrError("Could not load your secure QR code. Please sign in and try again.");
+      setQrError(tr("Could not load your secure QR code. Please sign in and try again."));
     } finally {
       setLoading(false);
     }
@@ -150,7 +151,7 @@ export function CareCircleQRPage() {
       setQrError("");
       await loadQRAndRequests();
     } catch {
-      setQrError("The QR code could not be refreshed. Your current code has not been replaced.");
+      setQrError(tr("The QR code could not be refreshed. Your current code has not been replaced."));
     } finally {
       setGenerating(false);
     }
@@ -195,19 +196,19 @@ export function CareCircleQRPage() {
       await api.respondCareCircleRequest(requestId, action, panelScopes);
       await loadQRAndRequests();
     } catch (err) {
-      alert("Could not process request: " + (err instanceof Error ? err.message : "Unknown error"));
+      alert(tr("Could not process request: ") + (err instanceof Error ? tr(err.message) : tr("Unknown error")));
     }
   }
 
   async function handleRevoke(requestId: string) {
-    if (!confirm("Are you sure you want to revoke access? The user will immediately lose access to your shared health summaries.")) {
+    if (!confirm(tr("Are you sure you want to revoke access? The user will immediately lose access to your shared health summaries."))) {
       return;
     }
     try {
       await api.revokeCareCircleAccess(requestId);
       await loadQRAndRequests();
     } catch (err) {
-      alert("Could not revoke: " + (err instanceof Error ? err.message : "Unknown error"));
+      alert(tr("Could not revoke: ") + (err instanceof Error ? tr(err.message) : tr("Unknown error")));
     }
   }
 
@@ -216,11 +217,11 @@ export function CareCircleQRPage() {
     setRequestStatusMsg("");
     try {
       const res = await api.requestCareCircleAccess(manualTokenInput.trim(), requestRole);
-      setRequestStatusMsg("✅ Access requested successfully! Status: " + res.status);
+      setRequestStatusMsg(tr("✅ Access requested successfully! Status: ") + res.status);
       setManualTokenInput("");
       await loadQRAndRequests();
     } catch (err) {
-      setRequestStatusMsg("❌ Failed: " + (err instanceof Error ? err.message : "Invalid token"));
+      setRequestStatusMsg(tr("❌ Failed: ") + (err instanceof Error ? tr(err.message) : tr("Invalid token")));
     }
   }
 
@@ -267,8 +268,8 @@ export function CareCircleQRPage() {
 
   return (
     <Page
-      title="CareCircle QR TrustVault"
-      subtitle="Zero-knowledge, consent-governed healthcare access sharing for family and health workers"
+      title={tr("CareCircle QR TrustVault")}
+      subtitle={tr("Zero-knowledge, consent-governed healthcare access sharing for family and health workers")}
     >
       {/* Navigation Tabs */}
       <div className="mb-6 flex flex-wrap gap-2 border-b border-lavender-200 pb-3 dark:border-white/10">
@@ -281,8 +282,7 @@ export function CareCircleQRPage() {
               : "bg-white text-ink hover:bg-lavender-50 dark:bg-white/10 dark:text-white"
           }`}
         >
-          <QrCode className="h-4 w-4" /> My Personal QR Code
-        </button>
+          <QrCode className="h-4 w-4" />{" "}{tr("My Personal QR Code")}</button>
         <button
           type="button"
           onClick={() => setActiveTab("requests")}
@@ -292,8 +292,7 @@ export function CareCircleQRPage() {
               : "bg-white text-ink hover:bg-lavender-50 dark:bg-white/10 dark:text-white"
           }`}
         >
-          <Users className="h-4 w-4" /> Access Requests & Active Circles ({requests.length})
-        </button>
+          <Users className="h-4 w-4" />{" "}{tr("Access Requests & Active Circles ({0})", requests.length)}</button>
         <button
           type="button"
           onClick={() => setActiveTab("simulate-scan")}
@@ -303,8 +302,7 @@ export function CareCircleQRPage() {
               : "bg-white text-ink hover:bg-lavender-50 dark:bg-white/10 dark:text-white"
           }`}
         >
-          <KeyRound className="h-4 w-4" /> Scan QR / Request Access
-        </button>
+          <KeyRound className="h-4 w-4" />{" "}{tr("Scan QR / Request Access")}</button>
       </div>
 
       {loading ? (
@@ -316,18 +314,16 @@ export function CareCircleQRPage() {
             <div className="grid gap-6 xl:grid-cols-[400px_minmax(0,1fr)]">
               {/* QR Display Card */}
               <Card className="text-center p-7">
-                <Badge className="mb-2">ACTIVE ACCESS TOKEN</Badge>
-                <h2 className="text-lg font-black text-ink dark:text-white">Your Personal CareCircle QR</h2>
-                <p className="mt-1 text-xs text-muted">
-                  Share with your spouse, family member, or trusted caregiver
-                </p>
+                <Badge className="mb-2">{tr("ACTIVE ACCESS TOKEN")}</Badge>
+                <h2 className="text-lg font-black text-ink dark:text-white">{tr("Your Personal CareCircle QR")}</h2>
+                <p className="mt-1 text-xs text-muted">{tr("Share with your spouse, family member, or trusted caregiver")}</p>
 
                 {/* QR Code Container */}
                 <div className="mx-auto my-6 flex h-60 w-60 items-center justify-center rounded-3xl border-2 border-dashed border-lavender-300 bg-white p-4 shadow-soft dark:border-white/20 dark:bg-white">
                   {qrImageDataUrl ? (
-                    <img src={qrImageDataUrl} alt="CareCircle QR Code" className="h-full w-full rounded-2xl" />
+                    <img src={qrImageDataUrl} alt={tr("CareCircle QR Code")} className="h-full w-full rounded-2xl" />
                   ) : (
-                    <p className="px-4 text-xs text-muted">{qrError || "Preparing secure QR code locally…"}</p>
+                    <p className="px-4 text-xs text-muted">{qrError || tr("Preparing secure QR code locally…")}</p>
                   )}
                 </div>
                 {qrError && <p role="alert" className="mb-3 text-xs font-semibold text-rose-600">{qrError}</p>}
@@ -335,12 +331,11 @@ export function CareCircleQRPage() {
                 <div className="flex items-center justify-center gap-2">
                   <Button variant="secondary" className="text-xs" onClick={copyLink}>
                     {copied ? <Check className="mr-1.5 h-3.5 w-3.5 text-emerald-600" /> : <Copy className="mr-1.5 h-3.5 w-3.5" />}
-                    {copied ? "Link Copied" : "Copy Secure Link"}
+                    {copied ? tr("Link Copied") : tr("Copy Secure Link")}
                   </Button>
                   <Button variant="secondary" className="text-xs" disabled={!qrImageDataUrl} onClick={printQRCard}>
-                    <Download className="mr-1.5 h-3.5 w-3.5" /> Print / Save
-                  </Button>
-                  <Button className="text-xs" disabled={generating} onClick={handleRotateQR} title="Rotate token">
+                    <Download className="mr-1.5 h-3.5 w-3.5" />{" "}{tr("Print / Save")}</Button>
+                  <Button className="text-xs" disabled={generating} onClick={handleRotateQR} title={tr("Rotate token")}>
                     <RefreshCw className={`h-3.5 w-3.5 ${generating ? "animate-spin" : ""}`} />
                   </Button>
                 </div>
@@ -350,55 +345,47 @@ export function CareCircleQRPage() {
               <div className="space-y-6">
                 <Card>
                   <SectionHeader
-                    title="TrustVault Privacy & Security Principles"
-                    subtitle="Engineered for data minimization, maternal dignity, and consent"
+                    title={tr("TrustVault Privacy & Security Principles")}
+                    subtitle={tr("Engineered for data minimization, maternal dignity, and consent")}
                   />
                   <div className="grid gap-4 md:grid-cols-2">
                     <div className="rounded-2xl border border-lavender-200/80 bg-lavender-50/70 p-4 dark:border-white/10 dark:bg-white/5">
                       <div className="flex items-center gap-2 text-primary font-black text-sm">
                         <Lock className="h-4 w-4" />
-                        <span>Zero Medical Data in QR</span>
+                        <span>{tr("Zero Medical Data in QR")}</span>
                       </div>
-                      <p className="mt-2 text-xs leading-5 text-muted dark:text-white/60">
-                        The QR code contains only an opaque, expiring access-request token. No symptoms, names, or diagnoses are encoded.
-                      </p>
+                      <p className="mt-2 text-xs leading-5 text-muted dark:text-white/60">{tr("The QR code contains only an opaque, expiring access-request token. No symptoms, names, or diagnoses are encoded.")}</p>
                     </div>
 
                     <div className="rounded-2xl border border-lavender-200/80 bg-lavender-50/70 p-4 dark:border-white/10 dark:bg-white/5">
                       <div className="flex items-center gap-2 text-emerald-600 font-black text-sm">
                         <UserCheck className="h-4 w-4" />
-                        <span>Explicit Maternal Approval</span>
+                        <span>{tr("Explicit Maternal Approval")}</span>
                       </div>
-                      <p className="mt-2 text-xs leading-5 text-muted dark:text-white/60">
-                        Scanning does NOT reveal data immediately. It submits a pending request that appears on your dashboard, requiring your explicit consent.
-                      </p>
+                      <p className="mt-2 text-xs leading-5 text-muted dark:text-white/60">{tr("Scanning does NOT reveal data immediately. It submits a pending request that appears on your dashboard, requiring your explicit consent.")}</p>
                     </div>
 
                     <div className="rounded-2xl border border-lavender-200/80 bg-lavender-50/70 p-4 dark:border-white/10 dark:bg-white/5">
                       <div className="flex items-center gap-2 text-amber-600 font-black text-sm">
                         <ShieldCheck className="h-4 w-4" />
-                        <span>Instant Revocation</span>
+                        <span>{tr("Instant Revocation")}</span>
                       </div>
-                      <p className="mt-2 text-xs leading-5 text-muted dark:text-white/60">
-                        You can revoke caregiver or healthcare-worker access at any time with one tap. Access is terminated immediately across all sessions.
-                      </p>
+                      <p className="mt-2 text-xs leading-5 text-muted dark:text-white/60">{tr("You can revoke caregiver or healthcare-worker access at any time with one tap. Access is terminated immediately across all sessions.")}</p>
                     </div>
 
                     <div className="rounded-2xl border border-lavender-200/80 bg-lavender-50/70 p-4 dark:border-white/10 dark:bg-white/5">
                       <div className="flex items-center gap-2 text-indigo-600 font-black text-sm">
                         <RefreshCw className="h-4 w-4" />
-                        <span>Auto-Expiring Tokens</span>
+                        <span>{tr("Auto-Expiring Tokens")}</span>
                       </div>
-                      <p className="mt-2 text-xs leading-5 text-muted dark:text-white/60">
-                        QR tokens expire automatically after 30 days or whenever rotated, preventing stale physical prints from being exploited.
-                      </p>
+                      <p className="mt-2 text-xs leading-5 text-muted dark:text-white/60">{tr("QR tokens expire automatically after 30 days or whenever rotated, preventing stale physical prints from being exploited.")}</p>
                     </div>
                   </div>
                 </Card>
 
                 {/* Sharing scopes: saved on approved connections and loaded on open */}
                 <Card>
-                  <SectionHeader title="Configured Information Scope" subtitle={t.careCircle.scopesSubtitle} />
+                  <SectionHeader title={tr("Configured Information Scope")} subtitle={t.careCircle.scopesSubtitle} />
                   {activeConnections.length === 0 ? (
                     <p className="-mt-1 mb-3 text-xs font-semibold text-muted">{t.careCircle.scopesNoneApproved}</p>
                   ) : null}
@@ -412,8 +399,8 @@ export function CareCircleQRPage() {
                           className="flex items-center justify-between gap-3 rounded-2xl border border-lavender-200 bg-lavender-50/70 p-4 dark:border-white/10 dark:bg-white/5"
                         >
                           <div>
-                            <p className="text-sm font-black text-ink dark:text-white">{option.title}</p>
-                            <p className="text-xs text-muted">{option.text}</p>
+                            <p className="text-sm font-black text-ink dark:text-white">{tr(option.title)}</p>
+                            <p className="text-xs text-muted">{tr(option.text)}</p>
                             {state.mixed ? (
                               <p id={mixedId} className="mt-1 text-[11px] font-bold text-primary">
                                 {t.careCircle.scopeMixed}
@@ -452,14 +439,14 @@ export function CareCircleQRPage() {
           {activeTab === "requests" && (
             <Card>
               <SectionHeader
-                title="Incoming Access Requests & Active Circles"
-                subtitle="Review, approve, reject, or revoke caregiver and health worker connections"
+                title={tr("Incoming Access Requests & Active Circles")}
+                subtitle={tr("Review, approve, reject, or revoke caregiver and health worker connections")}
               />
 
               {requests.length === 0 ? (
                 <EmptyState
-                  title="No Access Requests Yet"
-                  text="When a family caregiver or doctor scans your CareCircle QR code, their connection request will appear here for your approval."
+                  title={tr("No Access Requests Yet")}
+                  text={tr("When a family caregiver or doctor scans your CareCircle QR code, their connection request will appear here for your approval.")}
                 />
               ) : (
                 <div className="space-y-4">
@@ -471,7 +458,7 @@ export function CareCircleQRPage() {
                       <div>
                         <div className="flex items-center gap-2">
                           <span className="font-black text-ink dark:text-white">{req.requester_name}</span>
-                          <Badge>{req.relationship_label}</Badge>
+                          <Badge>{tr(req.relationship_label)}</Badge>
                           <span
                             className={`rounded-full px-2.5 py-0.5 text-xs font-bold capitalize ${
                               req.status === "approved"
@@ -481,12 +468,10 @@ export function CareCircleQRPage() {
                                 : "bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-200"
                             }`}
                           >
-                            {req.status}
+                            {tr(req.status)}
                           </span>
                         </div>
-                        <p className="mt-1 text-xs text-muted">
-                          {req.requester_email} · Requested on {formatDate(req.requested_at)}
-                        </p>
+                        <p className="mt-1 text-xs text-muted">{tr("{0} · Requested on {1}", req.requester_email, formatDate(req.requested_at))}</p>
                       </div>
 
                       <div className="flex items-center gap-2">
@@ -496,15 +481,13 @@ export function CareCircleQRPage() {
                               className="h-9 px-4 text-xs bg-emerald-600 hover:bg-emerald-700"
                               onClick={() => void handleRespondRequest(req.id, "approve")}
                             >
-                              <Check className="mr-1 h-3.5 w-3.5" /> Approve Access
-                            </Button>
+                              <Check className="mr-1 h-3.5 w-3.5" />{" "}{tr("Approve Access")}</Button>
                             <Button
                               variant="secondary"
                               className="h-9 px-4 text-xs text-rose-600 hover:bg-rose-50"
                               onClick={() => void handleRespondRequest(req.id, "reject")}
                             >
-                              <X className="mr-1 h-3.5 w-3.5" /> Reject
-                            </Button>
+                              <X className="mr-1 h-3.5 w-3.5" />{" "}{tr("Reject")}</Button>
                           </>
                         )}
 
@@ -514,8 +497,7 @@ export function CareCircleQRPage() {
                             className="h-9 px-4 text-xs text-rose-600 border-rose-200 hover:bg-rose-50"
                             onClick={() => void handleRevoke(req.id)}
                           >
-                            <Trash2 className="mr-1.5 h-3.5 w-3.5" /> Revoke Access
-                          </Button>
+                            <Trash2 className="mr-1.5 h-3.5 w-3.5" />{" "}{tr("Revoke Access")}</Button>
                         )}
                       </div>
                     </div>
@@ -529,29 +511,29 @@ export function CareCircleQRPage() {
           {activeTab === "simulate-scan" && (
             <Card className="max-w-xl mx-auto p-7">
               <SectionHeader
-                title="Scan QR / Enter Access Token"
-                subtitle="Use this simulation interface if scanning from another device or testing connection workflows"
+                title={tr("Scan QR / Enter Access Token")}
+                subtitle={tr("Use this simulation interface if scanning from another device or testing connection workflows")}
               />
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-xs font-black uppercase tracking-wider text-muted">Your Relationship</label>
+                  <label className="block text-xs font-black uppercase tracking-wider text-muted">{tr("Your Relationship")}</label>
                   <select
                     value={requestRole}
                     onChange={(e) => setRequestRole(e.target.value)}
                     className="mt-1.5 h-11 w-full rounded-2xl border border-lavender-200 bg-white/90 px-4 text-sm font-semibold text-ink outline-none dark:border-white/10 dark:bg-white/10 dark:text-white"
                   >
-                    <option value="Husband">Husband</option>
-                    <option value="Family Caregiver">Family Caregiver</option>
-                    <option value="Mother / Mother-in-Law">Mother / Mother-in-Law</option>
-                    <option value="Consulting Doctor">Consulting Doctor</option>
+                    <option value="Husband">{tr("Husband")}</option>
+                    <option value="Family Caregiver">{tr("Family Caregiver")}</option>
+                    <option value="Mother / Mother-in-Law">{tr("Mother / Mother-in-Law")}</option>
+                    <option value="Consulting Doctor">{tr("Consulting Doctor")}</option>
                   </select>
                 </div>
 
                 <div>
-                  <label className="block text-xs font-black uppercase tracking-wider text-muted">QR Access Token</label>
+                  <label className="block text-xs font-black uppercase tracking-wider text-muted">{tr("QR Access Token")}</label>
                   <Input
-                    placeholder="Paste or enter token..."
+                    placeholder={tr("Paste or enter token...")}
                     value={manualTokenInput}
                     onChange={(e) => setManualTokenInput(e.target.value)}
                     className="mt-1.5"
@@ -560,9 +542,7 @@ export function CareCircleQRPage() {
                     type="button"
                     onClick={() => setManualTokenInput(token)}
                     className="mt-1 text-xs font-bold text-primary hover:underline"
-                  >
-                    Fill current mother's token for demo testing
-                  </button>
+                  >{tr("Fill current mother's token for demo testing")}</button>
                 </div>
 
                 {requestStatusMsg && (
@@ -571,9 +551,7 @@ export function CareCircleQRPage() {
                   </p>
                 )}
 
-                <Button className="w-full" onClick={() => void handleSimulateScan()}>
-                  Submit Access Request
-                </Button>
+                <Button className="w-full" onClick={() => void handleSimulateScan()}>{tr("Submit Access Request")}</Button>
               </div>
             </Card>
           )}

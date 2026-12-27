@@ -1,3 +1,5 @@
+import { tr } from "@/i18n/tr";
+import { useTr } from "@/i18n/useTr";
 import {
   AlertCircle,
   AlertTriangle,
@@ -52,18 +54,18 @@ interface LibraryLanguageOption {
 }
 
 const SUPPORTED_LIBRARY_LANGUAGES: LibraryLanguageOption[] = [
-  { code: "all", name: "All Languages", nativeName: "All" },
-  { code: "en", name: "English", nativeName: "English" },
-  { code: "hi", name: "Hindi", nativeName: "हिन्दी" },
-  { code: "kn", name: "Kannada", nativeName: "ಕನ್ನಡ" },
-  { code: "ta", name: "Tamil", nativeName: "தமிழ்" },
-  { code: "te", name: "Telugu", nativeName: "తెలుగు" },
-  { code: "ml", name: "Malayalam", nativeName: "മലയാളം" },
+  { code: "all", get name() { return tr("All Languages"); }, nativeName: "All" },
+  { code: "en", get name() { return tr("English"); }, nativeName: "English" },
+  { code: "hi", get name() { return tr("Hindi"); }, nativeName: "हिन्दी" },
+  { code: "kn", get name() { return tr("Kannada"); }, nativeName: "ಕನ್ನಡ" },
+  { code: "ta", get name() { return tr("Tamil"); }, nativeName: "தமிழ்" },
+  { code: "te", get name() { return tr("Telugu"); }, nativeName: "తెలుగు" },
+  { code: "ml", get name() { return tr("Malayalam"); }, nativeName: "മലയാളം" },
 ];
 
 function getLanguageDisplay(langCode?: string | null): { code: string; label: string; verified: boolean } {
   if (!langCode || !langCode.trim()) {
-    return { code: "unknown", label: "Unknown Language", verified: false };
+    return { code: "unknown", label: tr("Unknown Language"), verified: false };
   }
   const code = langCode.toLowerCase().trim();
   const map: Record<string, string> = {
@@ -81,6 +83,7 @@ function getLanguageDisplay(langCode?: string | null): { code: string; label: st
 }
 
 export function EducationLibraryPage() {
+  useTr();
   const location = useLocation();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
@@ -175,7 +178,7 @@ export function EducationLibraryPage() {
       setOfflineRecords(savedLocal);
       const quota = await getStorageQuota().catch(() => ({ usedBytes: 0, quotaBytes: 0, percent: 0 }));
       setStorageUsage(quota);
-      setError("Unable to load educational library from network. Please check your connection or try again.");
+      setError(tr("Unable to load educational library from network. Please check your connection or try again."));
     } finally {
       setLoading(false);
     }
@@ -304,7 +307,7 @@ export function EducationLibraryPage() {
       if ((err as Error)?.name !== "AbortError") {
         setDownloadErrors((prev) => ({
           ...prev,
-          [resource.id]: (err as Error)?.message || "Download Failed",
+          [resource.id]: (err as Error)?.message || tr("Download Failed"),
         }));
       }
     } finally {
@@ -381,12 +384,10 @@ export function EducationLibraryPage() {
   };
 
   const isOffline = isOfflineRoute || activeTab === "offline";
-  const pageTitle = isOffline ? "My Offline Library" : "Educational Video Library";
+  const pageTitle = isOffline ? tr("My Offline Library") : tr("Educational Video Library");
   const pageSubtitle = isOffline
-    ? "Access saved video demonstrations and clinical care articles stored locally on this device without internet."
-    : `Discover maternal health educational videos and clinical care guides across six regional languages.${
-        offlineEnabled ? " Save resources to access anytime offline." : ""
-      }`;
+    ? tr("Access saved video demonstrations and clinical care articles stored locally on this device without internet.")
+    : tr("Discover maternal health educational videos and clinical care guides across six regional languages.{0}", offlineEnabled ? tr(" Save resources to access anytime offline.") : "");
 
   return (
     <Page
@@ -399,17 +400,13 @@ export function EducationLibraryPage() {
           <div className="space-y-1">
             <div className="flex items-center gap-2 flex-wrap">
               <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3 py-1 text-xs font-semibold text-primary">
-                <BookOpen className="h-3.5 w-3.5" />
-                Maternal Health Knowledge Hub
-              </span>
+                <BookOpen className="h-3.5 w-3.5" />{tr("Maternal Health Knowledge Hub")}</span>
               {isOnline ? (
                 <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-                  <Wifi className="h-3 w-3" /> Live Online
-                </span>
+                  <Wifi className="h-3 w-3" />{" "}{tr("Live Online")}</span>
               ) : (
                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-600 dark:text-amber-400">
-                  <WifiOff className="h-3 w-3" /> Offline Mode
-                </span>
+                  <WifiOff className="h-3 w-3" />{" "}{tr("Offline Mode")}</span>
               )}
             </div>
             <h2 className="text-xl font-bold tracking-tight text-ink dark:text-white sm:text-2xl">
@@ -417,12 +414,10 @@ export function EducationLibraryPage() {
             </h2>
             <p className="text-sm text-muted max-w-2xl leading-relaxed">
               {isOffline
-                ? "Every saved video and article on this device is listed below. You can play videos and read guides completely offline."
-                : `Explore clinical demonstrations and maternal health articles available in six regional languages.${
-                    offlineEnabled
-                      ? " Save resources to your offline library for instant playback and reading anywhere without mobile data."
-                      : ""
-                  }`}
+                ? tr("Every saved video and article on this device is listed below. You can play videos and read guides completely offline.")
+                : tr("Explore clinical demonstrations and maternal health articles available in six regional languages.{0}", offlineEnabled
+                      ? tr(" Save resources to your offline library for instant playback and reading anywhere without mobile data.")
+                      : "")}
             </p>
           </div>
 
@@ -431,8 +426,7 @@ export function EducationLibraryPage() {
           <div className="rounded-2xl bg-white/90 p-4 shadow-sm border border-border/50 dark:bg-slate-900/90 dark:border-slate-800 min-w-[220px]">
             <div className="flex items-center justify-between text-xs font-medium text-ink dark:text-slate-200">
               <span className="flex items-center gap-1.5">
-                <HardDrive className="h-4 w-4 text-primary" /> Offline Storage
-              </span>
+                <HardDrive className="h-4 w-4 text-primary" />{" "}{tr("Offline Storage")}</span>
               <span className="font-semibold text-primary">{formatBytes(storageUsage.usedBytes)}</span>
             </div>
             <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-sand dark:bg-slate-800">
@@ -442,7 +436,7 @@ export function EducationLibraryPage() {
               />
             </div>
             <div className="mt-2 flex items-center justify-between text-[11px] text-muted">
-              <span>{offlineRecords.length} Saved Items</span>
+              <span>{tr("{0} Saved Items", offlineRecords.length)}</span>
               <button
                 type="button"
                 onClick={() => {
@@ -450,9 +444,7 @@ export function EducationLibraryPage() {
                   setActiveTab("offline");
                 }}
                 className="font-semibold text-primary hover:underline"
-              >
-                View Offline Library →
-              </button>
+              >{tr("View Offline Library →")}</button>
             </div>
           </div>
           )}
@@ -469,9 +461,7 @@ export function EducationLibraryPage() {
             }}
             className="gap-2"
           >
-            <Video className="h-4 w-4" />
-            Watch Videos ({loading ? "..." : error ? "-" : filteredVideos.length})
-          </Button>
+            <Video className="h-4 w-4" />{tr("Watch Videos ({0})", loading ? "..." : error ? "-" : filteredVideos.length)}</Button>
           <Button
             variant={activeTab === "articles" ? "primary" : "secondary"}
             size="sm"
@@ -481,9 +471,7 @@ export function EducationLibraryPage() {
             }}
             className="gap-2"
           >
-            <BookOpen className="h-4 w-4" />
-            Read Articles ({loading ? "..." : error ? "-" : filteredArticles.length})
-          </Button>
+            <BookOpen className="h-4 w-4" />{tr("Read Articles ({0})", loading ? "..." : error ? "-" : filteredArticles.length)}</Button>
           {offlineEnabled && (
           <Button
             variant={activeTab === "offline" ? "primary" : "secondary"}
@@ -494,9 +482,7 @@ export function EducationLibraryPage() {
             }}
             className="gap-2 relative"
           >
-            <Download className="h-4 w-4" />
-            My Offline Library ({offlineRecords.length})
-            {offlineRecords.length > 0 && (
+            <Download className="h-4 w-4" />{tr("My Offline Library ({0})", offlineRecords.length)}{offlineRecords.length > 0 && (
               <span className="ml-1 inline-flex h-4 w-4 items-center justify-center rounded-full bg-emerald-500 text-[10px] font-bold text-white">
                 {offlineRecords.length}
               </span>
@@ -515,33 +501,29 @@ export function EducationLibraryPage() {
                 <Languages className="h-4 w-4" />
               </span>
               <div>
-                <span className="text-xs font-bold text-ink dark:text-white uppercase tracking-wider">
-                  Resource Language
-                </span>
-                <p className="text-[11px] text-muted">
-                  Filter verified audio and written health guides by language
-                </p>
+                <span className="text-xs font-bold text-ink dark:text-white uppercase tracking-wider">{tr("Resource Language")}</span>
+                <p className="text-[11px] text-muted">{tr("Filter verified audio and written health guides by language")}</p>
               </div>
             </div>
 
             {/* Mobile Select View */}
             <div className="sm:hidden w-full">
               <select
-                aria-label="Select Resource Language"
+                aria-label={tr("Select Resource Language")}
                 value={selectedLanguage}
                 onChange={(e) => setSelectedLanguage(e.target.value)}
                 className="w-full rounded-xl border border-border bg-white px-3 py-2 text-xs font-semibold text-ink shadow-sm dark:bg-slate-900 dark:border-slate-800 dark:text-white"
               >
                 {SUPPORTED_LIBRARY_LANGUAGES.map((lang) => (
                   <option key={lang.code} value={lang.code}>
-                    {lang.name} {lang.nativeName !== lang.name ? `(${lang.nativeName})` : ""}
+                    {tr(lang.name)} {lang.nativeName !== lang.name ? `(${lang.nativeName})` : ""}
                   </option>
                 ))}
               </select>
             </div>
 
             {/* Desktop Pill Group */}
-            <div className="hidden sm:flex flex-wrap items-center gap-1.5" role="group" aria-label="Language selection">
+            <div className="hidden sm:flex flex-wrap items-center gap-1.5" role="group" aria-label={tr("Language selection")}>
               {SUPPORTED_LIBRARY_LANGUAGES.map((lang) => {
                 const isSelected = selectedLanguage === lang.code;
                 return (
@@ -556,7 +538,7 @@ export function EducationLibraryPage() {
                         : "bg-surface text-ink hover:bg-sand/80 dark:bg-slate-800 dark:text-slate-200 border border-border/40"
                     }`}
                   >
-                    <span>{lang.name}</span>
+                    <span>{tr(lang.name)}</span>
                     {lang.code !== "all" && lang.nativeName !== lang.name && (
                       <span className={`text-[10px] ${isSelected ? "text-white/80" : "text-muted"}`}>
                         ({lang.nativeName})
@@ -577,14 +559,14 @@ export function EducationLibraryPage() {
           <Input
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            placeholder={`Search ${activeTab === "offline" ? "offline downloads" : activeTab}...`}
+            placeholder={tr("Search {0}...", activeTab === "offline" ? tr("offline downloads") : activeTab)}
             className="pl-10 text-sm"
           />
         </div>
 
         {activeTab === "offline" && (
           <div className="flex items-center gap-1.5">
-            <span className="text-xs font-medium text-muted">Offline Filter:</span>
+            <span className="text-xs font-medium text-muted">{tr("Offline Filter:")}</span>
             {(["all", "videos", "articles"] as const).map((mode) => (
               <button
                 key={mode}
@@ -607,9 +589,7 @@ export function EducationLibraryPage() {
       {error && activeTab === "offline" && (
         <div className="mt-6 rounded-2xl border border-red-500/20 bg-red-500/5 p-4 text-xs text-red-600 dark:text-red-400 flex items-center justify-between">
           <span>{error}</span>
-          <Button size="sm" variant="secondary" onClick={() => void loadData()}>
-            Retry
-          </Button>
+          <Button size="sm" variant="secondary" onClick={() => void loadData()}>{tr("Retry")}</Button>
         </div>
       )}
 
@@ -621,13 +601,11 @@ export function EducationLibraryPage() {
       ) : error && activeTab !== "offline" ? (
         <div className="mt-8 space-y-4">
           <ErrorState
-            title="Unable to Load Educational Library"
+            title={tr("Unable to Load Educational Library")}
             text={error}
           />
           <div className="flex justify-center">
-            <Button size="sm" variant="primary" onClick={() => void loadData()}>
-              Retry
-            </Button>
+            <Button size="sm" variant="primary" onClick={() => void loadData()}>{tr("Retry")}</Button>
           </div>
         </div>
       ) : activeTab === "videos" ? (
@@ -635,11 +613,11 @@ export function EducationLibraryPage() {
         <div className="mt-6">
           {filteredVideos.length === 0 ? (
             <EmptyState
-              title="No Videos Found"
+              title={tr("No Videos Found")}
               text={
                 selectedLanguage !== "all"
-                  ? `No educational videos matched the selected language (${SUPPORTED_LIBRARY_LANGUAGES.find(l => l.code === selectedLanguage)?.name || selectedLanguage}). Try selecting 'All Languages' or modifying your search.`
-                  : "No educational videos matched your current search query."
+                  ? tr("No educational videos matched the selected language ({0}). Try selecting 'All Languages' or modifying your search.", SUPPORTED_LIBRARY_LANGUAGES.find(l => l.code === selectedLanguage)?.name || selectedLanguage)
+                  : tr("No educational videos matched your current search query.")
               }
             />
           ) : (
@@ -679,7 +657,7 @@ export function EducationLibraryPage() {
                         type="button"
                         onClick={() => handlePlayVideo(video)}
                         className="absolute inset-0 flex items-center justify-center transition-transform hover:scale-110"
-                        title="Watch Video"
+                        title={tr("Watch Video")}
                       >
                         <div className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/90 text-white shadow-lg backdrop-blur-sm">
                           <Play className="h-5 w-5 fill-current ml-0.5" />
@@ -693,9 +671,7 @@ export function EducationLibraryPage() {
                       <div className="flex items-center justify-between gap-1.5 flex-wrap">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           {video.series_name && (
-                            <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/10 px-2.5 py-0.5 text-[11px] font-bold text-rose-700 dark:text-rose-300">
-                              Series: {video.series_name}
-                            </span>
+                            <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/10 px-2.5 py-0.5 text-[11px] font-bold text-rose-700 dark:text-rose-300">{tr("Series: {0}", video.series_name)}</span>
                           )}
 
                           <span
@@ -706,54 +682,43 @@ export function EducationLibraryPage() {
                             }`}
                           >
                             <Languages className="h-3 w-3" />
-                            {langInfo.label}
+                            {tr(langInfo.label)}
                           </span>
 
                           {!video.is_verified ? (
                             <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-300 border border-amber-300/50">
-                              <AlertTriangle className="h-3 w-3 text-amber-600 dark:text-amber-400" />
-                              Unverified Content
-                            </span>
+                              <AlertTriangle className="h-3 w-3 text-amber-600 dark:text-amber-400" />{tr("Unverified Content")}</span>
                           ) : (
                             <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold text-emerald-800 dark:text-emerald-300">
-                              <CheckCircle2 className="h-3 w-3 text-emerald-600" />
-                              Verified
-                            </span>
+                              <CheckCircle2 className="h-3 w-3 text-emerald-600" />{tr("Verified")}</span>
                           )}
                         </div>
 
                         {isOfflineSaved ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-semibold text-emerald-600 dark:text-emerald-400">
-                            <CheckCircle2 className="h-3 w-3" /> Saved Offline
-                          </span>
+                            <CheckCircle2 className="h-3 w-3" />{" "}{tr("Saved Offline")}</span>
                         ) : activeTask ? (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">
-                            Downloading {activeTask.progress}%
-                          </span>
+                          <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[11px] font-semibold text-primary">{tr("Downloading {0}%", activeTask.progress)}</span>
                         ) : downloadErrors[video.id] ? (
                           <span className="inline-flex items-center gap-1 rounded-full bg-red-500/10 px-2 py-0.5 text-[11px] font-semibold text-red-600 dark:text-red-400">
-                            <AlertCircle className="h-3 w-3" /> Download Failed
-                          </span>
+                            <AlertCircle className="h-3 w-3" />{" "}{tr("Download Failed")}</span>
                         ) : isOnline ? (
                           <span className="inline-flex items-center gap-1 text-[11px] text-muted">
-                            <Wifi className="h-3 w-3" /> Available Online
-                          </span>
+                            <Wifi className="h-3 w-3" />{" "}{tr("Available Online")}</span>
                         ) : (
-                          <span className="inline-flex items-center gap-1 text-[11px] text-amber-500">
-                            Requires Internet
-                          </span>
+                          <span className="inline-flex items-center gap-1 text-[11px] text-amber-500">{tr("Requires Internet")}</span>
                         )}
                       </div>
 
                       <h3 className="mt-2 text-base font-bold text-ink dark:text-white line-clamp-2">
-                        {video.title}
+                        {tr(video.title)}
                       </h3>
                       <p className="mt-1 text-xs text-muted line-clamp-2 leading-relaxed flex-1">
-                        {video.description}
+                        {tr(video.description)}
                       </p>
 
                       <div className="mt-3 flex items-center justify-between border-t border-border/40 pt-3 text-[11px] text-muted dark:border-slate-800">
-                        <span>{video.author_publisher || "Clinical Advisory"}</span>
+                        <span>{tr(video.author_publisher || tr("Clinical Advisory"))}</span>
                         <span>{video.review_date}</span>
                       </div>
 
@@ -761,7 +726,7 @@ export function EducationLibraryPage() {
                       {activeTask && (
                         <div className="mt-3 space-y-1">
                           <div className="flex items-center justify-between text-[11px] font-semibold text-primary">
-                            <span>Downloading for offline...</span>
+                            <span>{tr("Downloading for offline...")}</span>
                             <span>{activeTask.progress}%</span>
                           </div>
                           <div className="h-2 w-full overflow-hidden rounded-full bg-sand dark:bg-slate-800">
@@ -782,7 +747,7 @@ export function EducationLibraryPage() {
                           onClick={() => handlePlayVideo(video)}
                         >
                           <Play className="h-3.5 w-3.5" />
-                          {isOfflineSaved ? "Play Offline" : "Watch Online"}
+                          {isOfflineSaved ? tr("Play Offline") : tr("Watch Online")}
                         </Button>
 
                         {isOfflineSaved ? (
@@ -791,7 +756,7 @@ export function EducationLibraryPage() {
                             size="sm"
                             className="text-red-500 hover:text-red-600 dark:hover:bg-red-950/30"
                             onClick={() => handleRemoveOffline(video.id)}
-                            title="Delete downloaded video from device"
+                            title={tr("Delete downloaded video from device")}
                           >
                             <Trash2 className="h-3.5 w-3.5" />
                           </Button>
@@ -800,7 +765,7 @@ export function EducationLibraryPage() {
                             variant="secondary"
                             size="sm"
                             onClick={() => handleCancelDownload(video.id)}
-                            title="Cancel download"
+                            title={tr("Cancel download")}
                           >
                             <X className="h-3.5 w-3.5" />
                           </Button>
@@ -811,10 +776,10 @@ export function EducationLibraryPage() {
                             className="gap-1.5"
                             onClick={() => handleDownloadVideo(video)}
                             disabled={!isOnline}
-                            title={!isOnline ? "Connect to internet to download" : "Download video for offline viewing"}
+                            title={!isOnline ? tr("Connect to internet to download") : tr("Download video for offline viewing")}
                           >
                             <Download className="h-3.5 w-3.5" />
-                            {downloadErrors[video.id] ? "Retry Download" : "Download for Offline Use"}
+                            {downloadErrors[video.id] ? tr("Retry Download") : tr("Download for Offline Use")}
                           </Button>
                         )}
                       </div>
@@ -830,11 +795,11 @@ export function EducationLibraryPage() {
         <div className="mt-6">
           {filteredArticles.length === 0 ? (
             <EmptyState
-              title="No Articles Found"
+              title={tr("No Articles Found")}
               text={
                 selectedLanguage !== "all"
-                  ? `No educational articles matched the selected language (${SUPPORTED_LIBRARY_LANGUAGES.find(l => l.code === selectedLanguage)?.name || selectedLanguage}). Try selecting 'All Languages' or modifying your search.`
-                  : "No educational articles matched your current search query."
+                  ? tr("No educational articles matched the selected language ({0}). Try selecting 'All Languages' or modifying your search.", SUPPORTED_LIBRARY_LANGUAGES.find(l => l.code === selectedLanguage)?.name || selectedLanguage)
+                  : tr("No educational articles matched your current search query.")
               }
             />
           ) : (
@@ -857,29 +822,27 @@ export function EducationLibraryPage() {
                         }`}
                       >
                         <Languages className="h-3 w-3" />
-                        {langInfo.label}
+                        {tr(langInfo.label)}
                       </span>
 
                       {isOfflineSaved ? (
                         <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-600 dark:text-emerald-400">
-                          <CheckCircle2 className="h-3 w-3" /> Saved Offline
-                        </span>
+                          <CheckCircle2 className="h-3 w-3" />{" "}{tr("Saved Offline")}</span>
                       ) : (
                         <span className="inline-flex items-center gap-1 text-[11px] text-muted">
-                          <Wifi className="h-3 w-3" /> Online
-                        </span>
+                          <Wifi className="h-3 w-3" />{" "}{tr("Online")}</span>
                       )}
                     </div>
 
                     <h3 className="mt-3 text-base font-bold text-ink dark:text-white line-clamp-2">
-                      {article.title}
+                      {tr(article.title)}
                     </h3>
                     <p className="mt-2 text-xs text-muted line-clamp-3 leading-relaxed flex-1">
-                      {article.description}
+                      {tr(article.description)}
                     </p>
 
                     <div className="mt-4 flex items-center justify-between border-t border-border/40 pt-3 text-[11px] text-muted dark:border-slate-800">
-                      <span className="truncate max-w-[180px]">{article.author_publisher}</span>
+                      <span className="truncate max-w-[180px]">{tr(article.author_publisher)}</span>
                       <span>{article.review_date}</span>
                     </div>
 
@@ -890,9 +853,7 @@ export function EducationLibraryPage() {
                         className="flex-1 gap-1.5"
                         onClick={() => handleReadArticle(article)}
                       >
-                        <BookOpen className="h-3.5 w-3.5" />
-                        Read Article
-                      </Button>
+                        <BookOpen className="h-3.5 w-3.5" />{tr("Read Article")}</Button>
 
                       {isOfflineSaved ? (
                         <Button
@@ -900,7 +861,7 @@ export function EducationLibraryPage() {
                           size="sm"
                           className="text-red-500 hover:text-red-600"
                           onClick={() => handleRemoveOffline(article.id)}
-                          title="Remove saved article from offline library"
+                          title={tr("Remove saved article from offline library")}
                         >
                           <Trash2 className="h-3.5 w-3.5" />
                         </Button>
@@ -910,11 +871,9 @@ export function EducationLibraryPage() {
                           size="sm"
                           className="gap-1.5"
                           onClick={() => handleSaveArticle(article)}
-                          title="Save article text and references for offline reading"
+                          title={tr("Save article text and references for offline reading")}
                         >
-                          <Download className="h-3.5 w-3.5" />
-                          Save Offline
-                        </Button>
+                          <Download className="h-3.5 w-3.5" />{tr("Save Offline")}</Button>
                       )}
                     </div>
                   </Card>
@@ -935,9 +894,7 @@ export function EducationLibraryPage() {
                 setActiveTab("videos");
               }}
               className="gap-1.5 text-xs font-semibold text-primary"
-            >
-              ← Back to Educational Video Library
-            </Button>
+            >{tr("← Back to Educational Video Library")}</Button>
           </div>
 
           <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/5 p-4 dark:bg-emerald-950/20">
@@ -945,24 +902,18 @@ export function EducationLibraryPage() {
               <div className="flex items-center gap-2.5">
                 <CheckCircle2 className="h-5 w-5 text-emerald-600 dark:text-emerald-400 shrink-0" />
                 <div>
-                  <h4 className="text-sm font-bold text-ink dark:text-white">
-                    Offline Resources Ready on This Device
-                  </h4>
-                  <p className="text-xs text-muted">
-                    These downloaded videos and saved articles load directly from local browser storage without requiring an internet connection.
-                  </p>
+                  <h4 className="text-sm font-bold text-ink dark:text-white">{tr("Offline Resources Ready on This Device")}</h4>
+                  <p className="text-xs text-muted">{tr("These downloaded videos and saved articles load directly from local browser storage without requiring an internet connection.")}</p>
                 </div>
               </div>
-              <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 shrink-0">
-                {offlineRecords.length} Saved Items · {formatBytes(storageUsage.usedBytes)} Used
-              </div>
+              <div className="text-xs font-semibold text-emerald-700 dark:text-emerald-400 shrink-0">{tr("{0} Saved Items · {1} Used", offlineRecords.length, formatBytes(storageUsage.usedBytes))}</div>
             </div>
           </div>
 
           {filteredOffline.length === 0 ? (
             <EmptyState
-              title="No Offline Resources Saved"
-              text="You haven't saved any videos or articles yet. When you are online, click 'Download' on any video or 'Save Offline' on any article to keep them accessible without internet."
+              title={tr("No Offline Resources Saved")}
+              text={tr("You haven't saved any videos or articles yet. When you are online, click 'Download' on any video or 'Save Offline' on any article to keep them accessible without internet.")}
             />
           ) : (
             <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -978,12 +929,12 @@ export function EducationLibraryPage() {
                       <div className="flex items-center gap-1.5 flex-wrap">
                         <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2.5 py-0.5 text-[11px] font-semibold text-primary capitalize">
                           {record.content_type === "video" ? <Video className="h-3 w-3" /> : <BookOpen className="h-3 w-3" />}
-                          {record.content_type}
+                          {tr(record.content_type)}
                         </span>
 
                         {record.series_name && (
                           <span className="inline-flex items-center gap-1 rounded-full bg-rose-500/10 px-2 py-0.5 text-[10px] font-bold text-rose-700 dark:text-rose-300">
-                            {record.series_name}
+                            {tr(record.series_name)}
                           </span>
                         )}
 
@@ -995,28 +946,25 @@ export function EducationLibraryPage() {
                           }`}
                         >
                           <Languages className="h-3 w-3" />
-                          {langInfo.label}
+                          {tr(langInfo.label)}
                         </span>
 
                         {record.is_verified === false && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-300">
-                            Unverified
-                          </span>
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold text-amber-800 dark:text-amber-300">{tr("Unverified")}</span>
                         )}
                       </div>
                     </div>
 
                     <h3 className="mt-2 text-sm font-bold text-ink dark:text-white line-clamp-2">
-                      {record.title}
+                      {tr(record.title)}
                     </h3>
                     <p className="mt-1 text-xs text-muted line-clamp-2 leading-relaxed flex-1">
-                      {record.description}
+                      {tr(record.description)}
                     </p>
 
                     <div className="mt-3 flex items-center justify-between border-t border-border/40 pt-2 text-[11px] text-muted dark:border-slate-800">
                       <span className="inline-flex items-center gap-1 font-medium text-emerald-600 dark:text-emerald-400">
-                        <CheckCircle2 className="h-3 w-3" /> Saved on Device
-                      </span>
+                        <CheckCircle2 className="h-3 w-3" />{" "}{tr("Saved on Device")}</span>
                       <span>{formatBytes(record.file_size_bytes)}</span>
                     </div>
 
@@ -1028,9 +976,7 @@ export function EducationLibraryPage() {
                           className="flex-1 gap-1.5"
                           onClick={() => handlePlayOfflineVideo(record)}
                         >
-                          <Play className="h-3.5 w-3.5" />
-                          Play Offline
-                        </Button>
+                          <Play className="h-3.5 w-3.5" />{tr("Play Offline")}</Button>
                       ) : (
                         <Button
                           variant="primary"
@@ -1038,9 +984,7 @@ export function EducationLibraryPage() {
                           className="flex-1 gap-1.5"
                           onClick={() => handleReadOfflineArticle(record)}
                         >
-                          <BookOpen className="h-3.5 w-3.5" />
-                          Read Offline
-                        </Button>
+                          <BookOpen className="h-3.5 w-3.5" />{tr("Read Offline")}</Button>
                       )}
 
                       <Button
@@ -1048,7 +992,7 @@ export function EducationLibraryPage() {
                         size="sm"
                         className="text-red-500 hover:text-red-600"
                         onClick={() => handleRemoveOffline(record.id)}
-                        title="Remove from offline library"
+                        title={tr("Remove from offline library")}
                       >
                         <Trash2 className="h-3.5 w-3.5" />
                       </Button>
@@ -1072,7 +1016,7 @@ export function EducationLibraryPage() {
                   <PlayCircle className="h-4 w-4" />
                 </span>
                 <span className="text-xs font-bold text-ink dark:text-white truncate max-w-sm">
-                  {playingVideo.resource?.title || playingVideo.offlineRecord?.title}
+                  {tr(playingVideo.resource?.title || playingVideo.offlineRecord?.title)}
                 </span>
               </div>
               <button
@@ -1092,35 +1036,28 @@ export function EducationLibraryPage() {
                 playsInline
                 src={playingVideo.blobUrl || playingVideo.resource?.video_url || ""}
                 className="h-full w-full object-contain"
-              >
-                Your browser does not support the video tag.
-              </video>
+              >{tr("Your browser does not support the video tag.")}</video>
             </div>
 
             {/* Metadata Footer */}
             <div className="p-4 space-y-2">
               <div className="flex items-center justify-between text-xs flex-wrap gap-2">
-                <span className="font-semibold text-primary">
-                  Language: {getLanguageDisplay(playingVideo.resource?.language || playingVideo.offlineRecord?.language).label}
-                </span>
+                <span className="font-semibold text-primary">{tr("Language: {0}", getLanguageDisplay(playingVideo.resource?.language || playingVideo.offlineRecord?.language).label)}</span>
                 {playingVideo.blobUrl ? (
                   <span className="inline-flex items-center gap-1 text-emerald-600 dark:text-emerald-400 font-semibold">
-                    <CheckCircle2 className="h-3.5 w-3.5" /> Playing from Local Offline Storage
-                  </span>
+                    <CheckCircle2 className="h-3.5 w-3.5" />{" "}{tr("Playing from Local Offline Storage")}</span>
                 ) : (
                   <span className="inline-flex items-center gap-1 text-muted">
-                    <Wifi className="h-3.5 w-3.5" /> Streaming Online
-                  </span>
+                    <Wifi className="h-3.5 w-3.5" />{" "}{tr("Streaming Online")}</span>
                 )}
               </div>
               <p className="text-xs text-muted leading-relaxed">
-                {playingVideo.resource?.description || playingVideo.offlineRecord?.description}
+                {tr(playingVideo.resource?.description || playingVideo.offlineRecord?.description)}
               </p>
               <div className="rounded-xl bg-sand/60 p-2.5 text-[11px] text-muted dark:bg-slate-800/60 flex items-start gap-2">
                 <AlertTriangle className="h-4 w-4 text-amber-500 shrink-0 mt-0.5" />
                 <span>
-                  <strong>Clinical Advisory:</strong> This video provides general educational guidance only. It is not personal medical advice. For active symptoms or obstetric emergencies, contact your healthcare provider or dial 108 immediately.
-                </span>
+                  <strong>{tr("Clinical Advisory:")}</strong>{" "}{tr("This video provides general educational guidance only. It is not personal medical advice. For active symptoms or obstetric emergencies, contact your healthcare provider or dial 108 immediately.")}</span>
               </div>
             </div>
           </div>
@@ -1134,9 +1071,7 @@ export function EducationLibraryPage() {
             {/* Header */}
             <div className="flex items-center justify-between border-b border-border/40 px-6 py-4 dark:border-slate-800">
               <div className="space-y-0.5">
-                <span className="text-[11px] font-bold uppercase tracking-wider text-primary">
-                  Language: {getLanguageDisplay(articleView.shownLanguage).label}
-                </span>
+                <span className="text-[11px] font-bold uppercase tracking-wider text-primary">{tr("Language: {0}", getLanguageDisplay(articleView.shownLanguage).label)}</span>
                 <h2 className="text-base font-bold text-ink dark:text-white line-clamp-1" lang={articleView.shownLanguage}>
                   {articleView.title}
                 </h2>
@@ -1153,10 +1088,9 @@ export function EducationLibraryPage() {
             {/* Article Body */}
             <div className="flex-1 overflow-y-auto p-6 space-y-4">
               <div className="flex items-center justify-between rounded-xl bg-sand/60 px-3.5 py-2 text-xs text-muted dark:bg-slate-800/60">
-                <span>
-                  By: <strong>{readingArticle.resource?.author_publisher || readingArticle.offlineRecord?.author_publisher}</strong>
+                <span>{tr("By:")}{" "}<strong>{tr(readingArticle.resource?.author_publisher || readingArticle.offlineRecord?.author_publisher)}</strong>
                 </span>
-                <span>Reviewed: {readingArticle.resource?.review_date || readingArticle.offlineRecord?.review_date}</span>
+                <span>{tr("Reviewed: {0}", readingArticle.resource?.review_date || readingArticle.offlineRecord?.review_date)}</span>
               </div>
 
               {/* Render formatted markdown/content */}
@@ -1169,8 +1103,7 @@ export function EducationLibraryPage() {
               {((readingArticle.resource?.sources_json || readingArticle.offlineRecord?.sources_json)) && (
                 <div className="mt-6 rounded-2xl border border-border/60 bg-sand/40 p-4 text-xs dark:bg-slate-800/40 dark:border-slate-800">
                   <h4 className="font-bold text-ink dark:text-white flex items-center gap-1.5">
-                    <Info className="h-4 w-4 text-primary" /> Medical References & Review Standards
-                  </h4>
+                    <Info className="h-4 w-4 text-primary" />{" "}{tr("Medical References & Review Standards")}</h4>
                   <ul className="mt-2 list-disc list-inside space-y-1 text-muted text-[11px]">
                     {(() => {
                       try {
@@ -1178,7 +1111,7 @@ export function EducationLibraryPage() {
                         const parsed = JSON.parse(raw || "[]");
                         return parsed.map((src: string, idx: number) => <li key={idx}>{src}</li>);
                       } catch {
-                        return <li>Clinical Practice Standards</li>;
+                        return <li>{tr("Clinical Practice Standards")}</li>;
                       }
                     })()}
                   </ul>
@@ -1189,11 +1122,8 @@ export function EducationLibraryPage() {
             {/* Footer */}
             <div className="flex items-center justify-between border-t border-border/40 px-6 py-3.5 text-xs text-muted dark:border-slate-800 bg-surface dark:bg-slate-900/50">
               <span className="flex items-center gap-1.5">
-                <CheckCircle2 className="h-4 w-4 text-emerald-500" /> Medically Reviewed Guide
-              </span>
-              <Button size="sm" variant="primary" onClick={closeArticleReader}>
-                Done Reading
-              </Button>
+                <CheckCircle2 className="h-4 w-4 text-emerald-500" />{" "}{tr("Medically Reviewed Guide")}</span>
+              <Button size="sm" variant="primary" onClick={closeArticleReader}>{tr("Done Reading")}</Button>
             </div>
           </div>
         </div>

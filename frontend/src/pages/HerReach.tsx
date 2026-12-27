@@ -1,3 +1,5 @@
+import { tr } from "@/i18n/tr";
+import { useTr } from "@/i18n/useTr";
 import { useCallback, useEffect, useState } from "react";
 import {
   Building2,
@@ -36,17 +38,18 @@ import { Input } from "@/components/ui/input";
 
 // Healthcare discovery categories
 const CATEGORIES: Array<{ key: string; label: string; icon: typeof HeartPulse; description: string }> = [
-  { key: "gynaecology", label: "Gynaecology & Women's Health", icon: HeartPulse, description: "PCOS, hormonal balance & pelvic wellness clinics" },
-  { key: "mental_health", label: "Mental Health & Counseling", icon: ShieldAlert, description: "Perinatal depression, emotional wellbeing & therapy" },
-  { key: "maternity", label: "Maternity & Obstetricians", icon: CalendarHeart, description: "Birthing centres, antenatal care & delivery hospitals" },
-  { key: "hospital", label: "Multi-Specialty Hospitals", icon: Building2, description: "Comprehensive hospitals with emergency care facilities" },
-  { key: "pharmacy", label: "Pharmacies & Medical Stores", icon: ShieldCheck, description: "24/7 pharmacies, prescribed medication & essential supplies" },
-  { key: "clinic", label: "Primary Care & Clinics", icon: Stethoscope, description: "General practitioners and outpatient health clinics" },
-  { key: "diagnostic_lab", label: "Diagnostic Labs & Scans", icon: Compass, description: "Ultrasound centres, blood testing & imaging facilities" },
-  { key: "emergency", label: "Emergency & 24x7 Casualty", icon: LifeBuoy, description: "Immediate trauma units & urgent obstetric emergency rooms" },
+  { key: "gynaecology", get label() { return tr("Gynaecology & Women's Health"); }, icon: HeartPulse, get description() { return tr("PCOS, hormonal balance & pelvic wellness clinics"); } },
+  { key: "mental_health", get label() { return tr("Mental Health & Counseling"); }, icon: ShieldAlert, get description() { return tr("Perinatal depression, emotional wellbeing & therapy"); } },
+  { key: "maternity", get label() { return tr("Maternity & Obstetricians"); }, icon: CalendarHeart, get description() { return tr("Birthing centres, antenatal care & delivery hospitals"); } },
+  { key: "hospital", get label() { return tr("Multi-Specialty Hospitals"); }, icon: Building2, get description() { return tr("Comprehensive hospitals with emergency care facilities"); } },
+  { key: "pharmacy", get label() { return tr("Pharmacies & Medical Stores"); }, icon: ShieldCheck, get description() { return tr("24/7 pharmacies, prescribed medication & essential supplies"); } },
+  { key: "clinic", get label() { return tr("Primary Care & Clinics"); }, icon: Stethoscope, get description() { return tr("General practitioners and outpatient health clinics"); } },
+  { key: "diagnostic_lab", get label() { return tr("Diagnostic Labs & Scans"); }, icon: Compass, get description() { return tr("Ultrasound centres, blood testing & imaging facilities"); } },
+  { key: "emergency", get label() { return tr("Emergency & 24x7 Casualty"); }, icon: LifeBuoy, get description() { return tr("Immediate trauma units & urgent obstetric emergency rooms"); } },
 ];
 
 export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "mother" | "caregiver" | "doctor" }) {
+  useTr();
   const { user } = useAuth();
   const currentRole = defaultRoleOverride || user?.role || "mother";
 
@@ -120,7 +123,7 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
         setExternalSearchUrl(res.external_search_url);
         setHasSearched(true);
       } catch (err) {
-        setSearchError(err instanceof Error ? err.message : "Healthcare facility search failed");
+        setSearchError(err instanceof Error ? tr(err.message) : tr("Healthcare facility search failed"));
       } finally {
         setLoading(false);
       }
@@ -137,7 +140,7 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
   const handleGetLocation = () => {
     setLocationError("");
     if (!navigator.geolocation) {
-      setLocationError("Geolocation is not supported by your browser. Please enter your city or PIN code manually.");
+      setLocationError(tr("Geolocation is not supported by your browser. Please enter your city or PIN code manually."));
       return;
     }
 
@@ -150,9 +153,9 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
       },
       (err) => {
         if (err.code === err.PERMISSION_DENIED) {
-          setLocationError("Location permission denied. Enter your area, city, or PIN code manually.");
+          setLocationError(tr("Location permission denied. Enter your area, city, or PIN code manually."));
         } else {
-          setLocationError("Unable to acquire current location. Please use manual location search.");
+          setLocationError(tr("Unable to acquire current location. Please use manual location search."));
         }
       },
       { timeout: 8000, enableHighAccuracy: true }
@@ -170,19 +173,19 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
   const getHeaderInfo = () => {
     if (currentRole === "doctor") {
       return {
-        title: "HerReach — Clinical Healthcare Resource Finder",
-        subtitle: "Discover and verify specialized medical resources, hospitals, and diagnostic centres to guide patients.",
+        title: tr("HerReach — Clinical Healthcare Resource Finder"),
+        subtitle: tr("Discover and verify specialized medical resources, hospitals, and diagnostic centres to guide patients."),
       };
     }
     if (currentRole === "caregiver") {
       return {
-        title: "HerReach — Family Healthcare Facility Finder",
-        subtitle: "Quickly locate nearby hospitals, medical stores, delivery centres, and 24x7 emergency facilities for your loved one.",
+        title: tr("HerReach — Family Healthcare Facility Finder"),
+        subtitle: tr("Quickly locate nearby hospitals, medical stores, delivery centres, and 24x7 emergency facilities for your loved one."),
       };
     }
     return {
-      title: "HerReach — Healthcare Discovery",
-      subtitle: "Discover nearby healthcare facilities, gynaecologists, and support tailored to your reported concerns and wellness screenings.",
+      title: tr("HerReach — Healthcare Discovery"),
+      subtitle: tr("Discover nearby healthcare facilities, gynaecologists, and support tailored to your reported concerns and wellness screenings."),
     };
   };
 
@@ -195,15 +198,9 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
         <div className="flex items-start gap-3">
           <Sparkles className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
           <div className="space-y-1">
-            <p className="font-black text-ink dark:text-white">
-              Clinical Decision Support Notice & Safety Protocol
-            </p>
-            <p className="leading-relaxed text-muted dark:text-white/70">
-              HerReach provides healthcare discovery resources and potential facility options. Screening results and recommendation highlights are non-diagnostic decision-support tools, not confirmed medical diagnoses. Always consult a licensed clinician for medical evaluation.
-            </p>
-            <p className="font-black text-rose-600 dark:text-rose-400">
-              URGENT NOTICE: Never delay emergency care or hospital visits in order to complete a questionnaire or search this directory. If experiencing severe symptoms, call 112 or 108 immediately.
-            </p>
+            <p className="font-black text-ink dark:text-white">{tr("Clinical Decision Support Notice & Safety Protocol")}</p>
+            <p className="leading-relaxed text-muted dark:text-white/70">{tr("HerReach provides healthcare discovery resources and potential facility options. Screening results and recommendation highlights are non-diagnostic decision-support tools, not confirmed medical diagnoses. Always consult a licensed clinician for medical evaluation.")}</p>
+            <p className="font-black text-rose-600 dark:text-rose-400">{tr("URGENT NOTICE: Never delay emergency care or hospital visits in order to complete a questionnaire or search this directory. If experiencing severe symptoms, call 112 or 108 immediately.")}</p>
           </div>
         </div>
       </div>
@@ -212,8 +209,8 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
       {currentRole === "mother" && (
         <Card className="border-lavender-100 bg-white/90 p-5 shadow-soft dark:border-white/10 dark:bg-card">
           <SectionHeader
-            title="Smart Concern-Based Recommendations"
-            subtitle="Guidance based on your recorded screenings and reported wellbeing concerns"
+            title={tr("Smart Concern-Based Recommendations")}
+            subtitle={tr("Guidance based on your recorded screenings and reported wellbeing concerns")}
           />
 
           {loadingRecs ? (
@@ -245,11 +242,9 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
                       {rec.concern_key === "pregnancy" && <CalendarHeart className="h-3.5 w-3.5 text-amber-500" />}
                       {rec.concern_key === "urgent" && <LifeBuoy className="h-3.5 w-3.5 text-rose-500" />}
                       {rec.concern_key === "general" && <Stethoscope className="h-3.5 w-3.5 text-emerald-500" />}
-                      <span>{rec.concern_title}</span>
+                      <span>{tr(rec.concern_title)}</span>
                       {rec.detected_assessment_basis && (
-                        <span className="rounded-full bg-black/10 px-1.5 py-0.5 text-[10px] dark:bg-white/20">
-                          Recorded
-                        </span>
+                        <span className="rounded-full bg-black/10 px-1.5 py-0.5 text-[10px] dark:bg-white/20">{tr("Recorded")}</span>
                       )}
                     </button>
                   );
@@ -267,12 +262,10 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
                     return (
                       <div className="space-y-2">
                         <div className="flex items-center justify-between">
-                          <p className="text-xs font-black text-ink dark:text-white">
-                            Suggested Facility Types:
-                          </p>
+                          <p className="text-xs font-black text-ink dark:text-white">{tr("Suggested Facility Types:")}</p>
                           {activeRec.detected_assessment_basis && (
                             <Badge variant="outline" className="text-[10px]">
-                              {activeRec.detected_assessment_basis}
+                              {tr(activeRec.detected_assessment_basis)}
                             </Badge>
                           )}
                         </div>
@@ -287,7 +280,7 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
                           ))}
                         </div>
                         <p className="text-[11px] italic leading-relaxed text-muted dark:text-white/60">
-                          {activeRec.clinical_safety_notice}
+                          {tr(activeRec.clinical_safety_notice)}
                         </p>
                       </div>
                     );
@@ -296,9 +289,7 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
               )}
             </div>
           ) : (
-            <p className="mt-3 text-xs text-muted dark:text-white/60">
-              No recent assessment screening records found. You can discover facilities or search by healthcare category below.
-            </p>
+            <p className="mt-3 text-xs text-muted dark:text-white/60">{tr("No recent assessment screening records found. You can discover facilities or search by healthcare category below.")}</p>
           )}
         </Card>
       )}
@@ -315,10 +306,10 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
                 type="text"
                 placeholder={
                   currentRole === "caregiver"
-                    ? "Search hospital, medical store, clinic name..."
+                    ? tr("Search hospital, medical store, clinic name...")
                     : currentRole === "doctor"
-                    ? "Search specialized medical facility, diagnostic lab..."
-                    : "Search healthcare facility or specialist..."
+                    ? tr("Search specialized medical facility, diagnostic lab...")
+                    : tr("Search healthcare facility or specialist...")
                 }
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
@@ -335,7 +326,7 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
               <Input
                 id="herreach-area-input"
                 type="text"
-                placeholder="Area, city, or PIN code (e.g. Indiranagar, 560038)"
+                placeholder={tr("Area, city, or PIN code (e.g. Indiranagar, 560038)")}
                 value={manualArea}
                 onChange={(e) => {
                   setManualArea(e.target.value);
@@ -357,10 +348,10 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
                 variant="secondary"
                 className="gap-1.5"
                 onClick={handleGetLocation}
-                title="Find facilities near my current GPS location"
+                title={tr("Find facilities near my current GPS location")}
               >
                 <LocateFixed className="h-4 w-4 text-primary" />
-                <span className="hidden sm:inline">Near Me</span>
+                <span className="hidden sm:inline">{tr("Near Me")}</span>
               </Button>
               <Button
                 id="herreach-search-submit-btn"
@@ -370,7 +361,7 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
                 disabled={loading}
               >
                 {loading ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-                <span>Search</span>
+                <span>{tr("Search")}</span>
               </Button>
             </div>
           </div>
@@ -379,7 +370,7 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
           {locationLabel && (
             <div className="flex items-center gap-2 text-xs font-bold text-primary">
               <MapPin className="h-3.5 w-3.5" />
-              <span>Using: {locationLabel}</span>
+              <span>{tr("Using: {0}", locationLabel)}</span>
               <button
                 type="button"
                 onClick={handleClearLocation}
@@ -398,9 +389,7 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
 
           {/* Category Filter Pills */}
           <div>
-            <p className="mb-2 text-xs font-black uppercase tracking-wider text-muted dark:text-white/60">
-              Select Healthcare Category
-            </p>
+            <p className="mb-2 text-xs font-black uppercase tracking-wider text-muted dark:text-white/60">{tr("Select Healthcare Category")}</p>
             <div className="flex flex-wrap gap-2">
               {CATEGORIES.map((cat) => {
                 const isSelected = selectedCategory === cat.key;
@@ -420,7 +409,7 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
                     }`}
                   >
                     <IconComponent className="h-3.5 w-3.5" />
-                    <span>{cat.label}</span>
+                    <span>{tr(cat.label)}</span>
                   </button>
                 );
               })}
@@ -435,11 +424,9 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
           <div className="flex items-start gap-3">
             <Info className="mt-0.5 h-5 w-5 shrink-0 text-amber-600 dark:text-amber-400" />
             <div className="space-y-2">
-              <p className="text-xs font-black text-amber-900 dark:text-amber-200">
-                Live Maps Provider Status
-              </p>
+              <p className="text-xs font-black text-amber-900 dark:text-amber-200">{tr("Live Maps Provider Status")}</p>
               <p className="text-xs leading-relaxed text-amber-800 dark:text-amber-300">
-                {providerStatus || "Live Google Places API key is not configured in this environment. In accordance with clinical safety guidelines, no synthetic or fabricated facility results are generated."}
+                {providerStatus || tr("Live Google Places API key is not configured in this environment. In accordance with clinical safety guidelines, no synthetic or fabricated facility results are generated.")}
               </p>
               <div className="pt-1">
                 <Button
@@ -452,7 +439,7 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
                   }}
                 >
                   <Navigation className="h-3.5 w-3.5 text-primary" />
-                  <span>Open Direct Google Maps Search for this Query</span>
+                  <span>{tr("Open Direct Google Maps Search for this Query")}</span>
                   <ExternalLink className="h-3 w-3" />
                 </Button>
               </div>
@@ -467,13 +454,13 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
           <div>
             <h2 className="text-lg font-black text-ink dark:text-white">
               {isLiveProvider
-                ? `Discovered Facilities (${facilities.length})`
-                : "Verified Healthcare Resources & Direction Links"}
+                ? tr("Discovered Facilities ({0})", facilities.length)
+                : tr("Verified Healthcare Resources & Direction Links")}
             </h2>
             <p className="text-xs text-muted dark:text-white/60">
               {isLiveProvider
-                ? "Live healthcare facilities verified via Google Maps Places"
-                : "External direction links & verified public health helplines"}
+                ? tr("Live healthcare facilities verified via Google Maps Places")
+                : tr("External direction links & verified public health helplines")}
             </p>
           </div>
         </div>
@@ -481,7 +468,7 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
         {loading ? (
           <LoadingSkeleton />
         ) : searchError ? (
-          <ErrorState title="Healthcare search error" text={searchError} />
+          <ErrorState title={tr("Healthcare search error")} text={searchError} />
         ) : facilities.length > 0 ? (
           <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
             {facilities.map((facility) => (
@@ -492,12 +479,10 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
                 <div className="space-y-2.5">
                   <div className="flex items-start justify-between gap-2">
                     <Badge variant={facility.is_emergency ? "secondary" : "default"} className="text-[10px]">
-                      {facility.facility_type}
+                      {tr(facility.facility_type)}
                     </Badge>
                     {facility.distance_km !== null && facility.distance_km !== undefined && (
-                      <span className="rounded-xl bg-lavender-100 px-2 py-0.5 text-[10px] font-black text-primary dark:bg-white/10 dark:text-white">
-                        {facility.distance_km} km away
-                      </span>
+                      <span className="rounded-xl bg-lavender-100 px-2 py-0.5 text-[10px] font-black text-primary dark:bg-white/10 dark:text-white">{tr("{0} km away", facility.distance_km)}</span>
                     )}
                   </div>
 
@@ -512,14 +497,12 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
 
                   {facility.opening_hours && (
                     <p className="text-[11px] font-bold text-mint">
-                      ● {facility.opening_hours}
+                      ● {tr(facility.opening_hours)}
                     </p>
                   )}
 
                   {facility.rating !== null && facility.rating !== undefined && (
-                    <p className="text-[11px] font-bold text-muted dark:text-white/60">
-                      ★ {facility.rating} ({facility.user_ratings_total || 0} reviews)
-                    </p>
+                    <p className="text-[11px] font-bold text-muted dark:text-white/60">{tr("★ {0} ({1} reviews)", facility.rating, facility.user_ratings_total || 0)}</p>
                   )}
                 </div>
 
@@ -532,7 +515,7 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
                       onClick={() => window.open(`tel:${facility.contact_number}`)}
                     >
                       <Phone className="h-3 w-3 text-mint" />
-                      <span>Call</span>
+                      <span>{tr("Call")}</span>
                     </Button>
                   )}
                   <Button
@@ -542,7 +525,7 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
                     onClick={() => window.open(facility.directions_url, "_blank", "noopener,noreferrer")}
                   >
                     <Navigation className="h-3 w-3" />
-                    <span>Directions</span>
+                    <span>{tr("Directions")}</span>
                   </Button>
                 </div>
               </Card>
@@ -550,8 +533,8 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
           </div>
         ) : isLiveProvider ? (
           <EmptyState
-            title="No facilities found"
-            text="Try widening your search area or selecting a broader healthcare category."
+            title={tr("No facilities found")}
+            text={tr("Try widening your search area or selecting a broader healthcare category.")}
           />
         ) : null}
       </section>
@@ -560,8 +543,8 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
       {helplines.length > 0 && (
         <section className="space-y-3">
           <SectionHeader
-            title="Official 24x7 Public Emergency & Healthcare Helplines"
-            subtitle="Verified national telephone helplines available at any time"
+            title={tr("Official 24x7 Public Emergency & Healthcare Helplines")}
+            subtitle={tr("Verified national telephone helplines available at any time")}
           />
 
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
@@ -572,14 +555,14 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
               >
                 <div className="flex items-start justify-between gap-2">
                   <p className="text-xs font-black text-ink dark:text-white">
-                    {helpline.title}
+                    {tr(helpline.title)}
                   </p>
                   <span className="font-mono text-sm font-black text-primary">
                     {helpline.number}
                   </span>
                 </div>
                 <p className="mt-1 text-[11px] leading-relaxed text-muted dark:text-white/60">
-                  {helpline.description}
+                  {tr(helpline.description)}
                 </p>
                 <Button
                   variant="secondary"
@@ -588,7 +571,7 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
                   onClick={() => window.open(`tel:${helpline.number}`)}
                 >
                   <Phone className="h-3 w-3 text-primary" />
-                  <span>Call {helpline.number}</span>
+                  <span>{tr("Call {0}", helpline.number)}</span>
                 </Button>
               </Card>
             ))}

@@ -1,3 +1,5 @@
+import { tr } from "@/i18n/tr";
+import { useTr } from "@/i18n/useTr";
 import type { IScannerControls } from "@zxing/browser";
 import { Camera, LoaderCircle, QrCode, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
@@ -63,6 +65,7 @@ function extractToken(decodedText: string): string | null {
 }
 
 export function CareCircleConnect({ onApproved }: { onApproved: (accessId: string) => Promise<void> }) {
+  useTr();
   const videoRef = useRef<HTMLVideoElement>(null);
   const controlsRef = useRef<IScannerControls | null>(null);
   const cameraStreamRef = useRef<MediaStream | null>(null);
@@ -233,22 +236,18 @@ export function CareCircleConnect({ onApproved }: { onApproved: (accessId: strin
       <div className="flex items-start gap-3">
         <QrCode className="mt-1 h-5 w-5 shrink-0 text-primary" />
         <div>
-          <h2 className="text-lg font-black text-ink">Connect to Mother</h2>
-          <p className="mt-1 text-xs leading-5 text-muted">
-            Scan her CareCircle QR with your camera or choose an image. The QR is decoded on this device; its token is verified by NurtureHer.
-          </p>
+          <h2 className="text-lg font-black text-ink">{tr("Connect to Mother")}</h2>
+          <p className="mt-1 text-xs leading-5 text-muted">{tr("Scan her CareCircle QR with your camera or choose an image. The QR is decoded on this device; its token is verified by NurtureHer.")}</p>
         </div>
       </div>
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
         <Button type="button" disabled={busy || state === "scanning"} onClick={() => void startCamera()}>
           <Camera className="mr-2 h-4 w-4" />
-          {state === "scanning" ? "Camera scanning…" : "Scan with camera"}
+          {state === "scanning" ? tr("Camera scanning…") : tr("Scan with camera")}
         </Button>
         <label className={`inline-flex min-h-11 cursor-pointer items-center justify-center rounded-2xl border border-lavender-200 bg-surface px-4 py-2 text-sm font-bold text-ink transition hover:bg-lavender-50 ${busy ? "pointer-events-none opacity-50" : ""}`}>
-          <Upload className="mr-2 h-4 w-4" />
-          Upload QR image
-          <input
+          <Upload className="mr-2 h-4 w-4" />{tr("Upload QR image")}<input
             type="file"
             accept="image/png,image/jpeg,image/webp,image/heic,image/heif"
             className="sr-only"
@@ -273,9 +272,7 @@ export function CareCircleConnect({ onApproved }: { onApproved: (accessId: strin
           void submitToken(scannedToken);
         }}
       >
-        <label htmlFor="carecircle-manual-token" className="block text-xs font-bold text-muted">
-          Or enter the mother's CareCircle access key
-        </label>
+        <label htmlFor="carecircle-manual-token" className="block text-xs font-bold text-muted">{tr("Or enter the mother's CareCircle access key")}</label>
         <div className="flex flex-col gap-2 sm:flex-row">
           <input
             id="carecircle-manual-token"
@@ -284,30 +281,25 @@ export function CareCircleConnect({ onApproved }: { onApproved: (accessId: strin
             autoComplete="off"
             spellCheck={false}
             className="min-h-11 min-w-0 flex-1 rounded-2xl border border-lavender-200 bg-surface px-4 text-sm text-ink outline-none focus:border-primary"
-            placeholder="Paste secure access key"
+            placeholder={tr("Paste secure access key")}
           />
-          <Button type="submit" disabled={busy || !manualToken.trim()}>
-            Verify access key
-          </Button>
+          <Button type="submit" disabled={busy || !manualToken.trim()}>{tr("Verify access key")}</Button>
         </div>
       </form>
 
       {(state === "pending" || state === "pending-after-revocation") && requestId && (
-        <Button type="button" variant="secondary" className="mt-3 w-full sm:w-auto" disabled={busy} onClick={() => void checkRequestStatus()}>
-          Check request status
-        </Button>
+        <Button type="button" variant="secondary" className="mt-3 w-full sm:w-auto" disabled={busy} onClick={() => void checkRequestStatus()}>{tr("Check request status")}</Button>
       )}
 
       <div className={`relative mt-4 overflow-hidden rounded-2xl bg-black ${state === "scanning" || state === "starting-camera" ? "" : "hidden"}`}>
           <video ref={videoRef} className="max-h-80 w-full object-cover" muted playsInline />
           <Button type="button" variant="secondary" className="absolute right-3 top-3" onClick={() => { stopCamera(); setState("idle"); }}>
-            <X className="mr-1 h-4 w-4" /> Stop camera
-          </Button>
+            <X className="mr-1 h-4 w-4" />{" "}{tr("Stop camera")}</Button>
       </div>
 
       <p role="status" aria-live="polite" className={`mt-4 rounded-xl p-3 text-sm ${state === "invalid" || state === "expired" || state === "rejected" || state === "revoked" || state === "permission-denied" || state === "camera-unavailable" || state === "approved-refresh-failed" ? "bg-rose-50 text-rose-800" : "bg-lavender-50 text-ink"}`}>
         {busy && <LoaderCircle className="mr-2 inline h-4 w-4 animate-spin" />}
-        {stateMessages[state]}
+        {tr(stateMessages[state])}
       </p>
     </Card>
   );

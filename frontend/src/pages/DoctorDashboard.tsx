@@ -1,3 +1,5 @@
+import { tr } from "@/i18n/tr";
+import { useTr } from "@/i18n/useTr";
 import { useEffect, useRef, useState, useMemo } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import {
@@ -139,7 +141,7 @@ export function DoctorDashboard() {
       const data = await api.doctorPatients();
       setPatients(data);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to load patient roster");
+      setError(err instanceof Error ? tr(err.message) : tr("Failed to load patient roster"));
     } finally {
       setLoading(false);
     }
@@ -179,7 +181,7 @@ export function DoctorDashboard() {
         follow_up_recommendation: recommendations.trim() || undefined,
         prescribed_advice: prescribedAdvice.trim() || undefined,
       });
-      setNoteSuccess("Clinical note saved to patient record");
+      setNoteSuccess(tr("Clinical note saved to patient record"));
       setObservations("");
       setRecommendations("");
       setPrescribedAdvice("");
@@ -187,7 +189,7 @@ export function DoctorDashboard() {
       const updated = await api.doctorPatientTimeline(selectedPatientId);
       setTimelineData(updated as unknown as PatientTimelineData);
     } catch (err) {
-      alert(err instanceof Error ? err.message : "Failed to save clinical note");
+      alert(err instanceof Error ? tr(err.message) : tr("Failed to save clinical note"));
     } finally {
       setSavingNote(false);
     }
@@ -230,23 +232,23 @@ export function DoctorDashboard() {
     generatePrintableReportWindow({
       patientName: patient.patient.name,
       patientAge: patient.patient.age,
-      pregnancyStage: patient.patient.pregnancy_status || "Not specified",
-      emergencyContact: patient.patient.emergency_contact || "Not provided",
+      pregnancyStage: patient.patient.pregnancy_status || tr("Not specified"),
+      emergencyContact: patient.patient.emergency_contact || tr("Not provided"),
       reports: [
         ...patient.pcos_screenings.map((p) => ({
-          title: "PCOS Risk Assessment",
+          title: tr("PCOS Risk Assessment"),
           type: "PCOS",
           date: formatDate(p.created_at),
           risk_level: p.risk_level,
-          score: p.probability === undefined ? `${p.risk_level} risk category` : `${Math.round(p.probability * 100)}% risk probability`,
+          score: p.probability === undefined ? tr("{0} risk category", p.risk_level) : tr("{0}% risk probability", Math.round(p.probability * 100)),
           recommendations: p.recommendations,
         })),
         ...patient.ppd_screenings.map((d) => ({
-          title: "Postpartum Depression Screening (EPDS)",
+          title: tr("Postpartum Depression Screening (EPDS)"),
           type: "PPD",
           date: formatDate(d.created_at),
           risk_level: d.risk_level,
-          score: d.epds_score === undefined ? `${d.risk_level} risk category` : `EPDS Score: ${d.epds_score}/30`,
+          score: d.epds_score === undefined ? tr("{0} risk category", d.risk_level) : tr("EPDS Score: {0}/30", d.epds_score),
           sentiment: d.sentiment,
         })),
       ],
@@ -257,17 +259,14 @@ export function DoctorDashboard() {
 
   return (
     <Page
-      title="Doctor Consultation Portal"
-      subtitle="Comprehensive clinical triage, longitudinal patient telemetry, and consultation records for maternal health providers."
+      title={tr("Doctor Consultation Portal")}
+      subtitle={tr("Comprehensive clinical triage, longitudinal patient telemetry, and consultation records for maternal health providers.")}
     >
       {/* Medical Disclaimer Banner */}
       <div className="mb-6 flex items-start gap-3 rounded-2xl border border-lavender-200 bg-lavender-50/70 p-4 text-xs leading-relaxed text-lavender-900 shadow-sm">
         <Stethoscope className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
         <div>
-          <span className="font-bold">Provider Decision Support Notice:</span> Patient risk scores and timeline trends
-          synthesize self-reported symptoms, Edinburgh Postnatal Depression Scale (EPDS) screening data, and AI biomarker
-          models. Always correlate findings with standard clinical diagnostic criteria and pathology prior to definitive therapy.
-        </div>
+          <span className="font-bold">{tr("Provider Decision Support Notice:")}</span>{" "}{tr("Patient risk scores and timeline trends synthesize self-reported symptoms, Edinburgh Postnatal Depression Scale (EPDS) screening data, and AI biomarker models. Always correlate findings with standard clinical diagnostic criteria and pathology prior to definitive therapy.")}</div>
       </div>
 
       {/* Portal Tab Switch */}
@@ -281,8 +280,7 @@ export function DoctorDashboard() {
                 : "bg-surface text-ink hover:bg-lavender-50"
           }`}
         >
-          <Users className="h-4 w-4" /> Patient Roster & Telemetry
-        </button>
+          <Users className="h-4 w-4" />{" "}{tr("Patient Roster & Telemetry")}</button>
         <button
           id="doctor-assistant-tab"
           type="button"
@@ -293,8 +291,7 @@ export function DoctorDashboard() {
                 : "bg-surface text-ink hover:bg-lavender-50"
           }`}
         >
-          <Bot className="h-4 w-4" /> Clinical AI Assistant (RAG)
-        </button>
+          <Bot className="h-4 w-4" />{" "}{tr("Clinical AI Assistant (RAG)")}</button>
         <button
           id="doctor-herreach-tab"
           type="button"
@@ -305,8 +302,7 @@ export function DoctorDashboard() {
                 : "bg-surface text-ink hover:bg-lavender-50"
           }`}
         >
-          <Compass className="h-4 w-4 text-primary" /> HerReach Resource Finder
-        </button>
+          <Compass className="h-4 w-4 text-primary" />{" "}{tr("HerReach Resource Finder")}</button>
       </div>
 
       {portalTab === "herreach" ? (
@@ -319,46 +315,46 @@ export function DoctorDashboard() {
           <div className="mb-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
         <Card className="border-lavender-100 bg-surface/90 p-5 shadow-soft">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-muted">Active Roster</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-muted">{tr("Active Roster")}</span>
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-primary/10 text-primary">
               <Users className="h-5 w-5" />
             </span>
           </div>
           <div className="mt-3 text-3xl font-black text-ink">{stats.total}</div>
-          <p className="mt-1 text-xs text-muted">Mothers registered under care</p>
+          <p className="mt-1 text-xs text-muted">{tr("Mothers registered under care")}</p>
         </Card>
 
         <Card className="border-rose-100 bg-rose-50/40 p-5 shadow-soft dark:border-rose-900/30 dark:bg-rose-950/20">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">High Risk PCOS</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-rose-700 dark:text-rose-300">{tr("High Risk PCOS")}</span>
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-rose-100 text-rose-600 dark:bg-rose-900/50">
               <HeartPulse className="h-5 w-5" />
             </span>
           </div>
           <div className="mt-3 text-3xl font-black text-rose-700 dark:text-rose-200">{stats.highRiskPCOS}</div>
-          <p className="mt-1 text-xs text-rose-600/80 dark:text-rose-300/70">Requires endocrine follow-up</p>
+          <p className="mt-1 text-xs text-rose-600/80 dark:text-rose-300/70">{tr("Requires endocrine follow-up")}</p>
         </Card>
 
         <Card className="border-warning/30 bg-warning/10 p-5 shadow-soft">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-orange-700 dark:text-orange-300">High Risk PPD</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-orange-700 dark:text-orange-300">{tr("High Risk PPD")}</span>
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-warning/15 text-orange-700 dark:text-orange-300">
               <ShieldAlert className="h-5 w-5" />
             </span>
           </div>
           <div className="mt-3 text-3xl font-black text-orange-700 dark:text-orange-200">{stats.highRiskPPD}</div>
-          <p className="mt-1 text-xs text-orange-700/80 dark:text-orange-300/70">EPDS score elevated</p>
+          <p className="mt-1 text-xs text-orange-700/80 dark:text-orange-300/70">{tr("EPDS score elevated")}</p>
         </Card>
 
         <Card className="border-lavender-100 bg-lavender-50/40 p-5 shadow-soft">
           <div className="flex items-center justify-between">
-            <span className="text-xs font-bold uppercase tracking-wider text-primary">Antenatal Tracking</span>
+            <span className="text-xs font-bold uppercase tracking-wider text-primary">{tr("Antenatal Tracking")}</span>
             <span className="flex h-10 w-10 items-center justify-center rounded-2xl bg-lavender-100 text-primary">
               <Activity className="h-5 w-5" />
             </span>
           </div>
           <div className="mt-3 text-3xl font-black text-primary">{stats.pregnant}</div>
-          <p className="mt-1 text-xs text-muted">Active pregnancy telemetry</p>
+          <p className="mt-1 text-xs text-muted">{tr("Active pregnancy telemetry")}</p>
         </Card>
       </div>
 
@@ -366,9 +362,8 @@ export function DoctorDashboard() {
       {escalations.length > 0 && (
         <Card className="mb-6 border-rose-200 p-6 dark:border-rose-900/40">
           <div className="flex items-center gap-2 text-sm font-black text-ink">
-            <ShieldAlert className="h-4 w-4 text-rose-600" /> Escalation Queue ({escalations.length})
-          </div>
-          <p className="mt-1 text-xs text-muted">Chat messages flagged by deterministic triage. Select a patient to review.</p>
+            <ShieldAlert className="h-4 w-4 text-rose-600" />{" "}{tr("Escalation Queue ({0})", escalations.length)}</div>
+          <p className="mt-1 text-xs text-muted">{tr("Chat messages flagged by deterministic triage. Select a patient to review.")}</p>
           <div className="mt-3 space-y-2">
             {escalations.map((item) => (
               <button
@@ -383,7 +378,7 @@ export function DoctorDashboard() {
                 }`}
               >
                 <span className="font-bold text-ink">{item.mother_name}</span>
-                <span className="font-black uppercase text-rose-600">{item.severity}</span>
+                <span className="font-black uppercase text-rose-600">{tr(item.severity)}</span>
               </button>
             ))}
           </div>
@@ -396,8 +391,8 @@ export function DoctorDashboard() {
           <Card className="p-6">
             <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
               <div>
-                <h2 className="text-lg font-black text-ink">Authorized Patient Roster</h2>
-                <p className="text-xs text-muted">Select any patient to review longitudinal telemetry and append clinical notes.</p>
+                <h2 className="text-lg font-black text-ink">{tr("Authorized Patient Roster")}</h2>
+                <p className="text-xs text-muted">{tr("Select any patient to review longitudinal telemetry and append clinical notes.")}</p>
               </div>
 
               {/* Filters */}
@@ -406,7 +401,7 @@ export function DoctorDashboard() {
                   <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-muted" />
                   <input
                     type="text"
-                    placeholder="Search patient name, email..."
+                    placeholder={tr("Search patient name, email...")}
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
                     className="h-9 w-full rounded-xl border border-lavender-200 bg-lavender-50/40 pl-9 pr-3 text-xs text-ink outline-none focus:border-primary"
@@ -443,8 +438,8 @@ export function DoctorDashboard() {
             ) : filteredPatients.length === 0 ? (
               <div className="mt-6">
                 <EmptyState
-                  title="No patients match current filter"
-                  text="Adjust your search keywords or risk filter to view patient records."
+                  title={tr("No patients match current filter")}
+                  text={tr("Adjust your search keywords or risk filter to view patient records.")}
                 />
               </div>
             ) : (
@@ -453,11 +448,11 @@ export function DoctorDashboard() {
                   <table className="w-full text-left text-xs">
                     <thead className="border-b border-lavender-100 bg-lavender-50/60 text-muted">
                       <tr>
-                        <th className="px-4 py-3 font-black uppercase tracking-wider">Patient Name</th>
-                        <th className="px-4 py-3 font-black uppercase tracking-wider">Stage & Age</th>
-                        <th className="px-4 py-3 font-black uppercase tracking-wider">PCOS Risk</th>
-                        <th className="px-4 py-3 font-black uppercase tracking-wider">PPD Risk</th>
-                        <th className="px-4 py-3 text-right font-black uppercase tracking-wider">Actions</th>
+                        <th className="px-4 py-3 font-black uppercase tracking-wider">{tr("Patient Name")}</th>
+                        <th className="px-4 py-3 font-black uppercase tracking-wider">{tr("Stage & Age")}</th>
+                        <th className="px-4 py-3 font-black uppercase tracking-wider">{tr("PCOS Risk")}</th>
+                        <th className="px-4 py-3 font-black uppercase tracking-wider">{tr("PPD Risk")}</th>
+                        <th className="px-4 py-3 text-right font-black uppercase tracking-wider">{tr("Actions")}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-lavender-100">
@@ -488,24 +483,24 @@ export function DoctorDashboard() {
                             </td>
                             <td className="px-4 py-3.5">
                               <div className="font-semibold text-ink/90">
-                                {patient.pregnancy_status || "Not specified"}
+                                {tr(patient.pregnancy_status || tr("Not specified"))}
                               </div>
                               <div className="text-[11px] text-muted">
-                                {patient.age ? `${patient.age} yrs` : "Age —"} · {patient.blood_group || "Blood —"}
+                                {patient.age ? tr("{0} yrs", patient.age) : tr("Age —")} · {patient.blood_group || tr("Blood —")}
                               </div>
                             </td>
                             <td className="px-4 py-3.5">
                               <span
                                 className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold capitalize ${riskBadgeClass(patient.latest_pcos_risk, "bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300", "bg-warning/15 text-orange-700 dark:bg-warning/20 dark:text-orange-300")}`}
                               >
-                                {patient.latest_pcos_risk}
+                                {tr(patient.latest_pcos_risk)}
                               </span>
                             </td>
                             <td className="px-4 py-3.5">
                               <span
                                 className={`inline-flex rounded-full px-2.5 py-0.5 text-[11px] font-bold capitalize ${riskBadgeClass(patient.latest_ppd_risk, "bg-rose-100 text-rose-700 dark:bg-rose-900/50 dark:text-rose-300", "bg-warning/15 text-orange-700 dark:bg-warning/20 dark:text-orange-300")}`}
                               >
-                                {patient.latest_ppd_risk}
+                                {tr(patient.latest_ppd_risk)}
                               </span>
                             </td>
                             <td className="px-4 py-3.5 text-right">
@@ -517,7 +512,7 @@ export function DoctorDashboard() {
                                   inspectPatient(patient.id);
                                 }}
                               >
-                                {isSelected ? "Active" : "Inspect"}
+                                {isSelected ? tr("Active") : tr("Inspect")}
                               </Button>
                             </td>
                           </tr>
@@ -535,7 +530,7 @@ export function DoctorDashboard() {
         {selectedPatientId && (
           <section
             id="patient-inspect"
-            aria-label="Patient details"
+            aria-label={tr("Patient details")}
             className="grid scroll-mt-28 gap-6 lg:grid-cols-2 lg:items-start"
           >
             {timelineLoading ? (
@@ -547,11 +542,10 @@ export function DoctorDashboard() {
                 {highlightedCase && (
                   <div
                     role="note"
-                    aria-label="Related emergency case"
+                    aria-label={tr("Related emergency case")}
                     className="flex flex-wrap items-center gap-2 rounded-2xl border border-rose-400 bg-rose-50 px-4 py-3 text-xs font-bold text-rose-700 lg:col-span-2 dark:bg-rose-950/40 dark:text-rose-200"
                   >
-                    <ShieldAlert className="h-4 w-4 shrink-0" />
-                    Emergency case from this alert · <span className="uppercase">{highlightedCase.severity}</span> ·{" "}
+                    <ShieldAlert className="h-4 w-4 shrink-0" />{tr("Emergency case from this alert ·")}{" "}<span className="uppercase">{tr(highlightedCase.severity)}</span> ·{" "}
                     {formatDateTime(highlightedCase.created_at)}
                   </div>
                 )}
@@ -566,12 +560,12 @@ export function DoctorDashboard() {
                         <div className="flex items-center gap-2">
                           <h2 className="text-xl font-black text-ink">{timelineData.patient.name}</h2>
                           <Badge variant="outline" className="border-lavender-300 text-primary">
-                            {timelineData.patient.blood_group || "Blood Type Unspecified"}
+                            {timelineData.patient.blood_group || tr("Blood Type Unspecified")}
                           </Badge>
                         </div>
                         <p className="mt-0.5 text-xs text-muted">
-                          {timelineData.patient.age ? `${timelineData.patient.age} years old` : "Age unrecorded"} ·{" "}
-                          {timelineData.patient.pregnancy_status || "Postpartum / Antenatal"}
+                          {timelineData.patient.age ? tr("{0} years old", timelineData.patient.age) : tr("Age unrecorded")} ·{" "}
+                          {tr(timelineData.patient.pregnancy_status || tr("Postpartum / Antenatal"))}
                         </p>
                         <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted">
                           <span className="flex items-center gap-1">
@@ -593,8 +587,7 @@ export function DoctorDashboard() {
                         onClick={() => printPatientSummary(timelineData)}
                         className="gap-1.5"
                       >
-                        <Download className="h-3.5 w-3.5" /> Printable Summary
-                      </Button>
+                        <Download className="h-3.5 w-3.5" />{" "}{tr("Printable Summary")}</Button>
                       <Button
                         variant="secondary"
                         size="sm"
@@ -610,9 +603,7 @@ export function DoctorDashboard() {
                           setSelectedPatientId(null);
                           setSearchParams({}, { replace: true });
                         }}
-                      >
-                        Close
-                      </Button>
+                      >{tr("Close")}</Button>
                     </div>
                   </div>
                 </Card>
@@ -620,48 +611,47 @@ export function DoctorDashboard() {
                 {/* Screening Syntheses */}
                   <Card className="h-full p-5">
                     <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-muted">
-                      <HeartPulse className="h-4 w-4 text-primary" /> Screening History
-                    </div>
+                      <HeartPulse className="h-4 w-4 text-primary" />{" "}{tr("Screening History")}</div>
                     <div className="mt-3 space-y-3">
                       {timelineData.pcos_screenings.length > 0 ? (
                         timelineData.pcos_screenings.slice(0, 2).map((p) => (
                           <div key={p.id} className="rounded-xl border border-lavender-100 bg-lavender-50/40 p-3 text-xs">
                             <div className="flex items-center justify-between font-bold text-ink">
-                              <span>PCOS Evaluation</span>
-                              <span className="capitalize text-primary">{p.risk_level}</span>
+                              <span>{tr("PCOS Evaluation")}</span>
+                              <span className="capitalize text-primary">{tr(p.risk_level)}</span>
                             </div>
                             <p className="mt-1 text-[11px] text-muted">
-                              {p.probability === undefined ? "" : `Probability: ${Math.round(p.probability * 100)}% · `}
+                              {p.probability === undefined ? "" : tr("Probability: {0}% · ", Math.round(p.probability * 100))}
                               {formatDate(p.created_at)}
                             </p>
                             {p.recommendations && (
                               <p className="mt-1 text-[11px] italic text-muted line-clamp-2">
-                                {p.recommendations}
+                                {tr(p.recommendations)}
                               </p>
                             )}
                             <PcosFactorsPanel factors={p.top_factors} />
                           </div>
                         ))
                       ) : (
-                        <p className="text-xs text-muted">No PCOS screenings recorded.</p>
+                        <p className="text-xs text-muted">{tr("No PCOS screenings recorded.")}</p>
                       )}
 
                       {timelineData.ppd_screenings.length > 0 ? (
                         timelineData.ppd_screenings.slice(0, 2).map((d) => (
                           <div key={d.id} className="rounded-xl border border-lavender-100 bg-lavender-50/40 p-3 text-xs">
                             <div className="flex items-center justify-between font-bold text-ink">
-                              <span>EPDS Postpartum Assessment</span>
-                              <span className="capitalize text-orange-700 dark:text-orange-300">{d.risk_level}</span>
+                              <span>{tr("EPDS Postpartum Assessment")}</span>
+                              <span className="capitalize text-orange-700 dark:text-orange-300">{tr(d.risk_level)}</span>
                             </div>
                             <p className="mt-1 text-[11px] text-muted">
-                              {d.epds_score === undefined ? "" : `EPDS Score: ${d.epds_score}/30 · `}
-                              {d.sentiment ? `Sentiment: ${d.sentiment} · ` : ""}
+                              {d.epds_score === undefined ? "" : tr("EPDS Score: {0}/30 · ", d.epds_score)}
+                              {d.sentiment ? tr("Sentiment: {0} · ", d.sentiment) : ""}
                               {formatDate(d.created_at)}
                             </p>
                           </div>
                         ))
                       ) : (
-                        <p className="text-xs text-muted">No PPD assessments recorded.</p>
+                        <p className="text-xs text-muted">{tr("No PPD assessments recorded.")}</p>
                       )}
                     </div>
                   </Card>
@@ -669,17 +659,16 @@ export function DoctorDashboard() {
                   {/* Conversation History (consent-gated) */}
                   <Card className="h-full p-5">
                     <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-muted">
-                      <Mail className="h-4 w-4 text-primary" /> Conversation History
-                    </div>
+                      <Mail className="h-4 w-4 text-primary" />{" "}{tr("Conversation History")}</div>
                     <div className="mt-3 space-y-2">
                       {patientChat === null ? (
-                        <p className="text-xs text-muted">Loading shared conversations…</p>
+                        <p className="text-xs text-muted">{tr("Loading shared conversations…")}</p>
                       ) : patientChat.length === 0 ? (
-                        <p className="text-xs text-muted">No conversations shared for this patient yet.</p>
+                        <p className="text-xs text-muted">{tr("No conversations shared for this patient yet.")}</p>
                       ) : (
                         patientChat.slice(0, 5).map((chat) => (
                           <div key={chat.id} className="rounded-xl border border-lavender-100 bg-lavender-50/40 p-3 text-xs">
-                            <p className="font-bold text-ink">Patient: {chat.message}</p>
+                            <p className="font-bold text-ink">{tr("Patient: {0}", chat.message)}</p>
                             <MarkdownMessage content={chat.response} className="mt-1 text-muted" />
                           </div>
                         ))
@@ -690,11 +679,10 @@ export function DoctorDashboard() {
                   {/* Self-Reported Symptoms & Moods */}
                   <Card className="p-5 lg:col-span-2">
                     <div className="flex items-center gap-2 text-xs font-black uppercase tracking-wider text-muted">
-                      <Activity className="h-4 w-4 text-secondary" /> Daily Symptoms & Mood
-                    </div>
+                      <Activity className="h-4 w-4 text-secondary" />{" "}{tr("Daily Symptoms & Mood")}</div>
                     <div className="mt-3 grid gap-4 sm:grid-cols-2">
                       <div>
-                        <span className="text-[11px] font-bold text-ink">Recent Mood Trend:</span>
+                        <span className="text-[11px] font-bold text-ink">{tr("Recent Mood Trend:")}</span>
                         <div className="mt-1.5 flex flex-wrap gap-1.5">
                           {timelineData.moods.length > 0 ? (
                             timelineData.moods.slice(0, 5).map((m) => (
@@ -702,27 +690,27 @@ export function DoctorDashboard() {
                                 key={m.id}
                                 className="inline-flex items-center gap-1 rounded-lg border border-lavender-100 bg-surface px-2 py-1 text-[11px] font-semibold capitalize text-ink shadow-2xs"
                               >
-                                {m.mood}
+                                {tr(m.mood)}
                               </span>
                             ))
                           ) : (
-                            <span className="text-xs text-muted">No moods logged</span>
+                            <span className="text-xs text-muted">{tr("No moods logged")}</span>
                           )}
                         </div>
                       </div>
 
                       <div>
-                        <span className="text-[11px] font-bold text-ink">Latest Symptoms:</span>
+                        <span className="text-[11px] font-bold text-ink">{tr("Latest Symptoms:")}</span>
                         {timelineData.symptoms.length > 0 ? (
                           <div className="mt-1.5 flex flex-wrap gap-1.5">
-                            {timelineData.symptoms[0].fatigue && <Badge variant="secondary">Fatigue</Badge>}
-                            {timelineData.symptoms[0].headache && <Badge variant="secondary">Headache</Badge>}
-                            {timelineData.symptoms[0].sleep_issue && <Badge variant="secondary">Insomnia</Badge>}
-                            {timelineData.symptoms[0].anxiety && <Badge variant="secondary">Anxiety</Badge>}
-                            {timelineData.symptoms[0].cramps && <Badge variant="secondary">Cramps</Badge>}
+                            {timelineData.symptoms[0].fatigue && <Badge variant="secondary">{tr("Fatigue")}</Badge>}
+                            {timelineData.symptoms[0].headache && <Badge variant="secondary">{tr("Headache")}</Badge>}
+                            {timelineData.symptoms[0].sleep_issue && <Badge variant="secondary">{tr("Insomnia")}</Badge>}
+                            {timelineData.symptoms[0].anxiety && <Badge variant="secondary">{tr("Anxiety")}</Badge>}
+                            {timelineData.symptoms[0].cramps && <Badge variant="secondary">{tr("Cramps")}</Badge>}
                           </div>
                         ) : (
-                          <p className="mt-1 text-xs text-muted">No physical symptoms logged</p>
+                          <p className="mt-1 text-xs text-muted">{tr("No physical symptoms logged")}</p>
                         )}
                       </div>
                     </div>
@@ -734,8 +722,8 @@ export function DoctorDashboard() {
                 <Card className="p-6 lg:col-span-2">
                   <div className="flex items-center justify-between">
                     <div>
-                      <h3 className="text-base font-black text-ink">Clinical Notes & Follow-up</h3>
-                      <p className="text-xs text-muted">Append physician observations and prescribed lifestyle or therapeutic advice.</p>
+                      <h3 className="text-base font-black text-ink">{tr("Clinical Notes & Follow-up")}</h3>
+                      <p className="text-xs text-muted">{tr("Append physician observations and prescribed lifestyle or therapeutic advice.")}</p>
                     </div>
                   </div>
 
@@ -743,41 +731,35 @@ export function DoctorDashboard() {
                   {/* Form */}
                   <form onSubmit={handleAddNote} className="space-y-3 rounded-2xl border border-lavender-100 bg-lavender-50/30 p-4">
                     <div>
-                      <label className="block text-xs font-bold text-ink">
-                        Clinical Observations & Diagnostic Impression *
-                      </label>
+                      <label className="block text-xs font-bold text-ink">{tr("Clinical Observations & Diagnostic Impression *")}</label>
                       <textarea
                         required
                         rows={3}
                         value={observations}
                         onChange={(e) => setObservations(e.target.value)}
-                        placeholder="e.g. Patient presents with irregular cycle symptoms, mild fatigue. EPDS score stable at 6..."
+                        placeholder={tr("e.g. Patient presents with irregular cycle symptoms, mild fatigue. EPDS score stable at 6...")}
                         className="mt-1 w-full rounded-xl border border-lavender-200 bg-surface p-3 text-xs text-ink outline-none focus:border-primary"
                       />
                     </div>
 
                     <div className="grid gap-3 sm:grid-cols-2">
                       <div>
-                        <label className="block text-xs font-bold text-ink">
-                          Prescribed Advice / Nutrition Guidance
-                        </label>
+                        <label className="block text-xs font-bold text-ink">{tr("Prescribed Advice / Nutrition Guidance")}</label>
                         <input
                           type="text"
                           value={prescribedAdvice}
                           onChange={(e) => setPrescribedAdvice(e.target.value)}
-                          placeholder="e.g. High-fiber diet, hydration 2.5L/day"
+                          placeholder={tr("e.g. High-fiber diet, hydration 2.5L/day")}
                           className="mt-1 w-full rounded-xl border border-lavender-200 bg-surface p-2.5 text-xs text-ink outline-none focus:border-primary"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-bold text-ink">
-                          Follow-up Schedule
-                        </label>
+                        <label className="block text-xs font-bold text-ink">{tr("Follow-up Schedule")}</label>
                         <input
                           type="text"
                           value={recommendations}
                           onChange={(e) => setRecommendations(e.target.value)}
-                          placeholder="e.g. Repeat EPDS screening in 2 weeks"
+                          placeholder={tr("e.g. Repeat EPDS screening in 2 weeks")}
                           className="mt-1 w-full rounded-xl border border-lavender-200 bg-surface p-2.5 text-xs text-ink outline-none focus:border-primary"
                         />
                       </div>
@@ -791,16 +773,14 @@ export function DoctorDashboard() {
 
                     <div className="flex justify-end pt-1">
                       <Button type="submit" disabled={savingNote || !observations.trim()} className="gap-1.5">
-                        <Plus className="h-3.5 w-3.5" /> {savingNote ? "Saving Note..." : "Save Clinical Note"}
+                        <Plus className="h-3.5 w-3.5" /> {savingNote ? tr("Saving Note...") : tr("Save Clinical Note")}
                       </Button>
                     </div>
                   </form>
 
                   {/* Past Doctor Notes Feed */}
                   <div className="space-y-3">
-                    <h4 className="text-xs font-bold uppercase tracking-wider text-muted">
-                      Previous Consultation Notes ({timelineData.doctor_notes.length})
-                    </h4>
+                    <h4 className="text-xs font-bold uppercase tracking-wider text-muted">{tr("Previous Consultation Notes ({0})", timelineData.doctor_notes.length)}</h4>
                     {timelineData.doctor_notes.length > 0 ? (
                       timelineData.doctor_notes.map((note) => (
                         <div
@@ -809,8 +789,7 @@ export function DoctorDashboard() {
                         >
                           <div className="flex items-center justify-between text-muted">
                             <span className="flex items-center gap-1 font-semibold text-primary">
-                              <Stethoscope className="h-3.5 w-3.5" /> Attending Physician
-                            </span>
+                              <Stethoscope className="h-3.5 w-3.5" />{" "}{tr("Attending Physician")}</span>
                             <span className="flex items-center gap-1 text-[11px]">
                               <Clock className="h-3 w-3" /> {formatDateTime(note.created_at)}
                             </span>
@@ -820,27 +799,25 @@ export function DoctorDashboard() {
                           </p>
                           {note.prescribed_advice && (
                             <div className="mt-2 rounded-lg bg-lavender-50/60 p-2 text-[11px] text-lavender-900">
-                              <span className="font-bold">Advice:</span> {note.prescribed_advice}
+                              <span className="font-bold">{tr("Advice:")}</span> {note.prescribed_advice}
                             </div>
                           )}
                           {note.follow_up_recommendation && (
                             <p className="mt-1 text-[11px] text-muted">
-                              <span className="font-semibold">Follow-up:</span> {note.follow_up_recommendation}
+                              <span className="font-semibold">{tr("Follow-up:")}</span> {note.follow_up_recommendation}
                             </p>
                           )}
                         </div>
                       ))
                     ) : (
-                      <p className="text-xs text-muted">No prior consultation notes on file for this patient.</p>
+                      <p className="text-xs text-muted">{tr("No prior consultation notes on file for this patient.")}</p>
                     )}
                   </div>
                   </div>
                 </Card>
               </>
             ) : (
-              <Card role="alert" className="p-6 text-sm text-ink lg:col-span-2">
-                This patient's record could not be opened. She may not be assigned to you, or her access may have ended.
-              </Card>
+              <Card role="alert" className="p-6 text-sm text-ink lg:col-span-2">{tr("This patient's record could not be opened. She may not be assigned to you, or her access may have ended.")}</Card>
             )}
           </section>
         )}
@@ -852,17 +829,18 @@ export function DoctorDashboard() {
 }
 
 const DOCTOR_RESOURCE_CATEGORIES = [
-  { key: "gynaecology", label: "Gynaecologists" },
-  { key: "obstetrics", label: "Obstetricians" },
-  { key: "mental_health", label: "Mental Health Professionals" },
-  { key: "maternity", label: "Maternity Centres" },
-  { key: "hospital", label: "Hospitals" },
-  { key: "diagnostic_lab", label: "Diagnostic Laboratories" },
-  { key: "general", label: "General Practitioners" },
-  { key: "emergency", label: "Emergency Facilities" },
+  { key: "gynaecology", get label() { return tr("Gynaecologists"); } },
+  { key: "obstetrics", get label() { return tr("Obstetricians"); } },
+  { key: "mental_health", get label() { return tr("Mental Health Professionals"); } },
+  { key: "maternity", get label() { return tr("Maternity Centres"); } },
+  { key: "hospital", get label() { return tr("Hospitals"); } },
+  { key: "diagnostic_lab", get label() { return tr("Diagnostic Laboratories"); } },
+  { key: "general", get label() { return tr("General Practitioners"); } },
+  { key: "emergency", get label() { return tr("Emergency Facilities"); } },
 ];
 
 function DoctorHerReachView() {
+  useTr();
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("gynaecology");
   const [manualArea, setManualArea] = useState("");
@@ -900,7 +878,7 @@ function DoctorHerReachView() {
       setExternalSearchUrl(res.external_search_url);
       setHasSearched(true);
     } catch (err) {
-      setErrorMsg(err instanceof Error ? err.message : "Search failed");
+      setErrorMsg(err instanceof Error ? tr(err.message) : tr("Search failed"));
     } finally {
       setLoading(false);
     }
@@ -914,7 +892,7 @@ function DoctorHerReachView() {
   const handleGetLocation = () => {
     setLocationError("");
     if (!navigator.geolocation) {
-      setLocationError("Geolocation is not supported by your browser. Please enter area manually.");
+      setLocationError(tr("Geolocation is not supported by your browser. Please enter area manually."));
       return;
     }
     navigator.geolocation.getCurrentPosition(
@@ -924,7 +902,7 @@ function DoctorHerReachView() {
         setManualArea("");
       },
       (err) => {
-        setLocationError(err.code === err.PERMISSION_DENIED ? "Location permission denied. Please enter an area or PIN code." : "Could not determine location.");
+        setLocationError(err.code === err.PERMISSION_DENIED ? tr("Location permission denied. Please enter an area or PIN code.") : tr("Could not determine location."));
       },
       { timeout: 8000 }
     );
@@ -934,13 +912,12 @@ function DoctorHerReachView() {
     <div className="space-y-6">
       {/* Professional Scope Notice */}
         <div className="rounded-2xl border border-lavender-200 bg-lavender-50/70 p-4 text-xs text-lavender-900">
-        <span className="font-black text-ink">Clinical Guidance Notice:</span> This resource finder enables clinicians to discover nearby specialized facilities and diagnostic partners for patient referral discussions. It does not automate clinical appointments, formal referral exchanges, or electronic medical record handovers. Facilities are verified via map providers without independent clinical endorsement.
-      </div>
+        <span className="font-black text-ink">{tr("Clinical Guidance Notice:")}</span>{" "}{tr("This resource finder enables clinicians to discover nearby specialized facilities and diagnostic partners for patient referral discussions. It does not automate clinical appointments, formal referral exchanges, or electronic medical record handovers. Facilities are verified via map providers without independent clinical endorsement.")}</div>
 
           <Card className="border-lavender-100 bg-surface/90 p-5 shadow-soft">
         <SectionHeader
-          title="Healthcare Resource Finder"
-          subtitle="Discover nearby specialists, diagnostic labs, hospitals, and emergency casualty units"
+          title={tr("Healthcare Resource Finder")}
+          subtitle={tr("Discover nearby specialists, diagnostic labs, hospitals, and emergency casualty units")}
         />
 
         <div className="mt-4 space-y-4">
@@ -950,7 +927,7 @@ function DoctorHerReachView() {
               <Input
                 id="doctor-search-resource-input"
                 type="text"
-                placeholder="Search facility name, clinic, or diagnostic centre..."
+                placeholder={tr("Search facility name, clinic, or diagnostic centre...")}
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 onKeyDown={(e) => {
@@ -965,7 +942,7 @@ function DoctorHerReachView() {
               <Input
                 id="doctor-search-area-input"
                 type="text"
-                placeholder="Area, city, or PIN code (e.g. Indiranagar, 560038)"
+                placeholder={tr("Area, city, or PIN code (e.g. Indiranagar, 560038)")}
                 value={manualArea}
                 onChange={(e) => {
                   setManualArea(e.target.value);
@@ -988,7 +965,7 @@ function DoctorHerReachView() {
                 onClick={handleGetLocation}
               >
                 <LocateFixed className="h-4 w-4 text-primary" />
-                <span className="hidden sm:inline">Near Me</span>
+                <span className="hidden sm:inline">{tr("Near Me")}</span>
               </Button>
               <Button
                 id="doctor-search-submit-btn"
@@ -998,7 +975,7 @@ function DoctorHerReachView() {
                 disabled={loading}
               >
                 {loading ? <RefreshCw className="h-4 w-4 animate-spin" /> : <Search className="h-4 w-4" />}
-                <span>Search</span>
+                <span>{tr("Search")}</span>
               </Button>
             </div>
           </div>
@@ -1006,7 +983,7 @@ function DoctorHerReachView() {
           {locationLabel && (
             <div className="flex items-center gap-2 text-xs font-bold text-primary">
               <MapPin className="h-3.5 w-3.5" />
-              <span>Using: {locationLabel}</span>
+              <span>{tr("Using: {0}", locationLabel)}</span>
               <button
                 type="button"
                 onClick={() => {
@@ -1040,7 +1017,7 @@ function DoctorHerReachView() {
                       : "border border-lavender-200 bg-surface text-ink hover:bg-lavender-50"
                   }`}
                 >
-                  {cat.label}
+                  {tr(cat.label)}
                 </button>
               );
             })}
@@ -1054,11 +1031,9 @@ function DoctorHerReachView() {
           <div className="flex items-start gap-3">
             <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-orange-700 dark:text-orange-300" />
             <div className="space-y-2">
-              <p className="text-xs font-black text-orange-800 dark:text-orange-200">
-                Live Maps Provider Status
-              </p>
+              <p className="text-xs font-black text-orange-800 dark:text-orange-200">{tr("Live Maps Provider Status")}</p>
               <p className="text-xs leading-relaxed text-orange-800 dark:text-orange-300">
-                {providerStatus || "Live Google Places API is unconfigured in this environment. In adherence to clinical data integrity, synthetic facility records are never generated."}
+                {providerStatus || tr("Live Google Places API is unconfigured in this environment. In adherence to clinical data integrity, synthetic facility records are never generated.")}
               </p>
               <Button
                 variant="secondary"
@@ -1069,7 +1044,7 @@ function DoctorHerReachView() {
                 }}
               >
                 <Navigation className="h-3.5 w-3.5 text-primary" />
-                <span>Search "{selectedCategory}" on Google Maps</span>
+                <span>{tr("Search \"{0}\" on Google Maps", selectedCategory)}</span>
                 <ExternalLink className="h-3 w-3" />
               </Button>
             </div>
@@ -1081,7 +1056,7 @@ function DoctorHerReachView() {
       {loading ? (
         <LoadingSkeleton />
       ) : errorMsg ? (
-        <ErrorState title="Healthcare search error" text={errorMsg} />
+        <ErrorState title={tr("Healthcare search error")} text={errorMsg} />
       ) : facilities.length > 0 ? (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
           {facilities.map((facility) => (
@@ -1092,12 +1067,10 @@ function DoctorHerReachView() {
               <div className="space-y-2.5">
                 <div className="flex items-start justify-between gap-2">
                   <Badge variant={facility.is_emergency ? "secondary" : "default"} className="text-[10px]">
-                    {facility.facility_type}
+                    {tr(facility.facility_type)}
                   </Badge>
                   {facility.distance_km !== null && facility.distance_km !== undefined && (
-                    <span className="rounded-xl bg-lavender-100 px-2 py-0.5 text-[10px] font-black text-primary">
-                      {facility.distance_km} km away
-                    </span>
+                    <span className="rounded-xl bg-lavender-100 px-2 py-0.5 text-[10px] font-black text-primary">{tr("{0} km away", facility.distance_km)}</span>
                   )}
                 </div>
 
@@ -1109,13 +1082,11 @@ function DoctorHerReachView() {
                 </p>
 
                 {facility.opening_hours && (
-                  <p className="text-[11px] font-bold text-mint">● {facility.opening_hours}</p>
+                  <p className="text-[11px] font-bold text-mint">● {tr(facility.opening_hours)}</p>
                 )}
 
                 {facility.rating !== null && facility.rating !== undefined && (
-                  <p className="text-[11px] font-bold text-muted">
-                    ★ {facility.rating} ({facility.user_ratings_total || 0} reviews)
-                  </p>
+                  <p className="text-[11px] font-bold text-muted">{tr("★ {0} ({1} reviews)", facility.rating, facility.user_ratings_total || 0)}</p>
                 )}
               </div>
 
@@ -1128,7 +1099,7 @@ function DoctorHerReachView() {
                     onClick={() => window.open(`tel:${facility.contact_number}`)}
                   >
                     <Phone className="h-3 w-3 text-mint" />
-                    <span>Call</span>
+                    <span>{tr("Call")}</span>
                   </Button>
                 )}
                 <Button
@@ -1138,7 +1109,7 @@ function DoctorHerReachView() {
                   onClick={() => window.open(facility.directions_url, "_blank", "noopener,noreferrer")}
                 >
                   <Navigation className="h-3 w-3" />
-                  <span>Directions</span>
+                  <span>{tr("Directions")}</span>
                 </Button>
               </div>
             </Card>
@@ -1146,8 +1117,8 @@ function DoctorHerReachView() {
         </div>
       ) : isLiveProvider ? (
         <EmptyState
-          title="No resources found"
-          text="Try broadening your search query or choosing another clinical category."
+          title={tr("No resources found")}
+          text={tr("Try broadening your search query or choosing another clinical category.")}
         />
       ) : null}
 
@@ -1155,8 +1126,8 @@ function DoctorHerReachView() {
       {helplines.length > 0 && (
         <div className="space-y-3">
           <SectionHeader
-            title="Verified 24/7 National Emergency & Health Helplines"
-            subtitle="Immediate clinical tele-guidance and emergency hospital dispatch"
+            title={tr("Verified 24/7 National Emergency & Health Helplines")}
+            subtitle={tr("Immediate clinical tele-guidance and emergency hospital dispatch")}
           />
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {helplines.map((helpline, idx) => (
@@ -1165,10 +1136,10 @@ function DoctorHerReachView() {
                 className="border-lavender-100 bg-surface/80 p-4 transition hover:shadow-soft"
               >
                 <div className="flex items-start justify-between gap-2">
-                  <p className="text-xs font-black text-ink">{helpline.title}</p>
+                  <p className="text-xs font-black text-ink">{tr(helpline.title)}</p>
                   <span className="font-mono text-sm font-black text-primary">{helpline.number}</span>
                 </div>
-                <p className="mt-1 text-[11px] text-muted">{helpline.description}</p>
+                <p className="mt-1 text-[11px] text-muted">{tr(helpline.description)}</p>
                 <Button
                   variant="secondary"
                   size="sm"
@@ -1176,7 +1147,7 @@ function DoctorHerReachView() {
                   onClick={() => window.open(`tel:${helpline.number}`)}
                 >
                   <Phone className="h-3 w-3 text-primary" />
-                  <span>Call {helpline.number}</span>
+                  <span>{tr("Call {0}", helpline.number)}</span>
                 </Button>
               </Card>
             ))}

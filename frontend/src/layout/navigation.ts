@@ -1,3 +1,4 @@
+import { tr } from "@/i18n/tr";
 import {
   Baby,
   BarChart3,
@@ -55,7 +56,7 @@ export function getNavigationSections(t: TranslationSchema, role = "mother"): Na
       {
         title: t.nav.sections.clinicalGuidance,
         items: [
-          { key: "library", label: "Patient Education", path: "/library", icon: BookOpen },
+          { key: "library", label: tr("Patient Education"), path: "/library", icon: BookOpen },
           { key: "nutrition", label: t.nav.nutritionStandards, path: "/nutrition", icon: Utensils },
           { key: "emergency", label: t.nav.emergencyProtocols, path: "/emergency", icon: LifeBuoy },
         ],
@@ -104,8 +105,8 @@ export function getNavigationSections(t: TranslationSchema, role = "mother"): Na
         title: t.nav.sections.careCompanion,
         items: [
           { key: "caregiver", label: t.nav.caregiverCompanion, path: "/caregiver", icon: Baby },
-          { key: "library", label: "Resource Library", path: "/library", icon: BookOpen },
-          { key: "offline-library", label: "My Offline Library", path: "/offline-library?tab=offline", icon: Download },
+          { key: "library", label: tr("Resource Library"), path: "/library", icon: BookOpen },
+          { key: "offline-library", label: tr("My Offline Library"), path: "/offline-library?tab=offline", icon: Download },
           { key: "carecircle-connect", label: t.nav.connectToMother, path: "/caregiver?tab=connect", icon: QrCode },
           { key: "herreach", label: t.nav.facilityFinder, path: "/herreach", icon: Compass },
           { key: "coach", label: t.nav.careCompanionAi, path: "/caregiver?tab=coach", icon: Bot },
@@ -140,8 +141,8 @@ export function getNavigationSections(t: TranslationSchema, role = "mother"): Na
     {
       title: t.nav.sections.careTools,
       items: [
-        { key: "library", label: "Resource Library", path: "/library", icon: BookOpen },
-        { key: "offline-library", label: "My Offline Library", path: "/offline-library?tab=offline", icon: Download },
+        { key: "library", label: tr("Resource Library"), path: "/library", icon: BookOpen },
+        { key: "offline-library", label: tr("My Offline Library"), path: "/offline-library?tab=offline", icon: Download },
         { key: "cycle", label: t.nav.cycle, path: "/cycle", icon: CalendarDays },
         { key: "pcos", label: t.nav.pcos, path: "/pcos", icon: HeartPulse },
         { key: "ppd", label: t.nav.ppd, path: "/ppd", icon: ShieldAlert },

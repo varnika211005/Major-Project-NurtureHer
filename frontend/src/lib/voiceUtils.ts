@@ -1,3 +1,4 @@
+import { tr } from "@/i18n/tr";
 const LOCALE_BY_LANG: Record<string, string> = {
   en: "en-IN",
   hi: "hi-IN",
@@ -77,7 +78,7 @@ export async function startAudioRecorder(
       try {
         await onAudioReady(file);
       } catch (err) {
-        onError(err instanceof Error ? err.message : "Voice transcription failed.");
+        onError(err instanceof Error ? err.message : tr("Voice transcription failed."));
       }
     };
 
@@ -90,7 +91,7 @@ export async function startAudioRecorder(
       },
     };
   } catch {
-    onError("Microphone permission denied or unavailable.");
+    onError(tr("Microphone permission denied or unavailable."));
     return null;
   }
 }

@@ -1,3 +1,4 @@
+import { tr } from "@/i18n/tr";
 /**
  * NurtureHer Clinical Report PDF & CSV Generator
  * Renders clinic-ready, beautifully styled printable healthcare reports
@@ -32,7 +33,7 @@ export interface ReportExportData {
 export function printOrSaveClinicalReport(data: ReportExportData) {
   const printWindow = window.open("", "_blank", "width=850,height=1000");
   if (!printWindow) {
-    alert("Please allow popups to download or print your clinical report.");
+    alert(tr("Please allow popups to download or print your clinical report."));
     return;
   }
 
@@ -52,7 +53,7 @@ export function printOrSaveClinicalReport(data: ReportExportData) {
 
   const html = `
 <!DOCTYPE html>
-<html lang="en">
+<html lang="${document.documentElement.lang || "en"}">
 <head>
   <meta charset="UTF-8">
   <title>${data.reportTitle} - NurtureHer AI</title>
@@ -224,39 +225,39 @@ export function printOrSaveClinicalReport(data: ReportExportData) {
   </style>
 </head>
 <body>
-  <button class="print-button" onclick="window.print()">Print / Save as PDF</button>
+  <button class="print-button" onclick="window.print()">${tr("Print / Save as PDF")}</button>
 
   <div class="header">
     <div class="logo-container">
       <div class="logo-circle">💜</div>
       <div>
         <h1 class="logo-title">NurtureHer AI</h1>
-        <p class="logo-sub">Women's Health & Maternal AI Screening Platform</p>
+        <p class="logo-sub">${tr("Women's Health & Maternal AI Screening Platform")}</p>
       </div>
     </div>
     <div class="meta-box">
-      <div><strong>Report:</strong> ${data.reportTitle}</div>
-      <div><strong>Date:</strong> ${data.dateGenerated}</div>
-      <div><strong>Classification:</strong> Preliminary Clinical Screening</div>
+      <div><strong>${tr("Report:")}</strong> ${data.reportTitle}</div>
+      <div><strong>${tr("Date:")}</strong> ${data.dateGenerated}</div>
+      <div><strong>${tr("Classification:")}</strong> ${tr("Preliminary Clinical Screening")}</div>
     </div>
   </div>
 
   <div class="patient-grid">
     <div>
-      <strong>Patient Name</strong>
+      <strong>${tr("Patient Name")}</strong>
       ${data.patientName || "N/A"}
     </div>
     <div>
-      <strong>Age</strong>
-      ${data.patientAge ? `${data.patientAge} years` : "Not provided"}
+      <strong>${tr("Age")}</strong>
+      ${data.patientAge ? tr("{0} years", data.patientAge) : tr("Not provided")}
     </div>
     <div>
-      <strong>Status</strong>
-      ${data.pregnancyStage || "General Wellness"}
+      <strong>${tr("Status")}</strong>
+      ${data.pregnancyStage || tr("General Wellness")}
     </div>
     <div>
-      <strong>Emergency SOS</strong>
-      ${data.emergencyContact || "National SOS: 112"}
+      <strong>${tr("Emergency SOS")}</strong>
+      ${data.emergencyContact || tr("National SOS: 112")}
     </div>
   </div>
 
@@ -266,20 +267,20 @@ export function printOrSaveClinicalReport(data: ReportExportData) {
       <div class="metric-val">${data.primaryMetric.value}</div>
     </div>
     <div>
-      <span class="risk-badge">${data.primaryMetric.riskCategory.toUpperCase()} RISK</span>
+      <span class="risk-badge">${tr(`${data.primaryMetric.riskCategory.toUpperCase()} RISK`)}</span>
     </div>
   </div>
 
   ${
     data.contributingFactors && data.contributingFactors.length > 0
       ? `
-  <h2>Contributing Risk Factors & Indicators</h2>
+  <h2>${tr("Contributing Risk Factors & Indicators")}</h2>
   <table>
     <thead>
       <tr>
-        <th>Clinical Indicator</th>
-        <th>Recorded Finding</th>
-        <th>Clinical Context</th>
+        <th>${tr("Clinical Indicator")}</th>
+        <th>${tr("Recorded Finding")}</th>
+        <th>${tr("Clinical Context")}</th>
       </tr>
     </thead>
     <tbody>
@@ -289,7 +290,7 @@ export function printOrSaveClinicalReport(data: ReportExportData) {
         <tr>
           <td><strong>${f.label}</strong></td>
           <td>${f.value}</td>
-          <td style="color: #64748B;">${f.note || "Standard evaluation threshold"}</td>
+          <td style="color: #64748B;">${f.note || tr("Standard evaluation threshold")}</td>
         </tr>
       `,
         )
@@ -300,7 +301,7 @@ export function printOrSaveClinicalReport(data: ReportExportData) {
       : ""
   }
 
-  <h2>Clinical Guidance & Recommended Next Steps</h2>
+  <h2>${tr("Clinical Guidance & Recommended Next Steps")}</h2>
   <ul>
     ${data.clinicalRecommendations.map((r) => `<li>${r}</li>`).join("")}
   </ul>
@@ -308,7 +309,7 @@ export function printOrSaveClinicalReport(data: ReportExportData) {
   ${
     data.doctorQuestions && data.doctorQuestions.length > 0
       ? `
-  <h2>Key Questions to Ask Your Doctor</h2>
+  <h2>${tr("Key Questions to Ask Your Doctor")}</h2>
   <ul>
     ${data.doctorQuestions.map((q) => `<li>${q}</li>`).join("")}
   </ul>
@@ -319,7 +320,7 @@ export function printOrSaveClinicalReport(data: ReportExportData) {
   ${
     data.suggestedRecords && data.suggestedRecords.length > 0
       ? `
-  <h2>Recommended Records to Bring to Appointment</h2>
+  <h2>${tr("Recommended Records to Bring to Appointment")}</h2>
   <ul>
     ${data.suggestedRecords.map((s) => `<li>${s}</li>`).join("")}
   </ul>
@@ -328,8 +329,8 @@ export function printOrSaveClinicalReport(data: ReportExportData) {
   }
 
   <div class="disclaimer">
-    <strong>⚠️ Medical Disclaimer & Clinical Safety Notice</strong>
-    NurtureHer AI provides risk indication, early screening support, and structured educational summaries based on clinical risk frameworks. It does NOT provide a medical diagnosis, prescription, or clinical treatment. Always consult a qualified healthcare professional, obstetrician, or doctor for clinical confirmation and care. In case of acute pain, heavy bleeding, breathing distress, or crisis thoughts, immediately dial emergency services (112) or visit the nearest hospital.
+    <strong>${tr("⚠️ Medical Disclaimer & Clinical Safety Notice")}</strong>
+    ${tr("NurtureHer AI provides risk indication, early screening support, and structured educational summaries based on clinical risk frameworks. It does NOT provide a medical diagnosis, prescription, or clinical treatment. Always consult a qualified healthcare professional, obstetrician, or doctor for clinical confirmation and care. In case of acute pain, heavy bleeding, breathing distress, or crisis thoughts, immediately dial emergency services (112) or visit the nearest hospital.")}
   </div>
 </body>
 </html>
@@ -362,7 +363,7 @@ export interface PrintableReportWindowOptions {
 export function generatePrintableReportWindow(options: PrintableReportWindowOptions) {
   const printWindow = window.open("", "_blank", "width=850,height=1000");
   if (!printWindow) {
-    alert("Please allow popups to print your clinical report.");
+    alert(tr("Please allow popups to print your clinical report."));
     return;
   }
 
@@ -378,30 +379,29 @@ export function generatePrintableReportWindow(options: PrintableReportWindowOpti
       <div style="border: 1px solid #EDE9FE; border-left: 4px solid ${badgeColor}; border-radius: 12px; padding: 16px; margin-bottom: 16px; background: #FFFFFF;">
         <div style="display: flex; justify-content: space-between; align-items: flex-start;">
           <div>
-            <h3 style="margin: 0; font-size: 15px; color: #1E1B4B; font-weight: 800;">${r.title}</h3>
-            <div style="font-size: 11px; color: #64748B; margin-top: 2px;">Type: ${r.type} · Evaluated: ${r.date}</div>
+            <h3 style="margin: 0; font-size: 15px; color: #1E1B4B; font-weight: 800;">${tr(r.title)}</h3>
+            <div style="font-size: 11px; color: #64748B; margin-top: 2px;">${tr("Type: {0} · Evaluated: {1}", r.type, r.date)}</div>
           </div>
           <span style="background: ${badgeBg}; color: ${badgeColor}; padding: 4px 12px; border-radius: 20px; font-size: 11px; font-weight: 800; text-transform: uppercase;">
-            ${r.risk_level}
+            ${tr(r.risk_level)}
           </span>
         </div>
-        <div style="margin-top: 10px; font-size: 13px; font-weight: bold; color: #1E1B4B;">${r.score}</div>
-        ${r.recommendations ? `<p style="margin-top: 8px; font-size: 12px; color: #475569; line-height: 1.5;">${r.recommendations}</p>` : ""}
-        ${r.sentiment ? `<div style="margin-top: 6px; font-size: 11px; color: #64748B;"><strong>Sentiment Analysis:</strong> ${r.sentiment}</div>` : ""}
+        <div style="margin-top: 10px; font-size: 13px; font-weight: bold; color: #1E1B4B;">${tr(r.score)}</div>
+        ${r.recommendations ? `<p style="margin-top: 8px; font-size: 12px; color: #475569; line-height: 1.5;">${tr(r.recommendations)}</p>` : ""}
+        ${r.sentiment ? `<div style="margin-top: 6px; font-size: 11px; color: #64748B;"><strong>${tr("Sentiment Analysis:")}</strong> ${tr(r.sentiment)}</div>` : ""}
       </div>
     `;
     })
     .join("");
 
-  const defaultDisclaimer =
-    "NON-DIAGNOSTIC NOTICE: NurtureHer AI synthesizes clinical risk assessments and self-reported biomarkers to support clinical consultations. It does not replace pathology, clinical diagnosis, or obstetric ultrasound.";
+  const defaultDisclaimer = tr("NON-DIAGNOSTIC NOTICE: NurtureHer AI synthesizes clinical risk assessments and self-reported biomarkers to support clinical consultations. It does not replace pathology, clinical diagnosis, or obstetric ultrasound.");
 
   const html = `
 <!DOCTYPE html>
-<html lang="en">
+<html lang="${document.documentElement.lang || "en"}">
 <head>
   <meta charset="UTF-8">
-  <title>Clinical Health Summary - ${options.patientName}</title>
+  <title>${tr("Clinical Health Summary - {0}", options.patientName)}</title>
   <style>
     @page { size: A4; margin: 15mm; }
     body { font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; color: #1E1B4B; padding: 24px; margin: 0; }
@@ -410,32 +410,32 @@ export function generatePrintableReportWindow(options: PrintableReportWindowOpti
   </style>
 </head>
 <body>
-  <button class="btn" onclick="window.print()">Print / Save PDF</button>
+  <button class="btn" onclick="window.print()">${tr("Print / Save PDF")}</button>
 
   <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #EDE9FE; padding-bottom: 16px; margin-bottom: 20px;">
     <div>
       <h1 style="margin: 0; font-size: 22px; color: #1E1B4B; font-weight: 900;">NurtureHer AI</h1>
-      <p style="margin: 0; font-size: 11px; color: #64748B; text-transform: uppercase; letter-spacing: 0.05em;">Clinical Decision Support Portal</p>
+      <p style="margin: 0; font-size: 11px; color: #64748B; text-transform: uppercase; letter-spacing: 0.05em;">${tr("Clinical Decision Support Portal")}</p>
     </div>
     <div style="text-align: right; font-size: 12px; color: #64748B;">
-      <div><strong>Date:</strong> ${formatDate(new Date())}</div>
-      <div><strong>Generated via:</strong> NurtureHer Telemetry Suite</div>
+      <div><strong>${tr("Date:")}</strong> ${formatDate(new Date())}</div>
+      <div><strong>${tr("Generated via:")}</strong> ${tr("NurtureHer Telemetry Suite")}</div>
     </div>
   </div>
 
   <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; background: #F8F7FF; border: 1px solid #EDE9FE; border-radius: 12px; padding: 14px; margin-bottom: 20px; font-size: 12px;">
-    <div><span style="font-size: 10px; text-transform: uppercase; color: #64748B; display: block;">Patient Name</span><strong>${options.patientName}</strong></div>
-    <div><span style="font-size: 10px; text-transform: uppercase; color: #64748B; display: block;">Age</span><strong>${options.patientAge ? `${options.patientAge} years` : "Unspecified"}</strong></div>
-    <div><span style="font-size: 10px; text-transform: uppercase; color: #64748B; display: block;">Status</span><strong>${options.pregnancyStage || "General Care"}</strong></div>
-    <div><span style="font-size: 10px; text-transform: uppercase; color: #64748B; display: block;">Emergency Contact</span><strong>${options.emergencyContact || "112"}</strong></div>
+    <div><span style="font-size: 10px; text-transform: uppercase; color: #64748B; display: block;">${tr("Patient Name")}</span><strong>${options.patientName}</strong></div>
+    <div><span style="font-size: 10px; text-transform: uppercase; color: #64748B; display: block;">${tr("Age")}</span><strong>${options.patientAge ? tr("{0} years", options.patientAge) : tr("Unspecified")}</strong></div>
+    <div><span style="font-size: 10px; text-transform: uppercase; color: #64748B; display: block;">${tr("Status")}</span><strong>${options.pregnancyStage || tr("General Care")}</strong></div>
+    <div><span style="font-size: 10px; text-transform: uppercase; color: #64748B; display: block;">${tr("Emergency Contact")}</span><strong>${options.emergencyContact || "112"}</strong></div>
   </div>
 
-  <h2 style="font-size: 15px; font-weight: 800; border-bottom: 1px solid #EDE9FE; padding-bottom: 6px; margin-bottom: 14px;">Evaluated Clinical Screenings & Reports (${options.reports.length})</h2>
+  <h2 style="font-size: 15px; font-weight: 800; border-bottom: 1px solid #EDE9FE; padding-bottom: 6px; margin-bottom: 14px;">${tr("Evaluated Clinical Screenings & Reports ({0})", options.reports.length)}</h2>
 
   ${reportsHtml}
 
   <div style="margin-top: 24px; border: 1px dashed #F59E0B; background: #FFFBEB; border-radius: 10px; padding: 12px; font-size: 11px; color: #78350F; line-height: 1.4;">
-    <strong>⚠️ Medical Disclaimer & Safety Protocol:</strong>
+    <strong>${tr("⚠️ Medical Disclaimer & Safety Protocol:")}</strong>
     ${options.disclaimer || defaultDisclaimer}
   </div>
 </body>
@@ -449,19 +449,19 @@ export function generatePrintableReportWindow(options: PrintableReportWindowOpti
 
 export function exportReportsToCsv(reports: Array<Record<string, unknown>>) {
   if (!reports.length) return;
-  const headers = ["Title", "Type", "Risk Level", "Score", "Date", "Status", "Recommendations"];
+  const headers = [tr("Title"), tr("Type"), tr("Risk Level"), tr("Score"), tr("Date"), tr("Status"), tr("Recommendations")];
   const rows = reports.map((r) => [
-    `"${String(r.title ?? "").replace(/"/g, '""')}"`,
-    `"${String(r.type ?? "").replace(/"/g, '""')}"`,
-    `"${String(r.risk_level ?? "").replace(/"/g, '""')}"`,
-    `"${String(r.score ?? "").replace(/"/g, '""')}"`,
+    `"${tr(String(r.title ?? "")).replace(/"/g, '""')}"`,
+    `"${tr(String(r.type ?? "")).replace(/"/g, '""')}"`,
+    `"${tr(String(r.risk_level ?? "")).replace(/"/g, '""')}"`,
+    `"${tr(String(r.score ?? "")).replace(/"/g, '""')}"`,
     `"${String(r.date ?? "").replace(/"/g, '""')}"`,
-    `"${String(r.status ?? "").replace(/"/g, '""')}"`,
-    `"${String(r.recommendations ?? "").replace(/"/g, '""')}"`,
+    `"${tr(String(r.status ?? "")).replace(/"/g, '""')}"`,
+    `"${tr(String(r.recommendations ?? "")).replace(/"/g, '""')}"`,
   ]);
 
   const csvContent = [headers.join(","), ...rows.map((row) => row.join(","))].join("\n");
-  const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+  const blob = new Blob(["\uFEFF", csvContent], { type: "text/csv;charset=utf-8;" });
   const url = URL.createObjectURL(blob);
   const link = document.createElement("a");
   link.setAttribute("href", url);
