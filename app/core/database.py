@@ -241,6 +241,14 @@ def ensure_sqlite_schema(sync_conn) -> None:
                 text("CREATE UNIQUE INDEX IF NOT EXISTS ix_care_alert_preferences_user_id ON care_alert_preferences (user_id)")
             )
 
+        # Notification center (migration 0020). create_all builds care_alert_events; it cannot add columns.
+        alert_cols = [c[1] for c in sync_conn.execute(text("PRAGMA table_info(care_alerts)")).fetchall()]
+        if "unassigned" not in alert_cols:
+            sync_conn.execute(text("ALTER TABLE care_alerts ADD COLUMN unassigned BOOLEAN NOT NULL DEFAULT 0"))
+        recipient_cols = [c[1] for c in sync_conn.execute(text("PRAGMA table_info(care_alert_recipients)")).fetchall()]
+        if "opened_at" not in recipient_cols:
+            sync_conn.execute(text("ALTER TABLE care_alert_recipients ADD COLUMN opened_at DATETIME NULL"))
+
         for tbl_name in ("chat_messages", "caregiver_chat_messages", "doctor_chat_messages"):
             if tbl_name in tables:
                 t_cols = [c[1] for c in sync_conn.execute(text(f"PRAGMA table_info({tbl_name})")).fetchall()]
