@@ -413,12 +413,15 @@ html { scroll-behavior: smooth; }
 @keyframes marq { to { transform: translateX(-50%); } }
 @keyframes blink { 50% { opacity: 0; } }
 .nh-landing a:focus-visible, .nh-landing button:focus-visible, .nh-landing input:focus-visible, .nh-landing select:focus-visible { outline: 3px solid #7A5FC4; outline-offset: 3px; }
+.nh-landing .navlinks { display: flex; }
 @media (max-width: 900px) {
   .nh-landing .navlinks, .nh-landing .loginlink { display: none; }
   .nh-landing .sec { padding: 28px 0; }
 }
 @media (max-width: 640px) {
   .nh-landing .brandtxt, .nh-landing .regbtn { display: none; }
+  .nh-landing .btn { height: auto !important; min-height: 44px; padding-block: 8px !important; white-space: normal; text-align: center; }
+  .nh-landing h1, .nh-landing h2 { overflow-wrap: anywhere; }
 }
 @media (prefers-reduced-motion: reduce) {
   .nh-landing .float, .nh-landing .marq, .nh-landing .cursor { animation: none; }

@@ -95,12 +95,12 @@ export function ReportsZone() {
   function getRiskBadge(risk: string) {
     const r = risk.toLowerCase();
     if (r === "high") {
-      return <span className="rounded-full bg-rose-100 px-3 py-1 text-xs font-black text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">{tr("HIGH RISK")}</span>;
+      return <span className="shrink-0 rounded-full bg-rose-100 px-3 py-1 text-xs font-black text-rose-700 dark:bg-rose-900/40 dark:text-rose-300">{tr("HIGH RISK")}</span>;
     }
     if (r === "moderate") {
-      return <span className="rounded-full bg-amber-100 px-3 py-1 text-xs font-black text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">{tr("MODERATE RISK")}</span>;
+      return <span className="shrink-0 rounded-full bg-amber-100 px-3 py-1 text-xs font-black text-amber-700 dark:bg-amber-900/40 dark:text-amber-300">{tr("MODERATE RISK")}</span>;
     }
-    return <span className="rounded-full bg-teal-100 px-3 py-1 text-xs font-black text-teal-700 dark:bg-teal-900/40 dark:text-teal-300">{tr("LOW RISK")}</span>;
+    return <span className="shrink-0 rounded-full bg-teal-100 px-3 py-1 text-xs font-black text-teal-700 dark:bg-teal-900/40 dark:text-teal-300">{tr("LOW RISK")}</span>;
   }
 
   return (
@@ -191,12 +191,12 @@ export function ReportsZone() {
         <div className="grid gap-4 md:grid-cols-2">
           {filteredReports.map((report) => (
             <Card key={report.id} className="relative overflow-hidden transition-all hover:shadow-glow">
-              <div className="flex items-start justify-between gap-3">
-                <div className="flex items-center gap-3">
+              <div className="flex flex-wrap items-start justify-between gap-3">
+                <div className="flex min-w-0 items-center gap-3">
                   <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-lavender-100 text-primary dark:bg-white/10">
                     <FileText className="h-5 w-5" />
                   </span>
-                  <div>
+                  <div className="min-w-0">
                     <Badge className="mb-1">{tr(report.type)}</Badge>
                     <h3 className="font-black text-ink dark:text-white">{tr(report.title)}</h3>
                     <p className="text-xs text-muted dark:text-white/50">{reportDate(report.date)}</p>
@@ -215,7 +215,7 @@ export function ReportsZone() {
                 )}
               </div>
 
-              <div className="mt-5 flex items-center justify-between border-t border-lavender-100 pt-4 dark:border-white/10">
+              <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-lavender-100 pt-4 dark:border-white/10">
                 <span className="text-xs font-semibold text-muted">{tr("Status: {0}", report.status)}</span>
                 <div className="flex items-center gap-2">
                   <Button

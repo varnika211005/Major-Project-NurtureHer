@@ -565,7 +565,7 @@ export function EducationLibraryPage() {
         </div>
 
         {activeTab === "offline" && (
-          <div className="flex items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-1.5">
             <span className="text-xs font-medium text-muted">{tr("Offline Filter:")}</span>
             {(["all", "videos", "articles"] as const).map((mode) => (
               <button

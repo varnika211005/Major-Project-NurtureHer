@@ -121,7 +121,7 @@ export function SiteHeader(props: SiteHeaderProps) {
             Nurture<span style={{ color: "var(--roseDeep)" }}>Her</span>
           </span>
         </a>
-        <nav className="navlinks" aria-label={menuLabel} style={{ flex: 1, display: "flex", justifyContent: "center", gap: 32 }}>
+        <nav className="navlinks" aria-label={menuLabel} style={{ flex: 1, justifyContent: "center", gap: 32 }}>
           {nav.map((n) => (
             <a key={n.href} className="navlink" href={n.href}>
               {n.label}

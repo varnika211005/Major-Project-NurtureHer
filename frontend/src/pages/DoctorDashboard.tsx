@@ -408,7 +408,7 @@ export function DoctorDashboard() {
                   />
                 </div>
 
-                <div className="flex rounded-xl bg-lavender-100/60 p-0.5">
+                <div className="flex flex-wrap rounded-xl bg-lavender-100/60 p-0.5">
                   {(["all", "high", "moderate", "low"] as const).map((lvl) => (
                     <button
                       key={lvl}

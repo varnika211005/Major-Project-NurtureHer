@@ -492,7 +492,7 @@ export function PPDPage() {
           <span className="font-bold">{tr("Clinical Care Standard:")}</span>{" "}{tr("The Edinburgh Postnatal Depression Scale (EPDS) is a 10-question screening questionnaire. Scores of 10 or above indicate elevated risk and warrant compassionate follow-up with a maternal mental health professional. Emergency crisis support is always available via 112.")}</div>
       </div>
 
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1fr)_400px]">
         <Card className="p-6">
           <SectionHeader title={t.ppd.formTitle} subtitle={t.ppd.formSubtitle} />
 
@@ -994,7 +994,7 @@ export function EmergencyPage() {
       {/* Helplines Directory */}
       <div className="mt-6 grid gap-4 sm:grid-cols-3">
         <Card className="border-lavender-100 p-5">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-black text-ink">{tr("National Emergency")}</h3>
             <Badge className="bg-rose-100 text-rose-700">{tr("24/7 Police & Fire")}</Badge>
           </div>
@@ -1004,7 +1004,7 @@ export function EmergencyPage() {
         </Card>
 
         <Card className="border-lavender-100 p-5">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-black text-ink">{tr("Ambulance Service")}</h3>
               <Badge className="bg-warning/15 text-orange-700 dark:text-orange-300">{tr("Medical Transit")}</Badge>
             </div>
@@ -1014,7 +1014,7 @@ export function EmergencyPage() {
         </Card>
 
         <Card className="border-lavender-100 p-5">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <h3 className="text-sm font-black text-ink">{tr("Maternal Health Helpline")}</h3>
             <Badge className="bg-emerald-100 text-emerald-700">{tr("Tele-triage")}</Badge>
           </div>
