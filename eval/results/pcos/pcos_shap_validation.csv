@@ -1,0 +1,2 @@
+samples_checked,max_abs_diff_vs_shap,mean_abs_diff_vs_shap,max_additivity_error
+100,1.609823385706477e-15,6.093736626411327e-16,2.220446049250313e-16

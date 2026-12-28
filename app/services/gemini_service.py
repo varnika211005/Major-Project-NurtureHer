@@ -240,6 +240,32 @@ class GeminiService:
             log_label=f"Gemini text translation (->{target_language})",
         )
 
+    async def translate_markdown(self, text: str, target_language: str) -> str | None:
+        """Translate an English Markdown article section, keeping its structure. Used for the library (E1)."""
+        if not self.is_configured:
+            return None
+        target_name = {"kn": "Kannada", "hi": "Hindi", "ta": "Tamil", "te": "Telugu", "ml": "Malayalam"}.get(target_language)
+        if not target_name:
+            return None
+        instruction = (
+            f"Translate the following maternal health article section from English into {target_name}.\n"
+            "Rules:\n"
+            "- Keep the Markdown structure exactly: the same headings (#, ##), list items (-, 1.), bold markers (**), "
+            "blank lines and line breaks, in the same order.\n"
+            "- Translate the meaning faithfully. Keep medical terms accurate; you may keep a common English medical term "
+            "in brackets after the translation.\n"
+            "- Keep numbers, units, dates, phone numbers, URLs and abbreviations (e.g. CBC, TSH, EPDS) unchanged.\n"
+            "- Do not add, remove or summarise anything. Reply with only the translated Markdown.\n\n"
+            f"{text}"
+        )
+        return await self._post_generate_content(
+            instruction,
+            temperature=0.0,
+            max_output_tokens=8192,
+            timeout=60.0,
+            log_label=f"Gemini article translation (->{target_language})",
+        )
+
     def _fallback_response(self, prompt: str, language: str) -> str:
         retrieved_section = ""
         user_section = ""

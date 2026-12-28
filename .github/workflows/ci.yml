@@ -37,6 +37,15 @@ jobs:
         run: pip install -r requirements.txt
       - name: Lint
         run: ruff check .
+      - name: Migrations apply on an empty Postgres
+        env:
+          PGPASSWORD: nurtureher
+          # Plain postgres:// on purpose: exercises the automatic asyncpg/sync URL rewrite.
+          DATABASE_URL: postgres://nurtureher:nurtureher@localhost:5432/nurtureher_migrations
+        run: |
+          psql -h localhost -U nurtureher -d nurtureher_test -c "CREATE DATABASE nurtureher_migrations"
+          alembic upgrade head
+          test "$(alembic current 2>/dev/null | grep -c '(head)')" = "1"
       - name: Test
         env:
           DATABASE_URL: postgresql+asyncpg://nurtureher:nurtureher@localhost:5432/nurtureher_test

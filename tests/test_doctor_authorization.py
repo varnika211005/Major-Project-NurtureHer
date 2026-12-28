@@ -279,3 +279,26 @@ async def test_authentication_role_and_admin_access_policy(doctor_api):
     assert roster.status_code == 200
     assert {row["id"] for row in roster.json()} == {str(patient_a.id), str(patient_b.id), str(mother.id)}
     assert (await client.get(f"/api/v1/doctor/patients/{patient_b.id}/timeline")).status_code == 200
+
+
+@pytest.mark.asyncio
+async def test_pcos_top_factors_need_risk_and_wellness_consent(doctor_api):
+    client, session_factory, current_user = doctor_api
+    doctor_a, _, patient_a, _, access_a, _ = await create_doctor_pair(session_factory)
+    factors = '[{"feature": "Hair growth", "value": 1.0, "shap_value": 0.14}]'
+    async with session_factory() as db:
+        db.add(PCOSPrediction(user_id=patient_a.id, risk_level=RiskLevel.HIGH, probability=0.8,
+                              recommendations="Private recommendation", top_factors=factors))
+        await db.commit()
+    current_user["user"] = doctor_a
+
+    shared = (await client.get(f"/api/v1/doctor/patients/{patient_a.id}/timeline")).json()
+    assert shared["pcos_screenings"][0]["top_factors"] == [{"feature": "Hair growth", "value": 1.0, "shap_value": 0.14}]
+
+    async with session_factory() as db:
+        access = await db.get(CareCircleAccess, access_a.id)
+        access.share_wellness_summary = False
+        await db.commit()
+    risk_only = (await client.get(f"/api/v1/doctor/patients/{patient_a.id}/timeline")).json()
+    assert risk_only["pcos_screenings"][0]["risk_level"] == "high"
+    assert risk_only["pcos_screenings"][0]["top_factors"] is None

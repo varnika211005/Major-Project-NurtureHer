@@ -40,10 +40,12 @@ from app.models.pcos import PCOSPrediction
 from app.models.ppd import PPDAssessment
 from app.models.user import MotherProfile, User
 from app.models.wellness import Cycle, Mood, Symptom
+from app.services.care_alerts import raise_alert_safely
 from app.services.escalation import escalate_from_chat
 from app.services.gemini_service import GeminiService
 from app.services.knowledge_retriever import RetrievedChunk, get_knowledge_retriever
-from app.services.safety import detect_urgent_symptoms, urgent_response
+from app.services.safety import urgent_response
+from app.services.safety_classifier import assess_message_safety
 from app.services.translation_service import TranslationService
 from app.services.triage import TriageLevel, triage_message
 
@@ -164,6 +166,25 @@ def _format_chunks_for_prompt(chunks: list[RetrievedChunk]) -> str:
         loc = f"Page {ch.page}" if ch.page else (ch.section or "Clinical reference")
         parts.append(f"[Excerpt {i}] {ch.title} ({ch.publisher}, {loc}):\n{ch.text[:900]}")
     return "\n\n".join(parts)
+
+
+MOTHER_ROLE_INSTRUCTION = (
+    "You are NurtureHer's compassionate Women's & Maternal Health Companion for a mother.\n"
+    "Rules:\n"
+    "- Answer medical, women's health, maternal/postpartum recovery, PCOS, PPD/mental health, nutrition, "
+    "and everyday health/wellness questions (such as 'Why am I tired today?', sleep, hydration, pain, stress).\n"
+    "- Use the mother's personal health snapshot naturally if relevant (or if she asks about her own logs).\n"
+    "- Politely decline purely unrelated non-health topics (like coding, sports scores, entertainment).\n"
+    "- Never diagnose definitively; use supportive, practical language and advise consulting a clinician for persistent/worsening symptoms.\n"
+    "- Do NOT output raw chunk IDs like '[curated-ppd-01]' in prose."
+)
+
+
+def mother_context_block(personal_snapshot: str, chunks: list[RetrievedChunk]) -> str:
+    return (
+        f"Mother's personal health records:\n{personal_snapshot}\n\n"
+        f"Medical knowledge excerpts:\n{_format_chunks_for_prompt(chunks)}"
+    )
 
 
 class AIChatEngine:
@@ -430,6 +451,7 @@ class AIChatEngine:
         person: User,
         *,
         include_mood_symptom: bool = True,
+        include_mood_note: bool = False,
         include_screenings: bool = True,
         include_cycle: bool = True,
         include_profile: bool = True,
@@ -456,14 +478,23 @@ class AIChatEngine:
             if ppd:
                 lines.append(f"Latest PPD (EPDS) screening: score={ppd.epds_score}/30, risk={ppd.risk_level.value}, sentiment={ppd.sentiment}")
         if include_mood_symptom:
-            mood = await self.db.scalar(
-                select(Mood).where(Mood.user_id == person.id).order_by(desc(Mood.created_at)).limit(1)
+            mood = (
+                await self.db.execute(
+                    select(Mood.mood).where(Mood.user_id == person.id).order_by(desc(Mood.created_at)).limit(1)
+                )
+            ).first()
+            # Older mood notes hold copied journal text, even if that entry was edited or deleted since.
+            # The note is only read for the mother herself, never for a doctor or caregiver.
+            note = (
+                await self.db.scalar(select(Mood.note).where(Mood.user_id == person.id).order_by(desc(Mood.created_at)).limit(1))
+                if include_mood_note
+                else None
             )
             symptom = await self.db.scalar(
                 select(Symptom).where(Symptom.user_id == person.id).order_by(desc(Symptom.created_at)).limit(1)
             )
             if mood:
-                note_part = f" (note: {mood.note})" if mood.note else ""
+                note_part = f" (note: {note})" if note else ""
                 lines.append(f"Latest mood check-in: {mood.mood.value}{note_part}")
             if symptom:
                 active = [
@@ -596,9 +627,13 @@ class AIChatEngine:
             user=user, role="mother", first_message=message, session_id=session_id
         )
 
-        # 1. Deterministic safety gate + triage (never delayed by retrieval or LLM)
-        urgent_kind = detect_urgent_symptoms(message) or detect_urgent_symptoms(english_query)
-        triage = triage_message(english_query) if urgent_kind is None else triage_message(message if detect_urgent_symptoms(message) else english_query)
+        # 1. Safety: deterministic keyword gate first (decides alone when it matches), then the
+        #    second-stage classifier, which fails safe to urgent if it is configured but unavailable.
+        verdict = await assess_message_safety(message, english_query, self.gemini)
+        urgent_kind = verdict.kind
+        if verdict.source != "keyword":
+            logger.info("Safety decision source=%s detail=%s urgent=%s", verdict.source, verdict.detail, verdict.is_urgent)
+        triage = triage_message(english_query)
 
         if urgent_kind is not None:
             reply_text = urgent_response(urgent_kind, target_lang)
@@ -614,6 +649,7 @@ class AIChatEngine:
             self.db.add(row)
             await self.db.commit()
             await self.db.refresh(row)
+            reply_id = row.id  # kept separately: a failed escalation may expire the ORM row
             try:
                 await escalate_from_chat(
                     self.db,
@@ -624,7 +660,12 @@ class AIChatEngine:
                 )
             except Exception as exc:
                 logger.warning("Chat urgent escalation failed for user=%s: %s", user.id, exc)
-            return self._row_to_reply(row, role="mother", fallback_session_id=sess.id)
+            reply = self._row_to_reply(row, role="mother", fallback_session_id=sess.id)
+            # Live care-team pop-up (E4); reuses the gate's verdict and never blocks the reply.
+            await raise_alert_safely(
+                self.db, mother=user, alert_type=urgent_kind, source="chat", chat_message_id=reply_id
+            )
+            return reply
 
         # 2. Scope guard & conversational greeting handling
         if _is_greeting_only(english_query):
@@ -669,24 +710,12 @@ class AIChatEngine:
 
         # 3. Retrieve corpus + mother's personal wellness logs + current session memory
         chunks = self.retriever.retrieve(english_query, audience="all", top_k=4)
-        personal_snapshot = await self._build_person_health_snapshot(user)
+        personal_snapshot = await self._build_person_health_snapshot(user, include_mood_note=True)
         history_turns = await self._recent_session_turns(role="mother", user_id=user.id, session_id=sess.id)
 
         reply_text = await self._generate_grounded_reply(
-            role_instruction=(
-                "You are NurtureHer's compassionate Women's & Maternal Health Companion for a mother.\n"
-                "Rules:\n"
-                "- Answer medical, women's health, maternal/postpartum recovery, PCOS, PPD/mental health, nutrition, "
-                "and everyday health/wellness questions (such as 'Why am I tired today?', sleep, hydration, pain, stress).\n"
-                "- Use the mother's personal health snapshot naturally if relevant (or if she asks about her own logs).\n"
-                "- Politely decline purely unrelated non-health topics (like coding, sports scores, entertainment).\n"
-                "- Never diagnose definitively; use supportive, practical language and advise consulting a clinician for persistent/worsening symptoms.\n"
-                "- Do NOT output raw chunk IDs like '[curated-ppd-01]' in prose."
-            ),
-            context_block=(
-                f"Mother's personal health records:\n{personal_snapshot}\n\n"
-                f"Medical knowledge excerpts:\n{_format_chunks_for_prompt(chunks)}"
-            ),
+            role_instruction=MOTHER_ROLE_INSTRUCTION,
+            context_block=mother_context_block(personal_snapshot, chunks),
             history_turns=history_turns,
             user_message=message,
             target_lang=target_lang,
@@ -747,12 +776,12 @@ class AIChatEngine:
 
         if _is_greeting_only(english_query):
             greeting_fallback = (
-                f"Hello {caregiver.name.split()[0]}! I'm your NurtureHer Care Companion Assistant. "
+                f"Hello {caregiver.name.split()[0]}! I'm Care Companion AI, your NurtureHer assistant. "
                 "Ask me any medical, maternal recovery, or newborn care question, or ask how your connected mother is doing."
             )
             reply_text = await self._generate_grounded_reply(
                 role_instruction=(
-                    "You are NurtureHer's supportive Caregiver Companion. "
+                    "You are Care Companion AI, NurtureHer's supportive assistant for caregivers. "
                     "The caregiver just greeted you. Reply briefly and warmly, and invite them to ask maternal/newborn care or connected-mother questions."
                 ),
                 context_block=f"Caregiver first name: {caregiver.name.split()[0]}",
@@ -787,7 +816,7 @@ class AIChatEngine:
 
         if _is_clearly_non_medical(english_query):
             refusal_en = (
-                "I'm the NurtureHer Caregiver Companion. I can answer medical, maternal/postpartum care, "
+                "I'm Care Companion AI from NurtureHer. I can answer medical, maternal/postpartum care, "
                 "and newborn-support questions, as well as permitted updates about your connected mother."
             )
             reply_text = refusal_en if target_lang == "en" else ((await self.gemini.translate_text(refusal_en, target_lang)) or refusal_en)
@@ -907,7 +936,7 @@ class AIChatEngine:
 
         reply_text = await self._generate_grounded_reply(
             role_instruction=(
-                "You are NurtureHer's Caregiver Companion assisting a mother's family member or caregiver.\n"
+                "You are Care Companion AI, NurtureHer's assistant for a mother's family member or caregiver.\n"
                 "Rules:\n"
                 "- Answer medical, maternal/postpartum care, red-flag warning signs, emotional support, and newborn questions accurately.\n"
                 "- If a connected mother's permitted snapshot is included and the user asks about her, summarize ONLY what her CareCircle permissions allow.\n"

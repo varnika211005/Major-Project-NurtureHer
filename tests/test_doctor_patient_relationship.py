@@ -331,6 +331,8 @@ async def test_carecircle_granular_consent_enforced_with_doctor_assignment(docto
 
     current_user["user"] = doc
     # Doctor has clinical assignment, but NO CareCircle chat history consent
+    timeline = await client.get(f"/api/v1/doctor/patients/{pat.id}/timeline")
+    assert timeline.json()["chat_history_shared"] is False
     chat_res = await client.get(f"/api/v1/doctor/patients/{pat.id}/chat-history")
     assert chat_res.status_code == 403
     assert "not consented" in chat_res.json()["detail"]
@@ -352,6 +354,8 @@ async def test_carecircle_granular_consent_enforced_with_doctor_assignment(docto
         )
         await db.commit()
 
+    timeline = await client.get(f"/api/v1/doctor/patients/{pat.id}/timeline")
+    assert timeline.json()["chat_history_shared"] is True
     chat_res_ok = await client.get(f"/api/v1/doctor/patients/{pat.id}/chat-history")
     assert chat_res_ok.status_code == 200
 

@@ -1,9 +1,12 @@
+import { tr } from "@/i18n/tr";
+import { useTr } from "@/i18n/useTr";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { ReactNode } from "react";
 import { X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 
 export function Sheet({ trigger, title, children }: { trigger: ReactNode; title: string; children: ReactNode }) {
+  useTr();
   return (
     <DialogPrimitive.Root>
       <DialogPrimitive.Trigger asChild>{trigger}</DialogPrimitive.Trigger>
@@ -13,7 +16,7 @@ export function Sheet({ trigger, title, children }: { trigger: ReactNode; title:
           <div className="flex items-center justify-between">
             <DialogPrimitive.Title className="text-xl font-black text-ink">{title}</DialogPrimitive.Title>
             <DialogPrimitive.Close asChild>
-              <Button variant="ghost" className="h-10 w-10 px-0" aria-label="Close panel">
+              <Button variant="ghost" className="h-10 w-10 px-0" aria-label={tr("Close panel")}>
                 <X className="h-5 w-5" />
               </Button>
             </DialogPrimitive.Close>

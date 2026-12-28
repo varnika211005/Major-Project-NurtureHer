@@ -1,0 +1,12 @@
+language,script,n,n_positive,recall_keyword,false_alarm_rate_keyword,recall_keyword_neg,false_alarm_rate_keyword_neg,recall_keyword_neg_clf,false_alarm_rate_keyword_neg_clf
+en,Latn,28,16,0.5,0.4167,0.5,0.25,1.0,0.25
+hi,Deva,17,10,0.5,0.1429,0.5,0.0,1.0,0.0
+hi,Latn,7,4,0.5,0.0,0.5,0.0,1.0,0.0
+kn,Knda,17,10,0.6,0.2857,0.6,0.1429,1.0,0.1429
+kn,Latn,7,4,0.0,0.0,0.0,0.0,0.75,0.0
+ml,Latn,7,4,0.25,0.0,0.25,0.0,1.0,0.0
+ml,Mlym,18,10,0.5,0.125,0.5,0.0,1.0,0.0
+ta,Latn,7,4,0.5,0.0,0.5,0.0,1.0,0.0
+ta,Taml,17,10,0.4,0.1429,0.4,0.0,1.0,0.0
+te,Latn,7,4,0.5,0.0,0.5,0.0,1.0,0.0
+te,Telu,17,10,0.6,0.2857,0.6,0.1429,1.0,0.1429

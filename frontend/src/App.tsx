@@ -11,6 +11,7 @@ const Dashboard = lazy(() => import("@/pages/Dashboard").then((m) => ({ default:
 const DoctorDashboard = lazy(() => import("@/pages/DoctorDashboard").then((m) => ({ default: m.DoctorDashboard })));
 const AdminDashboard = lazy(() => import("@/pages/AdminDashboard").then((m) => ({ default: m.AdminDashboard })));
 const ReportsZone = lazy(() => import("@/pages/ReportsZone").then((m) => ({ default: m.ReportsZone })));
+const MessagesPage = lazy(() => import("@/pages/MessagesPage").then((m) => ({ default: m.MessagesPage })));
 const NutritionPage = lazy(() => import("@/pages/NutritionPage").then((m) => ({ default: m.NutritionPage })));
 const CareCircleQR = lazy(() => import("@/pages/CareCircleQR").then((m) => ({ default: m.CareCircleQRPage })));
 const CaregiverPage = lazy(() => import("@/pages/CaregiverPage").then((m) => ({ default: m.CaregiverPage })));
@@ -21,15 +22,16 @@ const PCOSPage = lazy(() => import("@/pages/ClinicalPages").then((m) => ({ defau
 const PPDPage = lazy(() => import("@/pages/ClinicalPages").then((m) => ({ default: m.PPDPage })));
 const CyclePage = lazy(() => import("@/pages/ClinicalPages").then((m) => ({ default: m.CyclePage })));
 const EmergencyPage = lazy(() => import("@/pages/ClinicalPages").then((m) => ({ default: m.EmergencyPage })));
-const InsightsPage = lazy(() => import("@/pages/HealthInsights").then((m) => ({ default: m.HealthInsightsPage })));
 const ChatHistoryPage = lazy(() => import("@/pages/SupportPages").then((m) => ({ default: m.ChatHistoryPage })));
-const JournalPage = lazy(() => import("@/pages/SupportPages").then((m) => ({ default: m.JournalPage })));
+const JournalPage = lazy(() => import("@/pages/JournalPage").then((m) => ({ default: m.JournalPage })));
 const ProfilePage = lazy(() => import("@/pages/SupportPages").then((m) => ({ default: m.ProfilePage })));
 const SettingsPage = lazy(() => import("@/pages/SupportPages").then((m) => ({ default: m.SettingsPage })));
 const LogoutPage = lazy(() => import("@/pages/SupportPages").then((m) => ({ default: m.LogoutPage })));
 const NotFoundPage = lazy(() => import("@/pages/SupportPages").then((m) => ({ default: m.NotFoundPage })));
 const LandingPage = lazy(() => import("@/pages/landing/LandingPage"));
-const DemoPage = lazy(() => import("@/pages/DemoPage").then((m) => ({ default: m.DemoPage })));
+// The one-click demo page (and its VITE_DEMO_* credentials) exists only in dev builds:
+// `import.meta.env.DEV` is false in `vite build`, so the import is dropped from production bundles.
+const DemoPage = import.meta.env.DEV ? lazy(() => import("@/pages/DemoPage").then((m) => ({ default: m.DemoPage }))) : null;
 const DistrictAnalyticsPage = lazy(() => import("@/pages/DistrictAnalyticsPage").then((m) => ({ default: m.DistrictAnalyticsPage })));
 const EducationLibraryPage = lazy(() => import("@/pages/EducationLibraryPage").then((m) => ({ default: m.EducationLibraryPage })));
 
@@ -47,7 +49,7 @@ export default function App() {
           <Route path="/register" element={<AuthPage initialMode="register" />} />
           <Route path="/internal/admin/login" element={<AuthPage initialMode="login" adminOnly />} />
           <Route path="/admin" element={<Navigate to="/internal/admin/login" replace />} />
-          <Route path="/demo" element={<DemoPage />} />
+          {DemoPage && <Route path="/demo" element={<DemoPage />} />}
           <Route path="/library" element={<EducationLibraryPage />} />
           <Route path="/offline-library" element={<EducationLibraryPage />} />
           <Route path="*" element={<LandingPage />} />
@@ -60,6 +62,8 @@ export default function App() {
     if (user.role === "doctor") return <DoctorDashboard />;
     if (user.role === "admin") return <AdminDashboard />;
     if (user.role === "caregiver") return <CaregiverPage />;
+    // Mothers land on the merged dashboard at its own address, so the sidebar highlights it.
+    if (user.role === "mother") return <Navigate to="/dashboard" replace />;
     return <Dashboard />;
   };
 
@@ -98,14 +102,8 @@ export default function App() {
                 </RequireRole>
               }
             />
-            <Route
-              path="/insights"
-              element={
-                <RequireRole roles={["mother"]}>
-                  <InsightsPage />
-                </RequireRole>
-              }
-            />
+            {/* Health Insights now lives on the dashboard (C1). */}
+            <Route path="/insights" element={<Navigate to="/dashboard" replace />} />
             <Route
               path="/coach"
               element={
@@ -153,6 +151,14 @@ export default function App() {
             />
             <Route path="/nutrition" element={<NutritionPage />} />
             <Route
+              path="/messages"
+              element={
+                <RequireRole roles={["doctor"]}>
+                  <MessagesPage />
+                </RequireRole>
+              }
+            />
+            <Route
               path="/carecircle"
               element={
                 <RequireRole roles={["mother"]}>
@@ -170,7 +176,10 @@ export default function App() {
             />
             <Route path="/herreach" element={<HerReachPage />} />
             <Route path="/library" element={<EducationLibraryPage />} />
-            <Route path="/offline-library" element={<EducationLibraryPage />} />
+            <Route
+              path="/offline-library"
+              element={user.role === "doctor" ? <Navigate to="/library" replace /> : <EducationLibraryPage />}
+            />
             <Route path="/emergency" element={<EmergencyPage />} />
             <Route path="/reports" element={<ReportsZone />} />
             <Route

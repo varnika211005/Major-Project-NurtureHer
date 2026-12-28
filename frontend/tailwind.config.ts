@@ -70,6 +70,18 @@ export default {
       borderRadius: {
         card: "32px",
       },
+      keyframes: {
+        "soft-fade": { from: { opacity: "0" } },
+        // Subtle sidebar logo slide (A4); only applied through `motion-safe:`.
+        "logo-slide": {
+          from: { opacity: "0.55", transform: "translateX(-6px)" },
+          to: { opacity: "1", transform: "translateX(0)" },
+        },
+      },
+      animation: {
+        "soft-fade": "soft-fade 300ms ease-out backwards",
+        "logo-slide": "logo-slide 250ms ease-out both",
+      },
       boxShadow: {
         glow: "0 22px 54px -34px rgb(var(--nh-glow, 201 133 120) / 0.55)",
         card: "0 30px 60px -36px rgb(var(--nh-glow, 201 133 120) / 0.42)",

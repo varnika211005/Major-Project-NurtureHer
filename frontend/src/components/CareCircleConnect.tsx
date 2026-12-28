@@ -1,7 +1,10 @@
+import { msg, tr } from "@/i18n/tr";
+import { useTr } from "@/i18n/useTr";
 import type { IScannerControls } from "@zxing/browser";
 import { Camera, LoaderCircle, QrCode, Upload, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { api } from "@/lib/api";
+import { decodeQrImageFile, QR_DECODE_HINTS } from "@/lib/careCircleQr";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 
@@ -25,23 +28,23 @@ type ConnectState =
   | "camera-unavailable";
 
 const stateMessages: Record<ConnectState, string> = {
-  idle: "Scan the mother's CareCircle QR code or upload its image. Her approval is required before any shared information can be viewed.",
-  "starting-camera": "Starting your camera…",
-  scanning: "Camera is active. Point it at the mother's QR code.",
-  decoding: "Reading QR image locally…",
-  submitting: "Verifying the QR with NurtureHer…",
-  "checking-status": "Checking the request with NurtureHer…",
-  pending: "Request sent. The mother must approve it before any shared information is available.",
-  "pending-after-revocation": "Previous access was revoked. A new request is waiting for the mother's explicit approval; no shared information is available yet.",
-  approved: "This connection is approved. Only information the mother chose to share can be viewed.",
-  "approved-refresh-failed": "The connection is approved, but its permitted summary could not be refreshed. Use Mother's Permitted Status to retry.",
-  rejected: "The mother declined this access request. No health information is available.",
-  revoked: "The mother revoked this access. No health information is available.",
-  invalid: "This image does not contain a readable CareCircle QR code.",
-  expired: "This CareCircle QR code has expired. Ask the mother to display a current code.",
-  "invalid-token": "The QR code or access key is invalid. Check it and try again.",
-  "permission-denied": "Camera permission was denied. Allow camera access in your browser settings or upload the QR image instead.",
-  "camera-unavailable": "A camera is unavailable or blocked by this browser. Upload the QR image instead.",
+  idle: msg("Scan the mother's CareCircle QR code or upload its image. Her approval is required before any shared information can be viewed."),
+  "starting-camera": msg("Starting your camera…"),
+  scanning: msg("Camera is active. Point it at the mother's QR code."),
+  decoding: msg("Reading QR image locally…"),
+  submitting: msg("Verifying the QR with NurtureHer…"),
+  "checking-status": msg("Checking the request with NurtureHer…"),
+  pending: msg("Request sent. The mother must approve it before any shared information is available."),
+  "pending-after-revocation": msg("Previous access was revoked. A new request is waiting for the mother's explicit approval; no shared information is available yet."),
+  approved: msg("This connection is approved. Only information the mother chose to share can be viewed."),
+  "approved-refresh-failed": msg("The connection is approved, but its permitted summary could not be refreshed. Use Mother's Permitted Status to retry."),
+  rejected: msg("The mother declined this access request. No health information is available."),
+  revoked: msg("The mother revoked this access. No health information is available."),
+  invalid: msg("This image does not contain a readable CareCircle QR code."),
+  expired: msg("This CareCircle QR code has expired. Ask the mother to display a current code."),
+  "invalid-token": msg("The QR code or access key is invalid. Check it and try again."),
+  "permission-denied": msg("Camera permission was denied. Allow camera access in your browser settings or upload the QR image instead."),
+  "camera-unavailable": msg("A camera is unavailable or blocked by this browser. Upload the QR image instead."),
 };
 
 function extractToken(decodedText: string): string | null {
@@ -62,6 +65,7 @@ function extractToken(decodedText: string): string | null {
 }
 
 export function CareCircleConnect({ onApproved }: { onApproved: (accessId: string) => Promise<void> }) {
+  useTr();
   const videoRef = useRef<HTMLVideoElement>(null);
   const controlsRef = useRef<IScannerControls | null>(null);
   const cameraStreamRef = useRef<MediaStream | null>(null);
@@ -174,8 +178,13 @@ export function CareCircleConnect({ onApproved }: { onApproved: (accessId: strin
     setState("starting-camera");
     try {
       const { BrowserQRCodeReader } = await import("@zxing/browser");
-      const reader = new BrowserQRCodeReader();
-      const controls = await reader.decodeFromVideoDevice(undefined, videoElement, (result, _error, scannerControls) => {
+      const reader = new BrowserQRCodeReader(QR_DECODE_HINTS as ConstructorParameters<typeof BrowserQRCodeReader>[0]);
+      // Rear camera at a moderate resolution: full-resolution frames blur each module across
+      // many pixels and zxing's binarizer then misses the code.
+      const constraints: MediaStreamConstraints = {
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 1280 }, height: { ideal: 720 } },
+      };
+      const controls = await reader.decodeFromConstraints(constraints, videoElement, (result, _error, scannerControls) => {
         if (result && !processingRef.current) {
           scannerControls.stop();
           void submitDecodedText(result.getText());
@@ -200,24 +209,25 @@ export function CareCircleConnect({ onApproved }: { onApproved: (accessId: strin
     if (!file) return;
     stopCamera();
     const extension = file.name.toLowerCase().split(".").pop();
-    const allowed = new Set(["png", "jpg", "jpeg", "webp"]);
-    const allowedTypes = new Set(["image/png", "image/jpeg", "image/webp"]);
+    const allowed = new Set(["png", "jpg", "jpeg", "webp", "heic", "heif"]);
+    const allowedTypes = new Set(["image/png", "image/jpeg", "image/webp", "image/heic", "image/heif"]);
     if (!extension || !allowed.has(extension) || (file.type && !allowedTypes.has(file.type))) {
       setState("invalid");
       return;
     }
 
     setState("decoding");
-    const imageUrl = URL.createObjectURL(file);
+    let decoded: string | null = null;
     try {
-      const { BrowserQRCodeReader } = await import("@zxing/browser");
-      const result = await new BrowserQRCodeReader().decodeFromImageUrl(imageUrl);
-      await submitDecodedText(result.getText());
+      decoded = await decodeQrImageFile(file);
     } catch {
-      setState("invalid");
-    } finally {
-      URL.revokeObjectURL(imageUrl);
+      decoded = null;
     }
+    if (!decoded) {
+      setState("invalid");
+      return;
+    }
+    await submitDecodedText(decoded);
   }
 
   const busy = state === "starting-camera" || state === "decoding" || state === "submitting" || state === "checking-status";
@@ -226,24 +236,20 @@ export function CareCircleConnect({ onApproved }: { onApproved: (accessId: strin
       <div className="flex items-start gap-3">
         <QrCode className="mt-1 h-5 w-5 shrink-0 text-primary" />
         <div>
-          <h2 className="text-lg font-black text-ink">Connect to Mother</h2>
-          <p className="mt-1 text-xs leading-5 text-muted">
-            Scan her CareCircle QR with your camera or choose an image. The QR is decoded on this device; its token is verified by NurtureHer.
-          </p>
+          <h2 className="text-lg font-black text-ink">{tr("Connect to Mother")}</h2>
+          <p className="mt-1 text-xs leading-5 text-muted">{tr("Scan her CareCircle QR with your camera or choose an image. The QR is decoded on this device; its token is verified by NurtureHer.")}</p>
         </div>
       </div>
 
       <div className="mt-5 grid gap-3 sm:grid-cols-2">
         <Button type="button" disabled={busy || state === "scanning"} onClick={() => void startCamera()}>
           <Camera className="mr-2 h-4 w-4" />
-          {state === "scanning" ? "Camera scanning…" : "Scan with camera"}
+          {state === "scanning" ? tr("Camera scanning…") : tr("Scan with camera")}
         </Button>
         <label className={`inline-flex min-h-11 cursor-pointer items-center justify-center rounded-2xl border border-lavender-200 bg-surface px-4 py-2 text-sm font-bold text-ink transition hover:bg-lavender-50 ${busy ? "pointer-events-none opacity-50" : ""}`}>
-          <Upload className="mr-2 h-4 w-4" />
-          Upload QR image
-          <input
+          <Upload className="mr-2 h-4 w-4" />{tr("Upload QR image")}<input
             type="file"
-            accept="image/png,image/jpeg,image/webp"
+            accept="image/png,image/jpeg,image/webp,image/heic,image/heif"
             className="sr-only"
             disabled={busy}
             onChange={(event) => {
@@ -266,9 +272,7 @@ export function CareCircleConnect({ onApproved }: { onApproved: (accessId: strin
           void submitToken(scannedToken);
         }}
       >
-        <label htmlFor="carecircle-manual-token" className="block text-xs font-bold text-muted">
-          Or enter the mother's CareCircle access key
-        </label>
+        <label htmlFor="carecircle-manual-token" className="block text-xs font-bold text-muted">{tr("Or enter the mother's CareCircle access key")}</label>
         <div className="flex flex-col gap-2 sm:flex-row">
           <input
             id="carecircle-manual-token"
@@ -277,30 +281,25 @@ export function CareCircleConnect({ onApproved }: { onApproved: (accessId: strin
             autoComplete="off"
             spellCheck={false}
             className="min-h-11 min-w-0 flex-1 rounded-2xl border border-lavender-200 bg-surface px-4 text-sm text-ink outline-none focus:border-primary"
-            placeholder="Paste secure access key"
+            placeholder={tr("Paste secure access key")}
           />
-          <Button type="submit" disabled={busy || !manualToken.trim()}>
-            Verify access key
-          </Button>
+          <Button type="submit" disabled={busy || !manualToken.trim()}>{tr("Verify access key")}</Button>
         </div>
       </form>
 
       {(state === "pending" || state === "pending-after-revocation") && requestId && (
-        <Button type="button" variant="secondary" className="mt-3 w-full sm:w-auto" disabled={busy} onClick={() => void checkRequestStatus()}>
-          Check request status
-        </Button>
+        <Button type="button" variant="secondary" className="mt-3 w-full sm:w-auto" disabled={busy} onClick={() => void checkRequestStatus()}>{tr("Check request status")}</Button>
       )}
 
       <div className={`relative mt-4 overflow-hidden rounded-2xl bg-black ${state === "scanning" || state === "starting-camera" ? "" : "hidden"}`}>
           <video ref={videoRef} className="max-h-80 w-full object-cover" muted playsInline />
           <Button type="button" variant="secondary" className="absolute right-3 top-3" onClick={() => { stopCamera(); setState("idle"); }}>
-            <X className="mr-1 h-4 w-4" /> Stop camera
-          </Button>
+            <X className="mr-1 h-4 w-4" />{" "}{tr("Stop camera")}</Button>
       </div>
 
       <p role="status" aria-live="polite" className={`mt-4 rounded-xl p-3 text-sm ${state === "invalid" || state === "expired" || state === "rejected" || state === "revoked" || state === "permission-denied" || state === "camera-unavailable" || state === "approved-refresh-failed" ? "bg-rose-50 text-rose-800" : "bg-lavender-50 text-ink"}`}>
         {busy && <LoaderCircle className="mr-2 inline h-4 w-4 animate-spin" />}
-        {stateMessages[state]}
+        {tr(stateMessages[state])}
       </p>
     </Card>
   );

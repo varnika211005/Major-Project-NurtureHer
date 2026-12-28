@@ -16,6 +16,7 @@ from app.models.pcos import PCOSPrediction
 from app.models.ppd import PPDAssessment
 from app.models.user import MotherProfile, User
 from app.models.wellness import Mood, Symptom
+from app.services.messaging import sync_mother_conversations
 
 router = APIRouter(prefix="/carecircle", tags=["CareCircle QR TrustVault"])
 mother_user = Depends(require_roles(UserRole.MOTHER))
@@ -219,6 +220,8 @@ async def list_mother_requests(
             "share_emergency": access.share_emergency,
             "share_risk_category": access.share_risk_category,
             "share_wellness_summary": access.share_wellness_summary,
+            # Returned so the mother's page can send it back unchanged when she edits other scopes.
+            "share_doctor_notes": access.share_doctor_notes,
             "share_nutrition": access.share_nutrition,
             "share_chat_history": access.share_chat_history,
             "requested_at": access.requested_at.isoformat(),
@@ -252,6 +255,8 @@ async def respond_to_request(
     access.share_nutrition = payload.share_nutrition
     access.share_chat_history = payload.share_chat_history
     access.responded_at = datetime.now(timezone.utc)
+    # Create the care-team / private conversations (or update membership) for the new link state.
+    await sync_mother_conversations(db, user.id, actor_id=user.id)
 
     await db.commit()
     return {"id": str(access.id), "status": access.status, "message": f"Access request has been {access.status}"}
@@ -272,6 +277,8 @@ async def revoke_access(
 
     access.status = "revoked"
     access.revoked_at = datetime.now(timezone.utc)
+    # Revoking consent removes the caregiver from the care-team group and the private chat at once.
+    await sync_mother_conversations(db, user.id, actor_id=user.id)
     await db.commit()
     return {"id": str(access.id), "status": "revoked", "message": "Access revoked immediately."}
 

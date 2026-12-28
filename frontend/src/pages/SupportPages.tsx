@@ -1,5 +1,5 @@
+import { tr } from "@/i18n/tr";
 import {
-  Activity,
   AlertCircle,
   CheckCircle2,
   FileText,
@@ -12,188 +12,23 @@ import {
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { api, ChatMessage, Profile } from "@/lib/api";
-import { formatDate } from "@/lib/locale";
 import { IconNote } from "@/components/common/InfoBlocks";
+import { MarkdownMessage } from "@/components/chat/MarkdownMessage";
 import { EmptyState, LoadingSkeleton } from "@/components/common/States";
 import { Page } from "@/components/common/Page";
-import { SectionHeader, Timeline } from "@/components/common/Premium";
+import { SectionHeader } from "@/components/common/Premium";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { LanguageSelector } from "@/components/common/LanguageSelector";
 import { useAuth } from "@/context/useAuth";
 import { useLanguage } from "@/context/useLanguage";
+import { SUPPORTED_LANGUAGES } from "@/i18n";
 
 import { CaregiverProfile } from "@/components/caregiver/CaregiverProfile";
+import { AlertSoundSetting } from "@/components/alerts/AlertSoundSetting";
 
-export { HealthInsightsPage as InsightsPage } from "./HealthInsights";
 export { CaregiverProfile };
-
-export function JournalPage() {
-  const { t } = useLanguage();
-  const [mood, setMood] = useState<"happy" | "sad" | "anxious" | "tired" | "angry">("happy");
-  const [note, setNote] = useState("");
-  const [entries, setEntries] = useState<{ id: string; title: string; detail: string; time: string }[]>([]);
-  const [moodHistory, setMoodHistory] = useState<{ id: string; mood: string; note: string | null; created_at: string }[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [saving, setSaving] = useState(false);
-  const [loadError, setLoadError] = useState("");
-  const [saveError, setSaveError] = useState("");
-  const [saved, setSaved] = useState(false);
-
-  const MOOD_EMOJI: Record<string, string> = { happy: "😊", sad: "😢", anxious: "😰", tired: "😴", angry: "😠" };
-
-  const loadEntries = useCallback(async () => {
-    setLoading(true);
-    setLoadError("");
-    try {
-      const [items, moods] = await Promise.all([api.journals(), api.moods()]);
-      setEntries(
-        items.map((item) => ({
-          id: item.id,
-          title: item.title,
-          detail: item.content,
-          time: formatDate(item.created_at),
-        })),
-      );
-      setMoodHistory(moods.slice(0, 10));
-    } catch (reason) {
-      setLoadError(reason instanceof Error ? reason.message : "Unable to load saved journal entries");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadEntries();
-  }, [loadEntries]);
-
-  async function save() {
-    const content = note.trim();
-    if (!content || saving) return;
-    setSaving(true);
-    setSaveError("");
-    setSaved(false);
-    try {
-      const [item] = await Promise.all([
-        api.createJournal(`Mood: ${mood}`, content),
-        api.createMood(mood, content.slice(0, 200)),
-      ]);
-      setEntries((items) => [
-        { id: item.id, title: item.title, detail: item.content, time: t.common.today },
-        ...items.filter((entry) => entry.id !== item.id),
-      ]);
-      setNote("");
-      setSaved(true);
-      await loadEntries();
-    } catch (reason) {
-      setSaveError(reason instanceof Error ? reason.message : "Journal save failed");
-    } finally {
-      setSaving(false);
-    }
-  }
-
-  const moodList: Array<"happy" | "sad" | "anxious" | "tired" | "angry"> = ["happy", "sad", "anxious", "tired", "angry"];
-
-  return (
-    <Page title={t.journal.title} subtitle={t.journal.subtitle}>
-      <div className="grid gap-6 xl:grid-cols-[420px_minmax(0,1fr)]">
-        <Card className="p-6">
-          <SectionHeader title={t.journal.moodPrompt} subtitle={t.journal.moodSubtitle} />
-          <div className="mt-4 grid grid-cols-5 gap-2">
-            {moodList.map((value) => (
-              <button
-                key={value}
-                id={`mood-btn-${value}`}
-                type="button"
-                onClick={() => {
-                  setMood(value);
-                  setSaved(false);
-                }}
-                className={`flex flex-col items-center gap-1 rounded-2xl p-2.5 text-xs font-black capitalize transition-all ${
-                  mood === value
-                    ? "scale-105 bg-primary text-white shadow-xs"
-                    : "bg-lavender-50 text-muted hover:bg-lavender-100 dark:bg-white/10 dark:text-white/60"
-                }`}
-              >
-                <span className="text-xl">{MOOD_EMOJI[value]}</span>
-                {t.journal.moods[value]}
-              </button>
-            ))}
-          </div>
-
-          <textarea
-            id="journal-note-input"
-            className="mt-5 min-h-36 w-full rounded-2xl border border-lavender-200 bg-white/80 p-3.5 text-xs outline-none focus:border-primary dark:border-white/10 dark:bg-white/10 dark:text-white"
-            value={note}
-            onChange={(event) => {
-              setNote(event.target.value);
-              setSaved(false);
-            }}
-            placeholder={t.journal.notePlaceholder}
-          />
-
-          {saveError ? <p className="mt-2 text-xs font-bold text-danger">{saveError}</p> : null}
-          {saved ? <p className="mt-2 text-xs font-bold text-emerald-700 dark:text-emerald-300">✅ {t.journal.saveSuccess}</p> : null}
-
-          <Button id="save-journal-btn" className="mt-4 w-full" disabled={!note.trim() || saving} onClick={() => void save()}>
-            <CheckCircle2 className="h-4 w-4" />
-            {saving ? t.common.saving : t.journal.saveBtn}
-          </Button>
-        </Card>
-
-        <div className="space-y-6">
-          <Card className="p-6">
-            <SectionHeader
-              title={t.journal.timelineTitle}
-              subtitle={t.journal.timelineSubtitle}
-              action={
-                <Button variant="secondary" size="sm" disabled={loading} onClick={() => void loadEntries()}>
-                  {t.common.refresh}
-                </Button>
-              }
-            />
-            {loading && !entries.length ? (
-              <LoadingSkeleton />
-            ) : loadError ? (
-              <div className="space-y-4">
-                <IconNote icon={Activity} title="Could not load journal history" text={loadError} />
-                <Button variant="secondary" onClick={() => void loadEntries()}>
-                  {t.common.tryAgain}
-                </Button>
-              </div>
-            ) : entries.length ? (
-              <Timeline items={entries} />
-            ) : (
-              <EmptyState title={t.journal.noEntries} text={t.journal.noEntriesDesc} />
-            )}
-          </Card>
-
-          {moodHistory.length > 0 && (
-            <Card className="p-6">
-              <SectionHeader title={t.journal.recentMoodLog} subtitle={t.journal.recentMoodLogSubtitle} />
-              <div className="mt-4 flex flex-wrap gap-2">
-                {moodHistory.map((entry) => {
-                  const mKey = entry.mood.toLowerCase() as keyof typeof t.journal.moods;
-                  const label = t.journal.moods[mKey] ?? entry.mood.toLowerCase();
-                  return (
-                    <div key={entry.id} className="flex items-center gap-2 rounded-2xl border border-lavender-100 bg-lavender-50/60 px-3 py-2 dark:border-white/10 dark:bg-white/10">
-                      <span className="text-lg">{MOOD_EMOJI[entry.mood.toLowerCase()] ?? "🌸"}</span>
-                      <div>
-                        <p className="text-xs font-black capitalize text-ink dark:text-white">{label}</p>
-                        <p className="text-[10px] text-muted dark:text-white/50">{formatDate(entry.created_at)}</p>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </Card>
-          )}
-        </div>
-      </div>
-    </Page>
-  );
-}
 
 export function NutritionPage() {
   // Re-export or redirect if imported from here
@@ -201,7 +36,7 @@ export function NutritionPage() {
   return (
     <Page title={t.nutrition.title} subtitle={t.nutrition.subtitle}>
       <Card className="p-6">
-        <IconNote icon={FileText} title="Nutrition Guide Available in Main Navigation" text="Please visit the dedicated /nutrition route to access full meal plans and hydration tracker." />
+        <IconNote icon={FileText} title={tr("Nutrition Guide Available in Main Navigation")} text={tr("Please visit the dedicated /nutrition route to access full meal plans and hydration tracker.")} />
       </Card>
     </Page>
   );
@@ -212,7 +47,7 @@ export function ReportsPage() {
   return (
     <Page title={t.reports.title} subtitle={t.reports.subtitle}>
       <Card className="p-6">
-        <IconNote icon={FileText} title="Reports Zone Available in Main Navigation" text="Please visit the dedicated /reports route to access full printable PDF and CSV clinical records." />
+        <IconNote icon={FileText} title={tr("Reports Zone Available in Main Navigation")} text={tr("Please visit the dedicated /reports route to access full printable PDF and CSV clinical records.")} />
       </Card>
     </Page>
   );
@@ -282,7 +117,7 @@ function StandardProfilePage() {
         if (p.experience_years !== undefined && p.experience_years !== null) setExperienceYears(p.experience_years);
         if (p.hospital_clinic) setHospitalClinic(p.hospital_clinic);
       })
-      .catch((err) => setError(err instanceof Error ? err.message : "Failed to load profile"))
+      .catch((err) => setError(err instanceof Error ? tr(err.message) : tr("Failed to load profile")))
       .finally(() => setLoading(false));
   }, [user]);
 
@@ -324,7 +159,7 @@ function StandardProfilePage() {
       setProfile(updated);
       setSaveSuccess(true);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to update profile");
+      setError(err instanceof Error ? tr(err.message) : tr("Failed to update profile"));
     } finally {
       setSaving(false);
     }
@@ -333,7 +168,7 @@ function StandardProfilePage() {
   const assignedDoctorsDisplay =
     profile?.assigned_doctors && profile.assigned_doctors.length > 0
       ? profile.assigned_doctors.map((d) => `${d.name} (${d.custom_id || "DOC"})`).join(", ")
-      : profile?.assigned_doctor_id || user?.assigned_doctor_id || "None Assigned";
+      : profile?.assigned_doctor_id || user?.assigned_doctor_id || tr("None Assigned");
 
   return (
     <Page title={t.profile.title} subtitle={t.profile.subtitle}>
@@ -351,19 +186,17 @@ function StandardProfilePage() {
             {name || profile?.name || user?.name}
           </h2>
           <p className="text-xs font-semibold capitalize text-muted dark:text-white/60">
-            {user?.role?.replace("_", " ")} · {currentLanguage.nativeName}
+            {tr(user?.role?.replace("_", " "))} · {currentLanguage.nativeName}
           </p>
 
           {/* Verification Badge */}
           {user?.role === "doctor" ? (
             profile?.is_verified ?? user?.is_verified ? (
               <Badge className="mt-3 bg-emerald-100 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-300 gap-1 inline-flex items-center">
-                <ShieldCheck className="h-3 w-3" /> Verified Clinical Provider
-              </Badge>
+                <ShieldCheck className="h-3 w-3" />{" "}{tr("Verified Clinical Provider")}</Badge>
             ) : (
               <Badge className="mt-3 bg-amber-100 text-amber-800 dark:bg-amber-950/40 dark:text-amber-300 gap-1 inline-flex items-center">
-                <AlertCircle className="h-3 w-3" /> Pending Administrator Verification
-              </Badge>
+                <AlertCircle className="h-3 w-3" />{" "}{tr("Pending Administrator Verification")}</Badge>
             )
           ) : (
             <Badge className="mt-3 bg-lavender-100 text-primary dark:bg-white/10 dark:text-lavender-300">
@@ -373,35 +206,35 @@ function StandardProfilePage() {
 
           <div className="mt-6 border-t border-lavender-100 pt-4 text-left text-xs space-y-2.5 dark:border-white/10">
             <div>
-              <span className="text-muted">Email Address:</span>
+              <span className="text-muted">{tr("Email Address:")}</span>
               <p className="font-bold text-ink dark:text-white truncate">{user?.email}</p>
             </div>
 
             <div>
-              <span className="text-muted">Contact Phone:</span>
+              <span className="text-muted">{tr("Contact Phone:")}</span>
               <p className="font-bold text-ink dark:text-white">
-                {phone || profile?.phone || user?.phone || "Not provided"}
+                {phone || profile?.phone || user?.phone || tr("Not provided")}
               </p>
             </div>
 
             <div>
-              <span className="text-muted">Account Role:</span>
-              <p className="font-bold capitalize text-ink dark:text-white">{user?.role?.replace("_", " ")}</p>
+              <span className="text-muted">{tr("Account Role:")}</span>
+              <p className="font-bold capitalize text-ink dark:text-white">{tr(user?.role?.replace("_", " "))}</p>
             </div>
 
             {/* Role-specific identifiers */}
             {user?.role === "doctor" && (
               <>
                 <div>
-                  <span className="text-muted">Doctor ID:</span>
+                  <span className="text-muted">{tr("Doctor ID:")}</span>
                   <p className="font-mono font-bold text-primary dark:text-lavender-200">
-                    {profile?.custom_id || user?.custom_id || "DOC-Pending"}
+                    {profile?.custom_id || user?.custom_id || tr("DOC-Pending")}
                   </p>
                 </div>
                 <div>
-                  <span className="text-muted">Medical License:</span>
+                  <span className="text-muted">{tr("Medical License:")}</span>
                   <p className="font-mono font-bold text-ink dark:text-white">
-                    {profile?.medical_license || user?.medical_license || "Not provided"}
+                    {profile?.medical_license || user?.medical_license || tr("Not provided")}
                   </p>
                 </div>
               </>
@@ -410,13 +243,13 @@ function StandardProfilePage() {
             {user?.role === "mother" && (
               <>
                 <div>
-                  <span className="text-muted">Mother / Patient ID:</span>
+                  <span className="text-muted">{tr("Mother / Patient ID:")}</span>
                   <p className="font-mono font-bold text-primary dark:text-lavender-200">
-                    {profile?.custom_id || user?.custom_id || "MTH-Pending"}
+                    {profile?.custom_id || user?.custom_id || tr("MTH-Pending")}
                   </p>
                 </div>
                 <div>
-                  <span className="text-muted">Assigned Doctor:</span>
+                  <span className="text-muted">{tr("Assigned Doctor:")}</span>
                   <p className="font-bold text-ink dark:text-white">
                     {assignedDoctorsDisplay}
                   </p>
@@ -430,22 +263,22 @@ function StandardProfilePage() {
         <Card className="p-6">
           {user?.role === "doctor" && (
             <SectionHeader
-              title="Doctor Professional Profile"
-              subtitle="Clinical credentials, qualifications, specialization, and hospital affiliation."
+              title={tr("Doctor Professional Profile")}
+              subtitle={tr("Clinical credentials, qualifications, specialization, and hospital affiliation.")}
             />
           )}
 
           {user?.role === "mother" && (
             <SectionHeader
-              title="Maternal Health Profile"
-              subtitle="Clinical biometrics and emergency contact details used across screenings, reports, and AI assistant."
+              title={tr("Maternal Health Profile")}
+              subtitle={tr("Clinical biometrics and emergency contact details used across screenings, reports, and AI assistant.")}
             />
           )}
 
           {user?.role !== "doctor" && user?.role !== "mother" && (
             <SectionHeader
-              title="Account Profile"
-              subtitle="Manage your system account details."
+              title={tr("Account Profile")}
+              subtitle={tr("Manage your system account details.")}
             />
           )}
 
@@ -458,18 +291,18 @@ function StandardProfilePage() {
               {/* Common Account Fields */}
               <div className="grid gap-4 sm:grid-cols-2">
                 <div>
-                  <label className="block text-xs font-bold text-ink dark:text-white">Full Name</label>
+                  <label className="block text-xs font-bold text-ink dark:text-white">{tr("Full Name")}</label>
                   <input
                     type="text"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
-                    placeholder="e.g. Dr. Priya Sharma"
+                    placeholder={tr("e.g. Dr. Priya Sharma")}
                     className="mt-1 w-full rounded-xl border border-lavender-200 bg-white p-2.5 text-xs outline-none focus:border-primary dark:border-white/10 dark:bg-white/10 dark:text-white"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-xs font-bold text-ink dark:text-white">Contact Phone</label>
+                  <label className="block text-xs font-bold text-ink dark:text-white">{tr("Contact Phone")}</label>
                   <input
                     type="tel"
                     value={phone}
@@ -485,27 +318,27 @@ function StandardProfilePage() {
                 <>
                   <div className="grid gap-4 sm:grid-cols-3">
                     <div>
-                      <label className="block text-xs font-bold text-ink dark:text-white">Doctor ID</label>
+                      <label className="block text-xs font-bold text-ink dark:text-white">{tr("Doctor ID")}</label>
                       <input
                         type="text"
                         disabled
-                        value={profile?.custom_id || user?.custom_id || "DOC-Pending"}
+                        value={profile?.custom_id || user?.custom_id || tr("DOC-Pending")}
                         className="mt-1 w-full rounded-xl border border-lavender-200 bg-lavender-50 p-2.5 font-mono text-xs text-muted dark:border-white/10 dark:bg-white/5 dark:text-white/60"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-ink dark:text-white">Medical License</label>
+                      <label className="block text-xs font-bold text-ink dark:text-white">{tr("Medical License")}</label>
                       <input
                         type="text"
                         disabled
-                        value={profile?.medical_license || user?.medical_license || "N/A"}
+                        value={profile?.medical_license || user?.medical_license || tr("Not provided")}
                         className="mt-1 w-full rounded-xl border border-lavender-200 bg-lavender-50 p-2.5 font-mono text-xs text-muted dark:border-white/10 dark:bg-white/5 dark:text-white/60"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-ink dark:text-white">Age (Years)</label>
+                      <label className="block text-xs font-bold text-ink dark:text-white">{tr("Age (Years)")}</label>
                       <input
                         type="number"
                         min={20}
@@ -520,23 +353,23 @@ function StandardProfilePage() {
 
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                      <label className="block text-xs font-bold text-ink dark:text-white">Clinical Specialization</label>
+                      <label className="block text-xs font-bold text-ink dark:text-white">{tr("Clinical Specialization")}</label>
                       <input
                         type="text"
                         value={specialization}
                         onChange={(e) => setSpecialization(e.target.value)}
-                        placeholder="e.g. Obstetrics & Gynaecology"
+                        placeholder={tr("e.g. Obstetrics & Gynaecology")}
                         className="mt-1 w-full rounded-xl border border-lavender-200 bg-white p-2.5 text-xs outline-none focus:border-primary dark:border-white/10 dark:bg-white/10 dark:text-white"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-ink dark:text-white">Qualifications & Degrees</label>
+                      <label className="block text-xs font-bold text-ink dark:text-white">{tr("Qualifications & Degrees")}</label>
                       <input
                         type="text"
                         value={qualifications}
                         onChange={(e) => setQualifications(e.target.value)}
-                        placeholder="e.g. MBBS, MD (OB-GYN), DGO"
+                        placeholder={tr("e.g. MBBS, MD (OB-GYN), DGO")}
                         className="mt-1 w-full rounded-xl border border-lavender-200 bg-white p-2.5 text-xs outline-none focus:border-primary dark:border-white/10 dark:bg-white/10 dark:text-white"
                       />
                     </div>
@@ -544,7 +377,7 @@ function StandardProfilePage() {
 
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                      <label className="block text-xs font-bold text-ink dark:text-white">Years of Clinical Experience</label>
+                      <label className="block text-xs font-bold text-ink dark:text-white">{tr("Years of Clinical Experience")}</label>
                       <input
                         type="number"
                         min={0}
@@ -557,12 +390,12 @@ function StandardProfilePage() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-ink dark:text-white">Hospital / Clinic Affiliation</label>
+                      <label className="block text-xs font-bold text-ink dark:text-white">{tr("Hospital / Clinic Affiliation")}</label>
                       <input
                         type="text"
                         value={hospitalClinic}
                         onChange={(e) => setHospitalClinic(e.target.value)}
-                        placeholder="e.g. Apollo Cradle Hospital"
+                        placeholder={tr("e.g. Apollo Cradle Hospital")}
                         className="mt-1 w-full rounded-xl border border-lavender-200 bg-white p-2.5 text-xs outline-none focus:border-primary dark:border-white/10 dark:bg-white/10 dark:text-white"
                       />
                     </div>
@@ -575,17 +408,17 @@ function StandardProfilePage() {
                 <>
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                      <label className="block text-xs font-bold text-ink dark:text-white">Mother / Patient ID</label>
+                      <label className="block text-xs font-bold text-ink dark:text-white">{tr("Mother / Patient ID")}</label>
                       <input
                         type="text"
                         disabled
-                        value={profile?.custom_id || user?.custom_id || "MTH-Pending"}
+                        value={profile?.custom_id || user?.custom_id || tr("MTH-Pending")}
                         className="mt-1 w-full rounded-xl border border-lavender-200 bg-lavender-50 p-2.5 font-mono text-xs text-muted dark:border-white/10 dark:bg-white/5 dark:text-white/60"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-ink dark:text-white">Assigned Clinical Doctor</label>
+                      <label className="block text-xs font-bold text-ink dark:text-white">{tr("Assigned Clinical Doctor")}</label>
                       <input
                         type="text"
                         disabled
@@ -597,7 +430,7 @@ function StandardProfilePage() {
 
                   <div className="grid gap-4 sm:grid-cols-3">
                     <div>
-                      <label className="block text-xs font-bold text-ink dark:text-white">Age (Years)</label>
+                      <label className="block text-xs font-bold text-ink dark:text-white">{tr("Age (Years)")}</label>
                       <input
                         type="number"
                         min={12}
@@ -610,7 +443,7 @@ function StandardProfilePage() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-ink dark:text-white">Weight (kg)</label>
+                      <label className="block text-xs font-bold text-ink dark:text-white">{tr("Weight (kg)")}</label>
                       <input
                         type="number"
                         step="0.1"
@@ -622,7 +455,7 @@ function StandardProfilePage() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-ink dark:text-white">Height (cm)</label>
+                      <label className="block text-xs font-bold text-ink dark:text-white">{tr("Height (cm)")}</label>
                       <input
                         type="number"
                         value={height}
@@ -635,44 +468,44 @@ function StandardProfilePage() {
 
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                      <label className="block text-xs font-bold text-ink dark:text-white">Blood Group</label>
+                      <label className="block text-xs font-bold text-ink dark:text-white">{tr("Blood Group")}</label>
                       <select
                         value={bloodGroup}
                         onChange={(e) => setBloodGroup(e.target.value)}
                         className="mt-1 w-full rounded-xl border border-lavender-200 bg-white p-2.5 text-xs outline-none focus:border-primary dark:border-white/10 dark:bg-white/10 dark:text-white"
                       >
-                        <option value="">Select blood group</option>
-                        <option value="O+">O Positive (O+)</option>
-                        <option value="O-">O Negative (O-)</option>
-                        <option value="A+">A Positive (A+)</option>
-                        <option value="A-">A Negative (A-)</option>
-                        <option value="B+">B Positive (B+)</option>
-                        <option value="B-">B Negative (B-)</option>
-                        <option value="AB+">AB Positive (AB+)</option>
-                        <option value="AB-">AB Negative (AB-)</option>
+                        <option value="">{tr("Select blood group")}</option>
+                        <option value="O+">{tr("O Positive (O+)")}</option>
+                        <option value="O-">{tr("O Negative (O-)")}</option>
+                        <option value="A+">{tr("A Positive (A+)")}</option>
+                        <option value="A-">{tr("A Negative (A-)")}</option>
+                        <option value="B+">{tr("B Positive (B+)")}</option>
+                        <option value="B-">{tr("B Negative (B-)")}</option>
+                        <option value="AB+">{tr("AB Positive (AB+)")}</option>
+                        <option value="AB-">{tr("AB Negative (AB-)")}</option>
                       </select>
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-ink dark:text-white">Pregnancy / Postpartum Status</label>
+                      <label className="block text-xs font-bold text-ink dark:text-white">{tr("Pregnancy / Postpartum Status")}</label>
                       <select
                         value={pregnancyStatus}
                         onChange={(e) => setPregnancyStatus(e.target.value)}
                         className="mt-1 w-full rounded-xl border border-lavender-200 bg-white p-2.5 text-xs outline-none focus:border-primary dark:border-white/10 dark:bg-white/10 dark:text-white"
                       >
-                        <option value="Not pregnant">Not pregnant / Preconception</option>
-                        <option value="1st Trimester (Weeks 1-12)">1st Trimester (Weeks 1-12)</option>
-                        <option value="2nd Trimester (Weeks 13-26)">2nd Trimester (Weeks 13-26)</option>
-                        <option value="3rd Trimester (Weeks 27-40)">3rd Trimester (Weeks 27-40)</option>
-                        <option value="Postpartum (0-6 months)">Postpartum (0-6 months)</option>
-                        <option value="Postpartum (6-12 months)">Postpartum (6-12 months)</option>
+                        <option value="Not pregnant">{tr("Not pregnant / Preconception")}</option>
+                        <option value="1st Trimester (Weeks 1-12)">{tr("1st Trimester (Weeks 1-12)")}</option>
+                        <option value="2nd Trimester (Weeks 13-26)">{tr("2nd Trimester (Weeks 13-26)")}</option>
+                        <option value="3rd Trimester (Weeks 27-40)">{tr("3rd Trimester (Weeks 27-40)")}</option>
+                        <option value="Postpartum (0-6 months)">{tr("Postpartum (0-6 months)")}</option>
+                        <option value="Postpartum (6-12 months)">{tr("Postpartum (6-12 months)")}</option>
                       </select>
                     </div>
                   </div>
 
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                      <label className="block text-xs font-bold text-ink dark:text-white">Expected / Delivery Date</label>
+                      <label className="block text-xs font-bold text-ink dark:text-white">{tr("Expected / Delivery Date")}</label>
                       <input
                         type="date"
                         value={deliveryDate}
@@ -682,7 +515,7 @@ function StandardProfilePage() {
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-ink dark:text-white">Emergency Contact Phone</label>
+                      <label className="block text-xs font-bold text-ink dark:text-white">{tr("Emergency Contact Phone")}</label>
                       <input
                         type="tel"
                         value={emergencyContact}
@@ -695,23 +528,23 @@ function StandardProfilePage() {
 
                   <div className="grid gap-4 sm:grid-cols-2">
                     <div>
-                      <label className="block text-xs font-bold text-ink dark:text-white">District</label>
+                      <label className="block text-xs font-bold text-ink dark:text-white">{tr("District")}</label>
                       <input
                         type="text"
                         value={district}
                         onChange={(e) => setDistrict(e.target.value)}
-                        placeholder="e.g. Bengaluru Urban"
+                        placeholder={tr("e.g. Bengaluru Urban")}
                         className="mt-1 w-full rounded-xl border border-lavender-200 bg-white p-2.5 text-xs outline-none focus:border-primary dark:border-white/10 dark:bg-white/10 dark:text-white"
                       />
                     </div>
 
                     <div>
-                      <label className="block text-xs font-bold text-ink dark:text-white">Village / Locality</label>
+                      <label className="block text-xs font-bold text-ink dark:text-white">{tr("Village / Locality")}</label>
                       <input
                         type="text"
                         value={village}
                         onChange={(e) => setVillage(e.target.value)}
-                        placeholder="e.g. Yelahanka"
+                        placeholder={tr("e.g. Yelahanka")}
                         className="mt-1 w-full rounded-xl border border-lavender-200 bg-white p-2.5 text-xs outline-none focus:border-primary dark:border-white/10 dark:bg-white/10 dark:text-white"
                       />
                     </div>
@@ -722,14 +555,13 @@ function StandardProfilePage() {
               {error && <p className="text-xs font-bold text-danger">{error}</p>}
               {saveSuccess && (
                 <div className="flex items-center gap-1.5 text-xs font-bold text-emerald-600 dark:text-emerald-400">
-                  <CheckCircle2 className="h-4 w-4" /> Profile updated successfully!
-                </div>
+                  <CheckCircle2 className="h-4 w-4" />{" "}{tr("Profile updated successfully!")}</div>
               )}
 
               <div className="flex justify-end pt-2">
                 <Button type="submit" disabled={saving} className="gap-1.5">
                   <Save className="h-3.5 w-3.5" />
-                  {saving ? "Saving Changes..." : "Save Profile Details"}
+                  {saving ? tr("Saving Changes...") : tr("Save Profile Details")}
                 </Button>
               </div>
             </form>
@@ -742,7 +574,7 @@ function StandardProfilePage() {
 
 export function SettingsPage() {
   const { t } = useLanguage();
-  const { signOut } = useAuth();
+  const { signOut, user } = useAuth();
   const navigate = useNavigate();
 
   async function handleSignOut() {
@@ -754,19 +586,18 @@ export function SettingsPage() {
     <Page title={t.settings.title} subtitle={t.settings.subtitle}>
       <div className="space-y-6">
         <Card className="p-6">
-          <SectionHeader title={t.settings.languagePreference} subtitle="Change the active interface language" />
+          <SectionHeader title={t.settings.languagePreference} subtitle={tr("Change the active interface language")} />
           <div className="mt-4 flex items-center gap-4">
             <LanguageSelector />
           </div>
         </Card>
+        {(user?.role === "doctor" || user?.role === "caregiver" || user?.role === "admin") && <AlertSoundSetting />}
         <Card className="p-6">
-          <SectionHeader title="Account Session" subtitle="Sign out of your active NurtureHer account on this device" />
+          <SectionHeader title={tr("Account Session")} subtitle={tr("Sign out of your active NurtureHer account on this device")} />
           <div className="mt-4 flex flex-wrap items-center justify-between gap-4">
-            <p className="text-xs text-muted">Ending your session clears access tokens from this browser.</p>
+            <p className="text-xs text-muted">{tr("Ending your session clears access tokens from this browser.")}</p>
             <Button type="button" variant="secondary" onClick={() => void handleSignOut()} className="gap-2">
-              <LogOut className="h-4 w-4" />
-              Log Out
-            </Button>
+              <LogOut className="h-4 w-4" />{tr("Log Out")}</Button>
           </div>
         </Card>
       </div>
@@ -790,9 +621,7 @@ export function ChatHistoryPage() {
     <Page title={t.chatHistory.title} subtitle={t.chatHistory.subtitle}>
       <div className="mb-4 flex justify-end">
         {items.length > 0 && (
-          <Button variant="ghost" onClick={() => void handleClear()}>
-            Clear all history
-          </Button>
+          <Button variant="ghost" onClick={() => void handleClear()}>{tr("Clear all history")}</Button>
         )}
       </div>
       <div className="space-y-4">
@@ -802,10 +631,10 @@ export function ChatHistoryPage() {
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-sm font-black text-ink dark:text-white">{item.message}</h2>
                 <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold uppercase text-rose-700 dark:bg-rose-900/40 dark:text-rose-200">
-                  {item.language}
+                  {SUPPORTED_LANGUAGES.find((lang) => lang.code === item.language)?.nativeName ?? item.language}
                 </span>
               </div>
-              <p className="mt-2 whitespace-pre-wrap text-xs leading-relaxed text-muted dark:text-white/70">{item.response}</p>
+              <MarkdownMessage content={item.response} className="mt-2 text-xs leading-relaxed text-muted dark:text-white/70" />
             </Card>
           ))
         ) : (

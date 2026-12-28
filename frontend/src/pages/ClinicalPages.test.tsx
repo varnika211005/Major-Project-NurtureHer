@@ -1,10 +1,11 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { AuthContext } from "@/context/auth-context";
+import { MemoryRouter } from "react-router-dom";
+import { AuthContext, type AuthContextValue } from "@/context/auth-context";
 import { LanguageProvider } from "@/context/LanguageContext";
 import { api } from "@/lib/api";
-import { PCOSPage, PPDPage } from "./ClinicalPages";
+import { EmergencyPage, PCOSPage, PPDPage } from "./ClinicalPages";
 import { pcosBlankDefaults, pcosSchema } from "./clinical-schemas";
 
 vi.mock("@/lib/api", async (importOriginal) => {
@@ -60,7 +61,7 @@ async function fillValidForm(user: ReturnType<typeof userEvent.setup>) {
   await user.type(screen.getByLabelText("Age"), "28");
   await user.type(screen.getByLabelText("BMI"), "24.5");
   await user.selectOptions(screen.getByLabelText(/cycle category/i), "4");
-  await user.type(screen.getByLabelText("Cycle length"), "30");
+  await user.type(screen.getByLabelText(/^Period duration/), "5");
   await user.click(screen.getByLabelText("Excess hair growth"));
   await user.click(screen.getByLabelText("Pimples / acne"));
 }
@@ -103,9 +104,20 @@ describe("PCOS screening schema", () => {
       const messages = parsed.error.issues.map((issue) => issue.message);
       expect(messages).toContain("Age is required.");
       expect(messages).toContain("BMI is required.");
-      expect(messages).toContain("Cycle length is required.");
+      expect(messages).toContain("Period duration is required.");
       expect(messages).toContain("Please select a cycle category.");
       expect(messages.join(" ")).not.toMatch(/nan/i);
+    }
+  });
+
+  it("treats the duration field as days of bleeding, not the gap between periods", () => {
+    const base = { age: 28, bmi: 24.5, cycle: 2, weightGain: false, hairGrowth: false, skinDarkening: false, hairLoss: false, pimples: false };
+    expect(pcosSchema.safeParse({ ...base, cycleLength: 5 }).success).toBe(true);
+    expect(pcosSchema.safeParse({ ...base, cycleLength: 15 }).success).toBe(true);
+    const gap = pcosSchema.safeParse({ ...base, cycleLength: 28 });
+    expect(gap.success).toBe(false);
+    if (!gap.success) {
+      expect(gap.error.issues[0].message).toMatch(/days of bleeding, not the gap between periods/);
     }
   });
 
@@ -113,7 +125,7 @@ describe("PCOS screening schema", () => {
     const base = {
       age: 28,
       bmi: 24.5,
-      cycleLength: 30,
+      cycleLength: 5,
       weightGain: false,
       hairGrowth: false,
       skinDarkening: false,
@@ -134,7 +146,7 @@ describe("PCOSPage form", () => {
 
     expect(screen.getByLabelText("Age")).toHaveValue(null);
     expect(screen.getByLabelText("BMI")).toHaveValue(null);
-    expect(screen.getByLabelText("Cycle length")).toHaveValue(null);
+    expect(screen.getByLabelText(/^Period duration/)).toHaveValue(null);
     expect(screen.getByLabelText(/cycle category/i)).toHaveValue("");
     for (const label of ["Excess hair growth", "Pimples / acne"]) {
       expect(screen.getByLabelText(label)).not.toBeChecked();
@@ -144,7 +156,7 @@ describe("PCOSPage form", () => {
 
     expect(await screen.findByText("Age is required.")).toBeInTheDocument();
     expect(screen.getByText("BMI is required.")).toBeInTheDocument();
-    expect(screen.getByText("Cycle length is required.")).toBeInTheDocument();
+    expect(screen.getByText("Period duration is required.")).toBeInTheDocument();
     expect(screen.getByText("Please select a cycle category.")).toBeInTheDocument();
     expect(predictPCOS).not.toHaveBeenCalled();
   });
@@ -160,7 +172,7 @@ describe("PCOSPage form", () => {
       age: 28,
       bmi: 24.5,
       cycle: 4,
-      cycle_length: 30,
+      cycle_length: 5,
       weight_gain: false,
       hair_growth: true,
       skin_darkening: false,
@@ -168,15 +180,12 @@ describe("PCOSPage form", () => {
       pimples: true,
     });
 
-    // Result reflects the returned prediction (risk, probability, recommendations).
+    // The mother sees the returned tier and its meaning, never the exact probability.
     expect(await screen.findByText("Model-based screening estimate")).toBeInTheDocument();
     expect(screen.queryByText("Validated Screening")).not.toBeInTheDocument();
-    expect(screen.getByText(/Moderate screening risk detected/)).toBeInTheDocument();
-    expect(screen.getByText("Moderate Risk")).toBeInTheDocument();
-    // Probability surfaces in both the gauge and the new history row.
-    expect(screen.getAllByText("42%")).toHaveLength(2);
-    // History updated with the new screening.
-    expect(screen.getByText("Moderate")).toBeInTheDocument();
+    // Once in the result and once in the updated history.
+    expect(screen.getAllByText("Moderate risk")).toHaveLength(2);
+    expect(screen.queryByText(/42/)).not.toBeInTheDocument();
   });
 
   it("clears inputs after success without erasing the result", async () => {
@@ -188,12 +197,12 @@ describe("PCOSPage form", () => {
 
     expect(screen.getByLabelText("Age")).toHaveValue(null);
     expect(screen.getByLabelText("BMI")).toHaveValue(null);
-    expect(screen.getByLabelText("Cycle length")).toHaveValue(null);
+    expect(screen.getByLabelText(/^Period duration/)).toHaveValue(null);
     expect(screen.getByLabelText(/cycle category/i)).toHaveValue("");
     expect(screen.getByLabelText("Excess hair growth")).not.toBeChecked();
     // Displayed result and history survive the reset.
     expect(screen.getByText("Model-based screening estimate")).toBeInTheDocument();
-    expect(screen.getByText("Moderate")).toBeInTheDocument();
+    expect(screen.getAllByText("Moderate risk")).toHaveLength(2);
   });
 
   it("keeps user input and reports an error when prediction fails", async () => {
@@ -225,14 +234,14 @@ describe("PCOSPage form", () => {
     const age = screen.getByLabelText("Age");
     const bmi = screen.getByLabelText("BMI");
     const cycle = screen.getByLabelText(/cycle category/i);
-    const cycleLength = screen.getByLabelText("Cycle length");
+    const cycleLength = screen.getByLabelText(/^Period duration/);
     await user.clear(age);
     await user.type(age, "35");
     await user.clear(bmi);
     await user.type(bmi, "29");
     await user.selectOptions(cycle, "2");
     await user.clear(cycleLength);
-    await user.type(cycleLength, "40");
+    await user.type(cycleLength, "6");
     await user.click(screen.getByRole("button", { name: /run prediction/i }));
 
     await waitFor(() => expect(predictPCOS).toHaveBeenCalledTimes(2));
@@ -240,7 +249,7 @@ describe("PCOSPage form", () => {
       age: 35,
       bmi: 29,
       cycle: 2,
-      cycle_length: 40,
+      cycle_length: 6,
       weight_gain: false,
       hair_growth: false,
       skin_darkening: false,
@@ -289,15 +298,62 @@ describe("PPDPage flashcards", () => {
     );
 
     expect(screen.getByText(/question 1 of 10/i)).toBeInTheDocument();
+    // C3: no answer is pre-selected.
+    const firstOptions = screen.getAllByRole("button").filter((b) => /^\d — /.test(b.textContent ?? ""));
+    expect(firstOptions).toHaveLength(4);
+    for (const option of firstOptions) expect(option).toHaveAttribute("aria-pressed", "false");
+
     await user.click(screen.getByRole("button", { name: /2 — yes, quite often/i }));
     await user.click(screen.getByRole("button", { name: /^next/i }));
-
     expect(screen.getByText(/question 2 of 10/i)).toBeInTheDocument();
+
+    // Submitting is blocked until every question has an answer.
     await user.click(screen.getByRole("button", { name: /jump to submit/i }));
     expect(screen.getByText(/question 10 of 10/i)).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: /submit epds assessment/i })).toBeDisabled();
+    expect(screen.getByText(/please answer all 10 questions/i)).toBeInTheDocument();
 
-    await user.click(screen.getByRole("button", { name: /submit epds assessment/i }));
+    for (let q = 2; q <= 10; q += 1) {
+      await user.click(screen.getByRole("button", { name: `Question ${q}` }));
+      const option = screen.getAllByRole("button").find((b) => /^0 — /.test(b.textContent ?? ""));
+      await user.click(option!);
+    }
+    const submitButton = screen.getByRole("button", { name: /submit epds assessment/i });
+    expect(submitButton).toBeEnabled();
+    await user.click(submitButton);
     await waitFor(() => expect(assessPPD).toHaveBeenCalledTimes(1));
+    expect(assessPPD.mock.calls[0][0]).toHaveLength(10);
+    expect(assessPPD.mock.calls[0][0].every((value: number) => typeof value === "number")).toBe(true);
     expect(await screen.findByText(/assessment outcome/i)).toBeInTheDocument();
+  });
+});
+
+describe("EmergencyPage", () => {
+  const show = () =>
+    render(
+      <LanguageProvider>
+        <AuthContext.Provider value={{ user: { id: "m1", name: "Asha", role: "mother" }, loading: false } as unknown as AuthContextValue}>
+          <MemoryRouter>
+            <EmergencyPage />
+          </MemoryRouter>
+        </AuthContext.Provider>
+      </LanguageProvider>,
+    );
+  type Profile = Awaited<ReturnType<typeof api.profile>>;
+
+  it("calls her saved emergency contact and never claims an alert was sent", async () => {
+    vi.spyOn(api, "profile").mockResolvedValue({ emergency_contact: "Ravi +91 98765 43210" } as Profile);
+    const open = vi.spyOn(window, "open").mockReturnValue(null);
+    show();
+    await userEvent.click(await screen.findByRole("button", { name: "Call my emergency contact" }));
+    expect(open).toHaveBeenCalledWith("tel:+919876543210");
+    expect(screen.queryByText(/dispatch/i)).not.toBeInTheDocument();
+  });
+
+  it("asks her to add a contact when none is saved", async () => {
+    vi.spyOn(api, "profile").mockResolvedValue({ emergency_contact: null } as Profile);
+    show();
+    expect(await screen.findByRole("link", { name: "Add one in your profile" })).toHaveAttribute("href", "/profile");
+    expect(screen.queryByRole("button", { name: "Call my emergency contact" })).not.toBeInTheDocument();
   });
 });

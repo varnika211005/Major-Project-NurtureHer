@@ -13,7 +13,7 @@ def test_pcos_high_risk_prediction():
         age=28,
         bmi=33,
         cycle=4,
-        cycle_length=45,
+        cycle_length=7,
         weight_gain=True,
         hair_growth=True,
         skin_darkening=True,

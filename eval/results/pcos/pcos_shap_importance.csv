@@ -1,0 +1,10 @@
+feature,mean_abs_shap
+Skin darkening,0.11941
+Hair growth,0.11169
+Weight gain,0.09183
+Cycle,0.07093
+Pimples,0.06569
+Age,0.06508
+Period duration,0.05609
+BMI,0.04847
+Hair loss,0.01732

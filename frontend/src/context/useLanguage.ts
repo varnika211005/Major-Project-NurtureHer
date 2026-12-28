@@ -10,3 +10,4 @@ export function useLanguage(): LanguageContextType {
 }
 
 export { LanguageProvider } from "./LanguageContext";
+

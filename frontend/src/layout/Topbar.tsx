@@ -1,17 +1,21 @@
+import { tr } from "@/i18n/tr";
 import { Moon, PhoneCall, Sun } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { Avatar } from "@/components/ui/avatar";
 import { Button } from "@/components/ui/button";
+import { CareAlertCenter } from "@/components/alerts/CareAlertCenter";
 import { LanguageSelector } from "@/components/common/LanguageSelector";
 import { useAuth } from "@/context/useAuth";
 import { useLanguage } from "@/context/useLanguage";
 import { useTheme } from "@/theme/useTheme";
+import { usePageHeading } from "./page-heading";
 
 export function Topbar() {
   const { user } = useAuth();
   const { t } = useLanguage();
   const navigate = useNavigate();
   const { theme, toggleTheme } = useTheme();
+  const pageHeading = usePageHeading();
   const dark = theme === "dark";
   const initials =
     user?.name
@@ -23,17 +27,24 @@ export function Topbar() {
 
   return (
     <header className="sticky top-0 z-20 border-b border-lavender-200/70 bg-background/80 px-4 py-3 backdrop-blur-2xl md:px-8 md:py-4">
-      <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-3 pl-14 lg:pl-0">
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-xs font-bold text-muted sm:text-sm">
-            {t.topbar.welcome}, {user?.name ?? ""}
-          </p>
-          <h2 className="truncate text-base font-black text-ink sm:text-xl">
-            {t.topbar.dashboardReady}
-          </h2>
-        </div>
+      <div className="mx-auto flex w-full max-w-[1600px] items-center justify-between gap-2 pl-12 sm:gap-3 sm:pl-14 lg:pl-0">
+        {pageHeading ? (
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-bold text-muted sm:text-sm">{pageHeading.eyebrow}</p>
+            <h1 className="truncate text-base font-black text-ink sm:text-2xl">{pageHeading.title}</h1>
+          </div>
+        ) : (
+          <div className="min-w-0 flex-1">
+            <p className="truncate text-xs font-bold text-muted sm:text-sm">
+              {t.topbar.welcome}, {user?.name ?? ""}
+            </p>
+            <h2 className="truncate text-base font-black text-ink sm:text-xl">
+              {t.topbar.dashboardReady}
+            </h2>
+          </div>
+        )}
 
-        <div className="flex shrink-0 items-center gap-2 sm:gap-3">
+        <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
           {/* Emergency SOS Quick Button */}
           <button
             type="button"
@@ -45,7 +56,9 @@ export function Topbar() {
             <span className="hidden sm:inline">{t.topbar.sosLabel}</span>
           </button>
 
-          <LanguageSelector />
+          <CareAlertCenter />
+
+          <LanguageSelector topbar />
 
           <Button
             variant="secondary"
@@ -67,7 +80,7 @@ export function Topbar() {
             <Avatar initials={initials} />
             <span className="hidden min-w-0 text-left sm:block">
               <span className="block max-w-32 truncate text-sm font-black text-ink">{user?.name}</span>
-              <span className="block text-xs font-semibold capitalize text-muted">{user?.role?.replace("_", " ")}</span>
+              <span className="block text-xs font-semibold capitalize text-muted">{tr(user?.role?.replace("_", " "))}</span>
             </span>
           </button>
         </div>

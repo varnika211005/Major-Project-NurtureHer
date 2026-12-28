@@ -1,5 +1,6 @@
 import json
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+from typing import Literal
 from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel
@@ -19,6 +20,9 @@ from app.models.pcos import PCOSPrediction
 from app.models.ppd import PPDAssessment
 from app.models.user import MotherProfile, User
 from app.models.wellness import Mood, Symptom
+from app.schemas.health import parse_pcos_factors
+from app.services import checkins
+from app.services.messaging import sync_mother_conversations
 
 router = APIRouter(prefix="/doctor", tags=["Doctor Portal"])
 doctor_or_admin = Depends(require_roles(UserRole.DOCTOR, UserRole.ADMIN))
@@ -44,6 +48,25 @@ class PatientAssignRequest(BaseModel):
     patient_id: UUID | None = None
     mother_id: str | None = None
     doctor_id: UUID | None = None  # Admin only can specify a different doctor_id
+
+
+class PatientCheckinDay(BaseModel):
+    date: date
+    topic: str | None
+    score: int | None
+    note: str | None
+
+
+class PatientCheckins(BaseModel):
+    days: list[PatientCheckinDay]
+    days_missed: int
+    answered: int
+    low_trend: Literal["low_streak", "low_average"] | None
+    notes_shared: bool
+
+
+class CheckinSummary(BaseModel):
+    summary: str | None
 
 
 async def _get_authorized_patient(
@@ -220,9 +243,20 @@ async def get_patient_timeline(
         },
         "moods": [{"id": str(m.id), "mood": m.mood, "note": None, "created_at": m.created_at.isoformat()} for m in moods],
         "symptoms": [{"id": str(s.id), "fatigue": s.fatigue, "sleep_issue": s.sleep_issue, "anxiety": s.anxiety, "created_at": s.created_at.isoformat()} for s in symptoms],
-        "pcos_screenings": [{"id": str(p.id), "risk_level": p.risk_level, "created_at": p.created_at.isoformat()} for p in pcos_list],
+        # Contributing factors reveal reported symptoms (e.g. hair growth), so they need the
+        # wellness-summary consent in addition to the risk-category consent that gates the screening.
+        "pcos_screenings": [
+            {
+                "id": str(p.id),
+                "risk_level": p.risk_level,
+                "top_factors": parse_pcos_factors(p.top_factors) if share_wellness_summary else None,
+                "created_at": p.created_at.isoformat(),
+            }
+            for p in pcos_list
+        ],
         "ppd_screenings": [{"id": str(d.id), "risk_level": d.risk_level, "created_at": d.created_at.isoformat()} for d in ppd_list],
         "cycles": [],
+        "chat_history_shared": doctor.role == UserRole.ADMIN or bool(access and access.share_chat_history),
         "doctor_notes": [{"id": str(n.id), "clinical_observations": n.clinical_observations, "follow_up_recommendation": n.follow_up_recommendation, "prescribed_advice": n.prescribed_advice, "created_at": n.created_at.isoformat()} for n in notes],
     }
 
@@ -286,6 +320,26 @@ async def get_patient_chat_history(
         }
         for chat in chats
     ]
+
+
+async def _patient_checkins(doctor: User, patient_id: UUID, db: AsyncSession) -> dict:
+    patient, access = await _get_authorized_patient(doctor, patient_id, db)
+    if access is not None and not access.share_wellness_summary:
+        raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Wellness sharing is not consented")
+    # Her own words need the explicit chat-sharing consent, for everyone (admins included).
+    return await checkins.doctor_view(db, patient.id, include_notes=bool(access and access.share_chat_history))
+
+
+@router.get("/patients/{patient_id}/checkins", response_model=PatientCheckins)
+async def get_patient_checkins(patient_id: UUID, doctor: User = doctor_or_admin, db: AsyncSession = Depends(get_db)):
+    """The last 14 days of daily check-in scores, days missed and the low-trend flag."""
+    return await _patient_checkins(doctor, patient_id, db)
+
+
+@router.post("/patients/{patient_id}/checkins/summary", response_model=CheckinSummary)
+async def summarize_patient_checkins(patient_id: UUID, doctor: User = doctor_or_admin, db: AsyncSession = Depends(get_db)):
+    """Optional AI wording of the score trend. ``summary`` is null when AI is unavailable or there is no data."""
+    return CheckinSummary(summary=await checkins.trend_summary(await _patient_checkins(doctor, patient_id, db)))
 
 
 @router.get("/escalations")
@@ -433,6 +487,8 @@ async def assign_patient_to_doctor(
         }),
     )
     db.add(audit)
+    await db.flush()
+    await sync_mother_conversations(db, patient.id, actor_id=doctor.id)
 
     await db.commit()
     await db.refresh(assignment)
@@ -485,6 +541,8 @@ async def end_patient_care(
         }),
     )
     db.add(audit)
+    await db.flush()
+    await sync_mother_conversations(db, patient_id, actor_id=doctor.id)
 
     await db.commit()
     return {

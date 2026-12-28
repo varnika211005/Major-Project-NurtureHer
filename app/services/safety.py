@@ -10,10 +10,11 @@ Design rules enforced here:
 - Matching is intentionally narrow: routine symptom words on their own
   (tired, cramps, headache, fever) NEVER trigger. Only strong,
   multi-word or explicit crisis phrasing triggers.
-- Known limitation (no negation handling): a denial such as "I don't want
-  to die" still matches. This errs toward showing supportive crisis
-  information rather than missing a crisis; it is documented, not fixed,
-  because negation morphology differs across the six languages.
+- Negation handling is narrow: standalone negators just before the phrase
+  (English) or immediately after it (Indic, romanized) mark a match as
+  negated; suffix negation is ignored so "bleeding is not stopping" stays
+  positive. Negated matches are handed to the second-stage classifier in
+  app/services/safety_classifier.py rather than silently dropped.
 - Detection runs BEFORE retrieval/generation so urgent advice is never
   delayed by model calls.
 - Phrase lists cover six languages but are initial and REQUIRE review by
@@ -26,6 +27,8 @@ Design rules enforced here:
 from __future__ import annotations
 
 import logging
+import re
+from dataclasses import dataclass
 
 logger = logging.getLogger(__name__)
 
@@ -205,22 +208,101 @@ URGENT_MEDICAL_TEMPLATES: dict[str, str] = {
 }
 
 
-def detect_urgent_symptoms(text: str | None) -> str | None:
-    """Return "self_harm", "urgent_medical", or None.
+# --- Negation handling -------------------------------------------------------------------------
+# English negates BEFORE the phrase ("no heavy bleeding", "not suicidal"); Hindi, Kannada, Tamil,
+# Telugu and Malayalam (and their romanized forms) usually negate AFTER it ("ಎದೆ ನೋವು ಇಲ್ಲ").
+# Rules are deliberately narrow so a real emergency is not silenced:
+#   - only standalone negator words count, never suffixes (so "bleeding is not stopping" /
+#     "ರಕ್ತಸ್ರಾವ ನಿಲ್ಲುತ್ತಿಲ್ಲ" stay positive);
+#   - the window stops at clause punctuation or "but"/"lekin"/"aadre" etc.;
+#   - English looks at most NEGATION_WINDOW_BEFORE tokens back; Indic looks only at the very next token.
+# A negated match is not discarded silently: the chat engine passes it to the second-stage classifier.
+NEGATION_WINDOW_BEFORE = 3
+NEGATORS_BEFORE = frozenset({
+    "no", "not", "never", "without", "nor", "don't", "dont", "doesn't", "doesnt", "didn't", "didnt",
+    "isn't", "isnt", "wasn't", "wasnt", "haven't", "havent", "hasn't", "hasnt", "hadn't", "hadnt",
+    "denies", "denied",
+})
+NEGATORS_AFTER = frozenset({
+    # Hindi (Devanagari + romanized)
+    "नहीं", "नही", "nahi", "nahin",
+    # Kannada
+    "ಇಲ್ಲ", "illa",
+    # Tamil
+    "இல்லை", "illai", "illa",
+    # Telugu
+    "లేదు", "లేవు", "ledu", "levu",
+    # Malayalam
+    "ഇല്ല", "illa",
+})
+_CLAUSE_BREAK = re.compile(r"[.,;:!?।]|\b(?:but|however|though|lekin|magar|par|aadre|aanaal|kani|pakshe)\b", re.IGNORECASE)
+_EDGE_PUNCT = "\"'()[]{}“”‘’…-–—"
 
-    Pure substring matching on lowercased text. Self-harm is checked first
-    so crisis language always takes precedence.
-    """
+
+@dataclass(frozen=True)
+class SafetyMatch:
+    kind: str  # "self_harm" | "urgent_medical"
+    phrase: str
+    negated: bool
+
+
+def _tokens(fragment: str) -> list[str]:
+    return [t.strip(_EDGE_PUNCT) for t in fragment.split() if t.strip(_EDGE_PUNCT)]
+
+
+def _is_negated(lowered: str, start: int, end: int) -> bool:
+    before = lowered[:start]
+    breaks = list(_CLAUSE_BREAK.finditer(before))
+    if breaks:
+        before = before[breaks[-1].end():]
+    if any(tok in NEGATORS_BEFORE for tok in _tokens(before)[-NEGATION_WINDOW_BEFORE:]):
+        return True
+    after = lowered[end:]
+    if after and not after[0].isspace():
+        # The phrase ended inside a longer word (e.g. an inflected form); start after that word.
+        nxt = re.search(r"\s", after)
+        after = after[nxt.start():] if nxt else ""
+    cut = _CLAUSE_BREAK.search(after)
+    after_tokens = _tokens(after[: cut.start()] if cut else after)
+    return bool(after_tokens) and after_tokens[0] in NEGATORS_AFTER
+
+
+def _scan(lowered: str, phrases: tuple[str, ...], kind: str, use_negation: bool) -> tuple[SafetyMatch | None, SafetyMatch | None]:
+    """Return (first non-negated match, first negated match) for one phrase list."""
+    negated_hit: SafetyMatch | None = None
+    for phrase in phrases:
+        start = lowered.find(phrase)
+        while start != -1:
+            end = start + len(phrase)
+            if use_negation and _is_negated(lowered, start, end):
+                negated_hit = negated_hit or SafetyMatch(kind, phrase, True)
+            else:
+                return SafetyMatch(kind, phrase, False), negated_hit
+            start = lowered.find(phrase, start + 1)
+    return None, negated_hit
+
+
+def find_safety_match(text: str | None, *, use_negation: bool = True) -> SafetyMatch | None:
+    """Best keyword match: a non-negated self-harm match, else non-negated urgent, else any negated match."""
     if not text:
         return None
     lowered = text.lower()
-    for phrase in SELF_HARM_PHRASES:
-        if phrase in lowered:
-            return "self_harm"
-    for phrase in URGENT_MEDICAL_PHRASES:
-        if phrase in lowered:
-            return "urgent_medical"
-    return None
+    self_harm, neg_harm = _scan(lowered, SELF_HARM_PHRASES, "self_harm", use_negation)
+    if self_harm:
+        return self_harm
+    urgent, neg_urgent = _scan(lowered, URGENT_MEDICAL_PHRASES, "urgent_medical", use_negation)
+    return urgent or neg_harm or neg_urgent
+
+
+def detect_urgent_symptoms(text: str | None, *, use_negation: bool = True) -> str | None:
+    """Return "self_harm", "urgent_medical", or None.
+
+    Substring matching on lowercased text; self-harm is checked first so crisis language always
+    takes precedence. Matches that are clearly negated ("no heavy bleeding") return None here;
+    callers that need to know about them use find_safety_match.
+    """
+    match = find_safety_match(text, use_negation=use_negation)
+    return match.kind if match and not match.negated else None
 
 
 def urgent_response(kind: str, language: str = "en") -> str:

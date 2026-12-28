@@ -20,6 +20,49 @@ from app.models.pcos import PCOSPrediction  # noqa: E402
 from app.models.ppd import PPDAssessment  # noqa: E402
 from app.models.user import MotherProfile, User  # noqa: E402
 from app.models.wellness import Cycle, Journal, Mood, Symptom  # noqa: E402
+from app.core.config import settings  # noqa: E402
+
+
+DEV_FALLBACK_PASSWORD = "Password123!"
+DEMO_EMAILS = ("doctor@nurtureher.com", "mother@nurtureher.com", "caregiver@nurtureher.com", "admin@nurtureher.com")
+WEAK_PASSWORDS = {DEV_FALLBACK_PASSWORD.lower(), "password", "changeme", "admin123"}
+
+
+class SeedConfigError(RuntimeError):
+    pass
+
+
+def is_strong_password(value: str) -> bool:
+    """At least 12 characters with upper, lower, digit and symbol, and not a known demo default."""
+    return (
+        len(value) >= 12
+        and any(c.islower() for c in value)
+        and any(c.isupper() for c in value)
+        and any(c.isdigit() for c in value)
+        and any(not c.isalnum() for c in value)
+        and value.lower() not in WEAK_PASSWORDS
+    )
+
+
+def resolve_seed_passwords(environment: str, env: dict[str, str] | None = None) -> tuple[str, str]:
+    """Return (demo_password, admin_password).
+
+    Development keeps the documented fallback for every account. Production refuses to seed
+    unless NURTUREHER_DEMO_PASSWORD and a different NURTUREHER_ADMIN_PASSWORD are both set and strong.
+    """
+    env = dict(os.environ) if env is None else env
+    demo = env.get("NURTUREHER_DEMO_PASSWORD", "").strip()
+    admin = env.get("NURTUREHER_ADMIN_PASSWORD", "").strip()
+    if environment.lower() != "production":
+        demo = demo or DEV_FALLBACK_PASSWORD
+        return demo, admin or demo
+    if not is_strong_password(demo):
+        raise SeedConfigError("NURTUREHER_DEMO_PASSWORD must be set to a strong password (12+ chars, upper, lower, digit, symbol) in production")
+    if not is_strong_password(admin):
+        raise SeedConfigError("NURTUREHER_ADMIN_PASSWORD must be set to a strong password (12+ chars, upper, lower, digit, symbol) in production")
+    if admin == demo:
+        raise SeedConfigError("NURTUREHER_ADMIN_PASSWORD must differ from NURTUREHER_DEMO_PASSWORD")
+    return demo, admin
 
 
 async def ensure_user(db, email: str, name: str, password: str, role: UserRole) -> User:
@@ -37,6 +80,19 @@ async def ensure_user(db, email: str, name: str, password: str, role: UserRole) 
     db.add(new_user)
     await db.flush()
     return new_user
+
+
+async def seed_demo_if_missing() -> bool:
+    """Seed the demo data when any demo account is absent. Returns True if seeding ran.
+
+    Existing installs are left untouched, so edits to the demo accounts survive restarts.
+    """
+    async with AsyncSessionLocal() as db:
+        found = set(await db.scalars(select(User.email).where(User.email.in_(DEMO_EMAILS))))
+    if found == set(DEMO_EMAILS):
+        return False
+    await main()
+    return True
 
 
 async def ensure_content(db, title: str, description: str, category: str, video_url: str | None = None) -> None:
@@ -65,6 +121,8 @@ async def ensure_nutrition_plan(db, category: str, phase: str, meal_type: str, t
 
 
 async def main() -> None:
+    demo_pwd, admin_pwd = resolve_seed_passwords(settings.environment)
+
     async with engine.begin() as conn:
         await conn.run_sync(Base.metadata.create_all)
         await conn.run_sync(ensure_sqlite_schema)
@@ -73,8 +131,6 @@ async def main() -> None:
         print("Seeding NurtureHer AI demo environment...")
 
         # 1. Seed Core Demo Users
-        demo_pwd = os.getenv("NURTUREHER_DEMO_PASSWORD", "Password123!")
-
         doctor = await ensure_user(db, "doctor@nurtureher.com", "Dr. Priya Rao, MD", demo_pwd, UserRole.DOCTOR)
         doctor.custom_id = "DOC-100001"
         doctor.medical_license = "MCI-2024-98765"
@@ -91,7 +147,7 @@ async def main() -> None:
         caregiver.assigned_mother_id = "MTH-100001"
         caregiver.is_verified = True
 
-        await ensure_user(db, "admin@nurtureher.com", "NurtureHer Administrator", demo_pwd, UserRole.ADMIN)
+        await ensure_user(db, "admin@nurtureher.com", "NurtureHer Administrator", admin_pwd, UserRole.ADMIN)
 
         from app.models.doctor import DoctorPatient
         from app.models.carecircle import CareCircleAccess
@@ -105,9 +161,20 @@ async def main() -> None:
             select(CareCircleAccess).where(CareCircleAccess.user_id == mother.id, CareCircleAccess.requester_id == caregiver.id)
         )
         if not existing_cca:
-            db.add(CareCircleAccess(user_id=mother.id, requester_id=caregiver.id, relationship_label="Caregiver", status="approved"))
+            # Scopes default to off; the demo mother has opted in to these three for her caregiver.
+            db.add(
+                CareCircleAccess(
+                    user_id=mother.id,
+                    requester_id=caregiver.id,
+                    relationship_label="Caregiver",
+                    status="approved",
+                    share_emergency=True,
+                    share_risk_category=True,
+                    share_wellness_summary=True,
+                )
+            )
 
-        print(f"Verified demo users: Mother, Doctor, Caregiver, Admin (pwd: {demo_pwd})")
+        print("Verified demo users: Mother, Doctor, Caregiver, Admin")
 
         # 2. Seed Mother Profile
         existing_profile = await db.scalar(select(MotherProfile).where(MotherProfile.user_id == mother.id))
@@ -247,4 +314,8 @@ async def main() -> None:
 
 
 if __name__ == "__main__":
-    asyncio.run(main())
+    try:
+        asyncio.run(main())
+    except SeedConfigError as exc:
+        print(f"Seed refused: {exc}", file=sys.stderr)
+        raise SystemExit(1) from exc

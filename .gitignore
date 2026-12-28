@@ -64,3 +64,10 @@ celerybeat-schedule
 scripts/verify_*.py
 scripts/test_education_api.py
 scripts/update_nav.py
+
+# Manuscripts and reports (kept locally, not published with the code)
+paper/
+
+# Evaluation: third-party dataset (fetched by eval/pcos/download_data.py) and local run logs
+eval/pcos/data/
+eval/results/_logs/

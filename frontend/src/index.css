@@ -133,6 +133,46 @@
   }
 }
 
+/* Subtle motion (150-300 ms): cards fade and slide in, and lift slightly under a mouse. */
+@layer components {
+  .card-motion {
+    /* "backwards" so no transform is left behind once the card is in place. */
+    animation: card-in 250ms ease-out backwards;
+    transition:
+      transform 200ms ease-out,
+      box-shadow 200ms ease-out,
+      border-color 200ms ease-out;
+  }
+
+  @media (hover: hover) {
+    .card-motion:hover {
+      transform: translateY(-2px);
+    }
+  }
+}
+
+@keyframes card-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card-motion:hover {
+    transform: none;
+  }
+
+  *,
+  ::before,
+  ::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 @layer utilities {
   .glass {
     background:

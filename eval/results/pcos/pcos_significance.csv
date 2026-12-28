@@ -1,0 +1,7 @@
+scheme,comparison,mean_auc_diff,t,p_value,k_folds
+stratified,Random Forest vs Logistic Regression,0.1066,16.829,0.0,25
+stratified,Random Forest vs SVM (RBF),0.0534,7.237,0.0,25
+stratified,Random Forest vs XGBoost,0.0241,6.173,0.0,25
+grouped,Random Forest vs Logistic Regression,-0.0042,-0.398,0.6941,25
+grouped,Random Forest vs SVM (RBF),0.0297,2.272,0.0323,25
+grouped,Random Forest vs XGBoost,0.0151,1.389,0.1776,25

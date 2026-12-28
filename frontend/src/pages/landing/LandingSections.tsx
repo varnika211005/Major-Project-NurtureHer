@@ -103,7 +103,7 @@ export function SiteHeader(props: SiteHeaderProps) {
         <a href="#top" style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <img
             src={HERO_IMAGE}
-            alt="NurtureHer emblem"
+            alt="NurtureHer"
             width={48}
             height={48}
             style={{
@@ -121,7 +121,7 @@ export function SiteHeader(props: SiteHeaderProps) {
             Nurture<span style={{ color: "var(--roseDeep)" }}>Her</span>
           </span>
         </a>
-        <nav className="navlinks" aria-label="Primary" style={{ flex: 1, display: "flex", justifyContent: "center", gap: 32 }}>
+        <nav className="navlinks" aria-label={menuLabel} style={{ flex: 1, justifyContent: "center", gap: 32 }}>
           {nav.map((n) => (
             <a key={n.href} className="navlink" href={n.href}>
               {n.label}
@@ -283,14 +283,16 @@ export function Hero(props: HeroProps) {
             <div className="pill" style={{ margin: 0 }}>
               {pill}
             </div>
-            <Link
-              className="pill"
-              to="/demo"
-              aria-label={exploreDemoLabel}
-              style={{ margin: 0, textDecoration: "none", cursor: "pointer" }}
-            >
-              {exploreDemoLabel}
-            </Link>
+            {import.meta.env.DEV && (
+              <Link
+                className="pill"
+                to="/demo"
+                aria-label={exploreDemoLabel}
+                style={{ margin: 0, textDecoration: "none", cursor: "pointer" }}
+              >
+                {exploreDemoLabel}
+              </Link>
+            )}
           </div>
           <h1
             className="disp"

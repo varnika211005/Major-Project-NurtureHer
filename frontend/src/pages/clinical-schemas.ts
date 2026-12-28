@@ -1,3 +1,4 @@
+import { msg } from "@/i18n/msg";
 import { z } from "zod";
 
 function blankToUndefined(value: unknown): unknown {
@@ -14,28 +15,31 @@ function blankToUndefined(value: unknown): unknown {
 export const pcosSchema = z.object({
   age: z.preprocess(
     blankToUndefined,
-    z.number({ required_error: "Age is required.", invalid_type_error: "Age is required." })
-      .min(10, "Age must be at least 10.")
-      .max(60, "Age must be 60 or below."),
+    z.number({ required_error: msg("Age is required."), invalid_type_error: msg("Age is required.") })
+      .min(10, msg("Age must be at least 10."))
+      .max(60, msg("Age must be 60 or below.")),
   ),
   bmi: z.preprocess(
     blankToUndefined,
-    z.number({ required_error: "BMI is required.", invalid_type_error: "BMI is required." })
-      .positive("BMI must be greater than 0.")
-      .max(80, "BMI must be 80 or below."),
+    z.number({ required_error: msg("BMI is required."), invalid_type_error: msg("BMI is required.") })
+      .positive(msg("BMI must be greater than 0."))
+      .max(80, msg("BMI must be 80 or below.")),
   ),
   cycle: z.preprocess(
     blankToUndefined,
     z.custom<2 | 4>(
       (value): value is 2 | 4 => value === 2 || value === 4,
-      "Please select a cycle category.",
+      msg("Please select a cycle category."),
     ),
   ),
+  // Sent to the API as `cycle_length`, but it means PERIOD DURATION (days of bleeding):
+  // the PCOS model's training column "Cycle length(days)" records 0-12 bleeding days,
+  // not the 21-35 day gap between periods.
   cycleLength: z.preprocess(
     blankToUndefined,
-    z.number({ required_error: "Cycle length is required.", invalid_type_error: "Cycle length is required." })
-      .min(1, "Cycle length must be at least 1 day.")
-      .max(100, "Cycle length must be 100 days or below."),
+    z.number({ required_error: msg("Period duration is required."), invalid_type_error: msg("Period duration is required.") })
+      .min(1, msg("Period duration must be at least 1 day."))
+      .max(15, msg("Period duration must be 15 days or below. Enter the days of bleeding, not the gap between periods.")),
   ),
   weightGain: z.boolean().default(false),
   hairGrowth: z.boolean().default(false),

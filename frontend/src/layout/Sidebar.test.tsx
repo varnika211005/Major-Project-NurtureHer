@@ -89,11 +89,29 @@ describe("Sidebar responsive layout", () => {
     expect(screen.getByRole("link", { name: "Dashboard" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "AI Health Coach" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "Cycle Tracker" })).toBeInTheDocument();
-    expect(screen.getByRole("link", { name: "Logout" })).toBeInTheDocument();
+    // A3: mothers sign out from Settings; the sidebar no longer has a Logout item.
+    expect(screen.queryByRole("link", { name: "Logout" })).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Expand sidebar" })).toBeInTheDocument();
     expect(screen.getByRole("link", { name: "NurtureHer" })).toBeInTheDocument();
-    expect(screen.getByTestId("brand-icon").querySelector("img")).toHaveAttribute("src", "/nurtureher-icon.png");
-    expect(screen.queryByTestId("brand-wordmark")).not.toBeInTheDocument();
+    // Same logo mark as when expanded; only the wordmark is hidden (slid/faded out).
+    expect(screen.getByTestId("brand-emblem").querySelector("img")).toHaveAttribute("src", "/nurtureher-logo.png");
+    expect(screen.queryByTestId("brand-icon")).not.toBeInTheDocument();
+    const wordmark = screen.getByTestId("sidebar-wordmark");
+    expect(wordmark).toHaveAttribute("aria-hidden", "true");
+    expect(wordmark.className).toContain("opacity-0");
+    expect(wordmark.className).toContain("duration-[250ms]");
+    expect(wordmark.className).toContain("motion-reduce:transition-none");
+  });
+
+  it("keeps the wordmark visible while expanded, even after the page scrolls", () => {
+    mockViewport(true);
+    renderSidebar({ collapsed: false });
+    Object.defineProperty(window, "scrollY", { value: 500, configurable: true });
+    fireEvent.scroll(window);
+    const wordmark = screen.getByTestId("sidebar-wordmark");
+    expect(wordmark.className).toContain("opacity-100");
+    expect(wordmark).not.toHaveAttribute("aria-hidden");
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
   });
 
   it("keeps full labels inside the mobile drawer even when collapsed", () => {

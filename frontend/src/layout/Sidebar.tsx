@@ -1,10 +1,11 @@
+import { tr } from "@/i18n/tr";
 import { useEffect, useState } from "react";
-import { NavLink } from "react-router-dom";
+import { Link, NavLink, useLocation } from "react-router-dom";
 import { Baby, Menu, PanelLeftClose, PanelLeftOpen, Sparkles, Shield, Stethoscope, X } from "lucide-react";
-import { getNavigationSections } from "@/layout/navigation";
+import { getNavigationSections, isNavItemActive } from "@/layout/navigation";
 import { useLanguage } from "@/context/useLanguage";
 import { useAuth } from "@/context/useAuth";
-import { BrandEmblem, BrandLockup } from "@/components/brand/BrandLockup";
+import { BrandEmblem, BrandWordmark } from "@/components/brand/BrandLockup";
 import { Tooltip } from "@/components/ui/tooltip";
 import { cn } from "@/lib/utils";
 
@@ -32,8 +33,12 @@ export function Sidebar({
   const { t } = useLanguage();
   const { user } = useAuth();
   const sections = getNavigationSections(t, user?.role);
+  const allItems = sections.flatMap((section) => section.items);
+  const location = useLocation();
   const isDesktop = useIsDesktop();
   const iconOnly = collapsed && isDesktop;
+  // Re-keying the logo replays its short slide-in on every page change and collapse toggle.
+  const logoKey = `${location.pathname}${location.search}`;
 
   // Mobile drawer: Escape closes it and page scrolling stays locked while open.
   useEffect(() => {
@@ -88,28 +93,9 @@ export function Sidebar({
           open ? "translate-x-0" : "-translate-x-full",
         )}
       >
-        {/* Header: official logo sits beside the sidebar toggle */}
-        <div
-          className={cn(
-            "mb-5 flex items-center justify-between gap-2 px-1",
-            iconOnly && "flex-col justify-center gap-3 px-0",
-          )}
-        >
-          {iconOnly ? (
-            <Tooltip content={t.common.appName}>
-              <NavLink
-                to="/"
-                aria-label={t.common.appName}
-                title={t.common.appName}
-                onClick={() => {
-                  if (window.innerWidth < 1024) onClose();
-                }}
-                className="flex shrink-0 items-center justify-center rounded-2xl outline-none transition hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary/30"
-              >
-                <BrandEmblem compact className="h-10 w-10 rounded-xl" />
-              </NavLink>
-            </Tooltip>
-          ) : (
+        {/* Header: the same logo mark in both modes; only the wordmark slides/fades out when collapsed. */}
+        <div className={cn("mb-5 flex items-center justify-between gap-2 px-1", iconOnly && "flex-col items-start gap-3")}>
+          <Tooltip content={t.common.appName}>
             <NavLink
               to="/"
               aria-label={t.common.appName}
@@ -117,12 +103,24 @@ export function Sidebar({
               onClick={() => {
                 if (window.innerWidth < 1024) onClose();
               }}
-              className="flex min-w-0 items-center rounded-2xl outline-none transition hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary/30"
+              className="flex min-w-0 flex-1 items-center rounded-2xl outline-none transition hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-primary/30"
             >
-              <BrandLockup />
+              <span key={logoKey} className="flex min-w-0 items-center gap-2.5 motion-safe:animate-logo-slide">
+                <BrandEmblem />
+                <span
+                  data-testid="sidebar-wordmark"
+                  aria-hidden={iconOnly || undefined}
+                  className={cn(
+                    "flex items-center overflow-hidden transition-[max-width,opacity,transform] duration-[250ms] ease-out motion-reduce:transition-none",
+                    iconOnly ? "max-w-0 -translate-x-2 opacity-0" : "max-w-[12rem] translate-x-0 opacity-100",
+                  )}
+                >
+                  <BrandWordmark className="text-[1.7rem]" />
+                </span>
+              </span>
             </NavLink>
-          )}
-          <div className={cn("flex shrink-0 items-center gap-1", iconOnly && "justify-center")}>
+          </Tooltip>
+          <div className={cn("flex shrink-0 items-center gap-1", iconOnly && "self-center")}>
             <button
               type="button"
               onClick={onToggleCollapsed}
@@ -152,13 +150,9 @@ export function Sidebar({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 {getRoleIcon()}
-                <span className="text-xs font-black capitalize text-ink">
-                  {user?.role?.replace("_", " ") || "Mother"} Portal
-                </span>
+                <span className="text-xs font-black capitalize text-ink">{tr("{0} Portal", user?.role?.replace("_", " ") || tr("Mother"))}</span>
               </div>
-              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-primary">
-                Active
-              </span>
+              <span className="rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wide text-primary">{tr("Active")}</span>
             </div>
             <p className="mt-1 text-[11px] leading-4 text-muted">
               {user?.name} · {user?.email}
@@ -177,42 +171,29 @@ export function Sidebar({
               <div className={cn("space-y-1", iconOnly && "flex flex-col items-center")}>
                 {section.items.map((item) => {
                   const Icon = item.icon;
+                  const active = isNavItemActive(item, location, allItems);
                   const link = (
-                     <NavLink
-                       key={`${section.title}-${item.key || item.path}`}
-                       to={item.path}
-                       end={item.path === "/caregiver" && item.key === "caregiver"}
-                       onClick={() => {
-                         if (window.innerWidth < 1024) onClose();
-                       }}
-                       aria-label={iconOnly ? item.label : undefined}
-                       className={({ isActive }) => {
-                         let active = isActive;
-                         if (item.key === "carecircle-connect" && item.path.includes("?tab=connect")) {
-                           if (typeof window !== "undefined") {
-                             const url = new URL(item.path, window.location.origin);
-                             active = window.location.pathname === url.pathname && window.location.search.includes("tab=connect");
-                           }
-                         }
-                         if (item.key === "caregiver" && item.path === "/caregiver") {
-                           if (typeof window !== "undefined") {
-                             active = window.location.pathname === "/caregiver" && !window.location.search.includes("tab=connect");
-                           }
-                         }
-                         return cn(
-                           "group flex min-h-11 items-center rounded-2xl outline-none transition duration-200 focus-visible:ring-2 focus-visible:ring-primary/30",
-                           iconOnly ? "w-11 justify-center" : "gap-3 px-3 text-sm font-bold",
-                           active
-                             ? "bg-gradient-to-r from-primary to-accent text-onbrand shadow-glow"
-                             : "text-ink dark:text-white/90 hover:-translate-y-0.5 hover:bg-lavender-50 hover:text-primary hover:shadow-soft dark:hover:bg-white/10 dark:hover:text-white",
-                         );
-                       }}
-                     >
+                    <Link
+                      key={`${section.title}-${item.key || item.path}`}
+                      to={item.path}
+                      onClick={() => {
+                        if (window.innerWidth < 1024) onClose();
+                      }}
+                      aria-label={iconOnly ? item.label : undefined}
+                      aria-current={active ? "page" : undefined}
+                      className={cn(
+                        "group flex min-h-11 items-center rounded-2xl outline-none transition duration-200 focus-visible:ring-2 focus-visible:ring-primary/30",
+                        iconOnly ? "w-11 justify-center" : "gap-3 px-3 text-sm font-bold",
+                        active
+                          ? "bg-gradient-to-r from-primary to-accent text-onbrand shadow-glow"
+                          : "text-ink dark:text-white/90 hover:-translate-y-0.5 hover:bg-lavender-50 hover:text-primary hover:shadow-soft dark:hover:bg-white/10 dark:hover:text-white",
+                      )}
+                    >
                       <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl transition bg-lavender-100/80 dark:bg-white/10 group-hover:bg-lavender-200/80 dark:group-hover:bg-white/15 [.group[aria-current='page']_&]:bg-white/20 [.group[aria-current='page']_&]:dark:bg-white/20">
                         <Icon className="h-4 w-4 shrink-0 transition-colors text-ink dark:text-white/90 group-hover:text-primary [.group[aria-current='page']_&]:text-onbrand" />
                       </span>
                       {!iconOnly ? <span className="truncate">{item.label}</span> : null}
-                    </NavLink>
+                    </Link>
                   );
                   return iconOnly ? (
                     <Tooltip key={item.path} content={item.label}>

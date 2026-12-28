@@ -12,6 +12,7 @@ from app.api.deps import get_current_user, require_roles
 from app.core.database import get_db
 from app.core.security import UserRole
 from app.models.carecircle import CareCircleAccess
+from app.models.doctor import DoctorPatient
 from app.models.nutrition import (
     HydrationLog,
     NutritionCarePlan,
@@ -61,6 +62,18 @@ class NutritionPlanDraftInput(BaseModel):
     meals: list[NutritionMealInput] = Field(min_length=1, max_length=20)
     preparation_guidance: str | None = Field(default=None, max_length=5000)
     clinician_note: str | None = Field(default=None, max_length=5000)
+
+
+class NutritionStandardAssignInput(BaseModel):
+    category: str = Field(min_length=1, max_length=64)
+    note: str | None = Field(default=None, max_length=5000)
+
+
+STANDARD_GUIDELINE_TITLES = {
+    "pregnancy": "Pregnancy nutrition guideline",
+    "postpartum": "Postpartum recovery nutrition guideline",
+    "pcos": "PCOS-friendly nutrition guideline",
+}
 
 
 # Curated evidence-based nutrition plans for local Indian contexts
@@ -518,11 +531,30 @@ async def get_caregiver_nutrition(
     }
 
 
+async def _is_assigned_doctor(doctor_id: UUID, patient_id: UUID, db: AsyncSession) -> bool:
+    link_id = await db.scalar(
+        select(DoctorPatient.id).where(
+            DoctorPatient.doctor_id == doctor_id,
+            DoctorPatient.patient_id == patient_id,
+            DoctorPatient.status == "active",
+            DoctorPatient.deleted_at.is_(None),
+        )
+    )
+    return link_id is not None
+
+
 async def _authorized_doctor_patient(
     patient_id: UUID,
     doctor: User,
     db: AsyncSession,
+    *,
+    require_assigned: bool = False,
 ) -> tuple[User, CareCircleAccess | None]:
+    """Read access: admin, the assigned doctor, or a doctor with an approved CareCircle nutrition scope.
+
+    Assigning, editing, publishing or discontinuing a plan (``require_assigned``) is limited to the
+    patient's assigned doctor (an active DoctorPatient link).
+    """
     patient = await db.scalar(
         select(User).where(
             User.id == patient_id,
@@ -532,7 +564,14 @@ async def _authorized_doctor_patient(
     )
     if not patient:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Patient not found")
-    if doctor.role == UserRole.ADMIN:
+    assigned = doctor.role == UserRole.DOCTOR and await _is_assigned_doctor(doctor.id, patient.id, db)
+    if require_assigned and not assigned:
+        if doctor.role == UserRole.ADMIN:
+            raise HTTPException(
+                status_code=status.HTTP_403_FORBIDDEN,
+                detail="Only the patient's assigned doctor can assign nutrition plans",
+            )
+    elif doctor.role == UserRole.ADMIN or assigned:
         return patient, None
     access = await db.scalar(
         select(CareCircleAccess).where(
@@ -546,7 +585,37 @@ async def _authorized_doctor_patient(
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Patient not found")
     if not access.share_nutrition:
         raise HTTPException(status_code=status.HTTP_403_FORBIDDEN, detail="Patient has not enabled nutrition sharing")
+    if require_assigned:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Only the patient's assigned doctor can assign nutrition plans",
+        )
     return patient, access
+
+
+async def _archive_active_plans(patient_id: UUID, doctor: User, db: AsyncSession) -> None:
+    previous_plans = (
+        await db.scalars(
+            select(NutritionCarePlan).where(
+                NutritionCarePlan.mother_id == patient_id,
+                NutritionCarePlan.status == "active",
+            )
+        )
+    ).all()
+    for previous in previous_plans:
+        previous.status = "archived"
+        previous.archived_by_id = doctor.id
+        previous.archived_at = datetime.now(timezone.utc)
+
+
+async def _next_plan_version(patient_id: UUID, db: AsyncSession) -> int:
+    latest_version = await db.scalar(
+        select(NutritionCarePlan.version)
+        .where(NutritionCarePlan.mother_id == patient_id)
+        .order_by(desc(NutritionCarePlan.version))
+        .limit(1)
+    )
+    return (latest_version or 0) + 1
 
 
 @router.get("/doctor/patients")
@@ -554,24 +623,41 @@ async def list_doctor_nutrition_patients(
     doctor: User = DOCTOR_ROLE,
     db: AsyncSession = Depends(get_db),
 ):
+    active_mother = (User.role == UserRole.MOTHER, User.is_active.is_(True))
     if doctor.role == UserRole.ADMIN:
-        stmt = select(User).where(User.role == UserRole.MOTHER, User.is_active.is_(True)).order_by(User.name)
-    else:
-        stmt = (
+        patients = (await db.scalars(select(User).where(*active_mother).order_by(User.name))).all()
+        return [{"id": str(patient.id), "name": patient.name, "assigned": False} for patient in patients]
+    assigned = (
+        await db.scalars(
+            select(User)
+            .join(DoctorPatient, DoctorPatient.patient_id == User.id)
+            .where(
+                *active_mother,
+                DoctorPatient.doctor_id == doctor.id,
+                DoctorPatient.status == "active",
+                DoctorPatient.deleted_at.is_(None),
+            )
+        )
+    ).unique().all()
+    shared = (
+        await db.scalars(
             select(User)
             .join(CareCircleAccess, CareCircleAccess.user_id == User.id)
             .where(
-                User.role == UserRole.MOTHER,
-                User.is_active.is_(True),
+                *active_mother,
                 CareCircleAccess.requester_id == doctor.id,
                 CareCircleAccess.status == "approved",
                 CareCircleAccess.revoked_at.is_(None),
                 CareCircleAccess.share_nutrition.is_(True),
             )
-            .order_by(User.name)
         )
-    patients = (await db.scalars(stmt)).unique().all()
-    return [{"id": str(patient.id), "name": patient.name} for patient in patients]
+    ).unique().all()
+    assigned_ids = {patient.id for patient in assigned}
+    roster = {patient.id: patient for patient in [*assigned, *shared]}
+    return [
+        {"id": str(patient.id), "name": patient.name, "assigned": patient.id in assigned_ids}
+        for patient in sorted(roster.values(), key=lambda item: item.name or "")
+    ]
 
 
 @router.get("/doctor/patients/{patient_id}")
@@ -582,6 +668,7 @@ async def get_doctor_patient_nutrition(
 ):
     patient, _ = await _authorized_doctor_patient(patient_id, doctor, db)
     context, profile = await _nutrition_context(patient.id, db)
+    can_assign = doctor.role == UserRole.DOCTOR and await _is_assigned_doctor(doctor.id, patient.id, db)
     mother_profile = await db.scalar(select(MotherProfile).where(MotherProfile.user_id == patient.id))
     plans = (
         await db.scalars(
@@ -619,6 +706,7 @@ async def get_doctor_patient_nutrition(
             "allergies": profile.allergies if profile else [],
         },
         "plans": [_serialize_plan(plan) for plan in plans],
+        "can_assign": can_assign,
         "disclaimer": "Nutrition information supports clinical review and is not a diagnosis or substitute for clinical judgment.",
     }
 
@@ -630,13 +718,7 @@ async def create_doctor_nutrition_draft(
     doctor: User = DOCTOR_ROLE,
     db: AsyncSession = Depends(get_db),
 ):
-    await _authorized_doctor_patient(patient_id, doctor, db)
-    latest_version = await db.scalar(
-        select(NutritionCarePlan.version)
-        .where(NutritionCarePlan.mother_id == patient_id)
-        .order_by(desc(NutritionCarePlan.version))
-        .limit(1)
-    )
+    await _authorized_doctor_patient(patient_id, doctor, db, require_assigned=True)
     plan = NutritionCarePlan(
         mother_id=patient_id,
         title=payload.title.strip(),
@@ -646,7 +728,7 @@ async def create_doctor_nutrition_draft(
         clinician_note=payload.clinician_note,
         source="doctor_authored",
         status="draft",
-        version=(latest_version or 0) + 1,
+        version=await _next_plan_version(patient_id, db),
         created_by_id=doctor.id,
     )
     db.add(plan)
@@ -663,7 +745,7 @@ async def update_doctor_nutrition_draft(
     doctor: User = DOCTOR_ROLE,
     db: AsyncSession = Depends(get_db),
 ):
-    await _authorized_doctor_patient(patient_id, doctor, db)
+    await _authorized_doctor_patient(patient_id, doctor, db, require_assigned=True)
     plan = await db.scalar(
         select(NutritionCarePlan).where(
             NutritionCarePlan.id == plan_id,
@@ -691,7 +773,7 @@ async def publish_doctor_nutrition_plan(
     doctor: User = DOCTOR_ROLE,
     db: AsyncSession = Depends(get_db),
 ):
-    await _authorized_doctor_patient(patient_id, doctor, db)
+    await _authorized_doctor_patient(patient_id, doctor, db, require_assigned=True)
     plan = await db.scalar(
         select(NutritionCarePlan).where(
             NutritionCarePlan.id == plan_id,
@@ -702,18 +784,7 @@ async def publish_doctor_nutrition_plan(
     )
     if not plan:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nutrition draft not found")
-    previous_plans = (
-        await db.scalars(
-            select(NutritionCarePlan).where(
-                NutritionCarePlan.mother_id == patient_id,
-                NutritionCarePlan.status == "active",
-            )
-        )
-    ).all()
-    for previous in previous_plans:
-        previous.status = "archived"
-        previous.archived_by_id = doctor.id
-        previous.archived_at = datetime.now(timezone.utc)
+    await _archive_active_plans(patient_id, doctor, db)
     plan.source = "doctor_reviewed"
     plan.status = "active"
     plan.reviewer_id = doctor.id
@@ -730,7 +801,7 @@ async def discontinue_doctor_nutrition_plan(
     doctor: User = DOCTOR_ROLE,
     db: AsyncSession = Depends(get_db),
 ):
-    await _authorized_doctor_patient(patient_id, doctor, db)
+    await _authorized_doctor_patient(patient_id, doctor, db, require_assigned=True)
     plan = await db.scalar(
         select(NutritionCarePlan).where(
             NutritionCarePlan.id == plan_id,
@@ -745,6 +816,52 @@ async def discontinue_doctor_nutrition_plan(
     plan.archived_at = datetime.now(timezone.utc)
     await db.commit()
     return {"id": str(plan.id), "status": plan.status}
+
+
+@router.post("/doctor/patients/{patient_id}/assign-standard")
+async def assign_standard_nutrition_guideline(
+    patient_id: UUID,
+    payload: NutritionStandardAssignInput,
+    doctor: User = DOCTOR_ROLE,
+    db: AsyncSession = Depends(get_db),
+):
+    """Assign a Nutrition Standards guideline to a patient as her active plan (assigned doctor only)."""
+    await _authorized_doctor_patient(patient_id, doctor, db, require_assigned=True)
+    category = payload.category.strip().lower()
+    standards = [item for item in DEFAULT_NUTRITION_PLANS if str(item["category"]).lower() == category]
+    if not standards:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Nutrition guideline not found")
+    meals = [
+        NutritionMealInput(
+            name=str(item["title"]),
+            meal_type=str(item["meal_type"]),
+            ingredients=[part.strip() for part in str(item["local_foods"]).split(",") if part.strip()],
+            preparation_instructions=[str(item["description"])],
+        ).model_dump()
+        for item in standards
+    ]
+    phases = sorted({str(item["phase"]) for item in standards if item.get("phase")})
+    note = (payload.note or "").strip() or None
+    await _archive_active_plans(patient_id, doctor, db)
+    now = datetime.now(timezone.utc)
+    plan = NutritionCarePlan(
+        mother_id=patient_id,
+        title=STANDARD_GUIDELINE_TITLES.get(category, f"{category.title()} nutrition guideline"),
+        applicable_context=[category],
+        meals=meals,
+        preparation_guidance=f"Nutrition Standards guideline ({', '.join(phases)})." if phases else None,
+        clinician_note=note,
+        source="doctor_reviewed",
+        status="active",
+        version=await _next_plan_version(patient_id, db),
+        created_by_id=doctor.id,
+        reviewer_id=doctor.id,
+        reviewed_at=now,
+    )
+    db.add(plan)
+    await db.commit()
+    await db.refresh(plan)
+    return _serialize_plan(plan)
 
 
 @router.get("/plans")

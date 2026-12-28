@@ -1,3 +1,5 @@
+import { msg, tr } from "@/i18n/tr";
+import { useTr } from "@/i18n/useTr";
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import {
   BookOpen,
@@ -19,6 +21,7 @@ import {
   X,
 } from "lucide-react";
 
+import { setMotherNoteSlot } from "@/components/alerts/mother-note-slot";
 import {
   api,
   type CaregiverChatResponse,
@@ -29,6 +32,7 @@ import {
   type DoctorPatientItem,
 } from "@/lib/api";
 import { LanguageContext } from "@/context/language-context";
+import { MarkdownMessage } from "@/components/chat/MarkdownMessage";
 import {
   type AudioRecorderHandle,
   startAudioRecorder,
@@ -75,41 +79,41 @@ const ROLE_CONFIG: Record<
 > = {
   mother: {
     testId: "mother-ai-chatbot",
-    title: "NurtureHer AI Health Companion",
-    subtitle: "Ask any medical, women's health, postpartum, PCOS, or everyday wellness question in 6 languages.",
-    placeholder: "Ask about symptoms, why you feel tired today, cycle, PPD, PCOS, or Speak in ಕನ್ನಡ / हिन्दी...",
-    badgeText: "Auto-detects English • ಕನ್ನಡ • हिन्दी • தமிழ் • తెలుగు • മലയാളം",
+    get title() { return tr("NurtureHer AI Health Companion"); },
+    get subtitle() { return tr("Ask any medical, women's health, postpartum, PCOS, or everyday wellness question in 6 languages."); },
+    get placeholder() { return tr("Ask about symptoms, why you feel tired today, cycle, PPD, PCOS, or Speak in ಕನ್ನಡ / हिन्दी..."); },
+    get badgeText() { return tr("Auto-detects English • ಕನ್ನಡ • हिन्दी • தமிழ் • తెలుగు • മലയാളം"); },
     prompts: [
-      "Why am I tired today?",
-      "Postpartum sadness vs baby blues",
-      "PCOS meal & fatigue tips",
+      msg("Why am I tired today?"),
+      msg("Postpartum sadness vs baby blues"),
+      msg("PCOS meal & fatigue tips"),
       "ನನಗೆ ಇಂದು ತುಂಬಾ ಸುಸ್ತಾಗುತ್ತಿದೆ ಏಕೆ?",
     ],
   },
   caregiver: {
     testId: "caregiver-rag-chatbot",
-    title: "Care Companion Assistant",
-    subtitle: "Maternal care guidance + updates on your connected mother (respecting CareCircle permissions).",
-    placeholder: "Ask about maternal recovery, warning signs, or how she's doing...",
-    badgeText: "Consent-Gated Mother Updates • Multilingual Auto-Detect",
+    get title() { return tr("Care Companion AI"); },
+    get subtitle() { return tr("Maternal care guidance + updates on your connected mother (respecting CareCircle permissions)."); },
+    get placeholder() { return tr("Ask about maternal recovery, warning signs, or how she's doing..."); },
+    get badgeText() { return tr("Consent-Gated Mother Updates • Multilingual Auto-Detect"); },
     prompts: [
-      "How is she doing today?",
-      "Warning signs of postpartum preeclampsia",
-      "How can I emotionally support a new mother?",
+      msg("How is she doing today?"),
+      msg("Warning signs of postpartum preeclampsia"),
+      msg("How can I emotionally support a new mother?"),
       "ಬಾಣಂತಿಯ ಆರೈಕೆ ಹೇಗೆ ಮಾಡಬೇಕು?",
     ],
   },
   doctor: {
     testId: "doctor-clinical-chatbot",
-    title: "OB/GYN & Maternal Clinical AI",
-    subtitle: "Evidence-grounded obstetrics, gynecology, and patient status insights for assigned cases.",
-    placeholder: "Ask clinical OB/GYN questions or ask how an assigned patient is doing...",
-    badgeText: "WHO & MoHFW STG Clinical Corpus • Patient-Scoped",
+    get title() { return tr("OB/GYN & Maternal Clinical AI"); },
+    get subtitle() { return tr("Evidence-grounded obstetrics, gynecology, and patient status insights for assigned cases."); },
+    get placeholder() { return tr("Ask clinical OB/GYN questions or ask how an assigned patient is doing..."); },
+    get badgeText() { return tr("WHO & MoHFW STG Clinical Corpus • Patient-Scoped"); },
     prompts: [
-      "How is my patient progressing today?",
-      "Postpartum haemorrhage first-line management",
-      "EPDS screening follow-up protocol",
-      "PCOS insulin resistance & cycle management",
+      msg("How is my patient progressing today?"),
+      msg("Postpartum haemorrhage first-line management"),
+      msg("EPDS screening follow-up protocol"),
+      msg("PCOS insulin resistance & cycle management"),
     ],
   },
 };
@@ -120,6 +124,7 @@ interface ChatWorkspaceProps {
 }
 
 export function ChatWorkspace({ role, patients = [] }: ChatWorkspaceProps) {
+  useTr();
   const langCtx = useContext(LanguageContext);
   const language = langCtx?.language ?? "en";
   const cfg = ROLE_CONFIG[role];
@@ -205,7 +210,7 @@ export function ChatWorkspace({ role, patients = [] }: ChatWorkspaceProps) {
         setDrawerOpen(false);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not load conversation.");
+      setError(err instanceof Error ? tr(err.message) : tr("Could not load conversation."));
     } finally {
       setLoadingSessionMsgs(false);
     }
@@ -227,7 +232,7 @@ export function ChatWorkspace({ role, patients = [] }: ChatWorkspaceProps) {
         startNewChat();
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to delete chat session.");
+      setError(err instanceof Error ? tr(err.message) : tr("Failed to delete chat session."));
     }
   }
 
@@ -245,7 +250,7 @@ export function ChatWorkspace({ role, patients = [] }: ChatWorkspaceProps) {
       setSessions([]);
       startNewChat();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Failed to clear chat history.");
+      setError(err instanceof Error ? tr(err.message) : tr("Failed to clear chat history."));
     }
   }
 
@@ -302,7 +307,7 @@ export function ChatWorkspace({ role, patients = [] }: ChatWorkspaceProps) {
       setMessages((prev) => [...prev, normalized]);
       void fetchSessions();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Unable to reach assistant right now.");
+      setError(err instanceof Error ? tr(err.message) : tr("Unable to reach assistant right now."));
       if (!overrideText) setInput(text);
     } finally {
       setSending(false);
@@ -311,7 +316,7 @@ export function ChatWorkspace({ role, patients = [] }: ChatWorkspaceProps) {
 
   async function uploadVoiceFile(audioFile: File) {
     if (!audioFile || audioFile.size === 0) {
-      setError("No audio captured. Please speak clearly into the microphone.");
+      setError(tr("No audio captured. Please speak clearly into the microphone."));
       return;
     }
     setSending(true);
@@ -332,7 +337,7 @@ export function ChatWorkspace({ role, patients = [] }: ChatWorkspaceProps) {
       setMessages((prev) => [...prev, normalized]);
       void fetchSessions();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Voice message failed.");
+      setError(err instanceof Error ? tr(err.message) : tr("Voice message failed."));
     } finally {
       setSending(false);
     }
@@ -354,11 +359,11 @@ export function ChatWorkspace({ role, patients = [] }: ChatWorkspaceProps) {
       },
       (msg) => {
         setRecording(false);
-        setError(msg || "Voice recording failed.");
+        setError(msg || tr("Voice recording failed."));
       },
     );
     if (!handle) {
-      setError("Microphone recording is unavailable in this browser context.");
+      setError(tr("Microphone recording is unavailable in this browser context."));
       return;
     }
     recorderHandleRef.current = handle;
@@ -396,9 +401,7 @@ export function ChatWorkspace({ role, patients = [] }: ChatWorkspaceProps) {
                 {cfg.title}
               </h2>
               <span className="hidden items-center gap-1 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-semibold text-emerald-700 ring-1 ring-emerald-200/70 sm:inline-flex dark:bg-emerald-950/60 dark:text-emerald-300 dark:ring-emerald-800/60">
-                <Globe2 className="h-3 w-3" />
-                6-Lang Auto
-              </span>
+                <Globe2 className="h-3 w-3" />{tr("6-Lang Auto")}</span>
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400">{cfg.subtitle}</p>
           </div>
@@ -407,16 +410,14 @@ export function ChatWorkspace({ role, patients = [] }: ChatWorkspaceProps) {
         <div className="flex flex-wrap items-center gap-2">
           {role === "doctor" && (
             <select
-              aria-label="Filter patient context"
+              aria-label={tr("Filter patient context")}
               value={selectedPatientId}
               onChange={(e) => setSelectedPatientId(e.target.value)}
               className="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 outline-none focus:border-rose-400 dark:border-white/15 dark:bg-slate-800 dark:text-slate-200"
             >
-              <option value="">All Patients / General OB-GYN</option>
+              <option value="">{tr("All Patients / General OB-GYN")}</option>
               {patients.map((p) => (
-                <option key={p.id} value={p.id}>
-                  Patient: {p.name}
-                </option>
+                <option key={p.id} value={p.id}>{tr("Patient: {0}", p.name)}</option>
               ))}
             </select>
           )}
@@ -431,7 +432,7 @@ export function ChatWorkspace({ role, patients = [] }: ChatWorkspaceProps) {
             className="inline-flex items-center gap-1.5 rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-50 dark:border-white/15 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700"
           >
             <History className="h-3.5 w-3.5" />
-            <span>History</span>
+            <span>{tr("History")}</span>
             {sessions.length > 0 && (
               <span className="rounded-full bg-rose-100 px-1.5 py-0.5 text-[10px] font-bold text-rose-700 dark:bg-rose-900/50 dark:text-rose-200">
                 {sessions.length}
@@ -445,7 +446,7 @@ export function ChatWorkspace({ role, patients = [] }: ChatWorkspaceProps) {
             className="inline-flex items-center gap-1.5 rounded-xl bg-slate-900 px-3.5 py-1.5 text-xs font-semibold text-white transition hover:bg-slate-800 dark:bg-rose-500 dark:hover:bg-rose-600"
           >
             <MessageSquarePlus className="h-3.5 w-3.5" />
-            <span>New Chat</span>
+            <span>{tr("New Chat")}</span>
           </button>
         </div>
       </header>
@@ -455,24 +456,20 @@ export function ChatWorkspace({ role, patients = [] }: ChatWorkspaceProps) {
         {drawerOpen && (
           <aside className="z-20 flex w-72 shrink-0 flex-col border-r border-rose-100 bg-slate-50/95 backdrop-blur-md max-sm:absolute max-sm:inset-y-0 max-sm:left-0 max-sm:shadow-xl dark:border-white/10 dark:bg-slate-950/95">
             <div className="flex items-center justify-between border-b border-slate-200/70 px-4 py-3 dark:border-white/10">
-              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">
-                Saved Conversations
-              </span>
+              <span className="text-xs font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400">{tr("Saved Conversations")}</span>
               <div className="flex items-center gap-2">
                 {sessions.length > 0 && (
                   <button
                     type="button"
                     onClick={() => void clearAllSessions()}
                     className="text-[11px] font-semibold text-rose-600 hover:underline dark:text-rose-400"
-                  >
-                    Clear all
-                  </button>
+                  >{tr("Clear all")}</button>
                 )}
                 <button
                   type="button"
                   onClick={() => setDrawerOpen(false)}
                   className="rounded-lg p-1 text-slate-400 hover:bg-slate-200/60 dark:hover:bg-white/10"
-                  aria-label="Close history"
+                  aria-label={tr("Close history")}
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -481,15 +478,11 @@ export function ChatWorkspace({ role, patients = [] }: ChatWorkspaceProps) {
 
             <div className="flex-1 space-y-1.5 overflow-y-auto p-2.5">
               {loadingSessions ? (
-                <p className="p-4 text-center text-xs text-slate-400">Loading saved chats...</p>
+                <p className="p-4 text-center text-xs text-slate-400">{tr("Loading saved chats...")}</p>
               ) : sessions.length === 0 ? (
                 <div className="p-6 text-center">
-                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
-                    No previous sessions yet.
-                  </p>
-                  <p className="mt-1 text-[11px] text-slate-400">
-                    Your conversations automatically save here when you chat.
-                  </p>
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{tr("No previous sessions yet.")}</p>
+                  <p className="mt-1 text-[11px] text-slate-400">{tr("Your conversations automatically save here when you chat.")}</p>
                 </div>
               ) : (
                 sessions.map((sess) => {
@@ -509,17 +502,14 @@ export function ChatWorkspace({ role, patients = [] }: ChatWorkspaceProps) {
                         className="flex-1 text-left"
                       >
                         <p className="line-clamp-1 text-xs font-semibold text-slate-800 dark:text-slate-100">
-                          {sess.title}
+                          {tr(sess.title)}
                         </p>
-                        <p className="mt-0.5 text-[10px] text-slate-400">
-                          {sess.message_count} turn{sess.message_count === 1 ? "" : "s"} •{" "}
-                          {new Date(sess.last_message_at || sess.created_at).toLocaleDateString()}
-                        </p>
+                        <p className="mt-0.5 text-[10px] text-slate-400">{tr("{0} turn{1} • {2}", sess.message_count, sess.message_count === 1 ? "" : "s", new Date(sess.last_message_at || sess.created_at).toLocaleDateString())}</p>
                       </button>
                       <button
                         type="button"
                         onClick={() => void removeSession(sess.id)}
-                        aria-label={`Delete ${sess.title}`}
+                        aria-label={tr("Delete {0}", sess.title)}
                         className="rounded-lg p-1 text-slate-400 opacity-70 transition hover:bg-rose-100 hover:text-rose-600 group-hover:opacity-100 dark:hover:bg-rose-900/40"
                       >
                         <Trash2 className="h-3.5 w-3.5" />
@@ -536,18 +526,14 @@ export function ChatWorkspace({ role, patients = [] }: ChatWorkspaceProps) {
         <div className="flex flex-1 flex-col overflow-hidden">
           <div className="flex-1 overflow-y-auto px-4 py-6 sm:px-8">
             {loadingSessionMsgs ? (
-              <div className="flex h-full items-center justify-center text-sm text-slate-400">
-                Loading conversation...
-              </div>
+              <div className="flex h-full items-center justify-center text-sm text-slate-400">{tr("Loading conversation...")}</div>
             ) : messages.length === 0 ? (
               /* Fresh New Chat Starter Canvas */
               <div className="mx-auto flex max-w-2xl flex-col items-center justify-center py-6 text-center">
                 <div className="mb-4 flex h-14 w-14 items-center justify-center rounded-3xl bg-gradient-to-br from-rose-500/15 to-teal-500/15 text-rose-600 ring-1 ring-rose-200/70 dark:text-rose-300 dark:ring-white/10">
                   <Sparkles className="h-7 w-7" />
                 </div>
-                <h3 className="text-xl font-bold text-slate-900 dark:text-white">
-                  Start a New Conversation
-                </h3>
+                <h3 className="text-xl font-bold text-slate-900 dark:text-white">{tr("Start a New Conversation")}</h3>
                 <p className="mt-2 max-w-lg text-sm leading-relaxed text-slate-500 dark:text-slate-400">
                   {cfg.subtitle}
                 </p>
@@ -561,10 +547,10 @@ export function ChatWorkspace({ role, patients = [] }: ChatWorkspaceProps) {
                     <button
                       key={promptText}
                       type="button"
-                      onClick={() => void handleSend(promptText)}
+                      onClick={() => void handleSend(tr(promptText))}
                       className="group rounded-2xl border border-slate-200/80 bg-slate-50/70 px-4 py-3 text-left text-xs font-medium text-slate-700 transition hover:border-rose-300 hover:bg-rose-50/60 dark:border-white/10 dark:bg-white/5 dark:text-slate-200 dark:hover:border-rose-500/40 dark:hover:bg-rose-950/30"
                     >
-                      <span className="line-clamp-2">{promptText}</span>
+                      <span className="line-clamp-2">{tr(promptText)}</span>
                     </button>
                   ))}
                 </div>
@@ -597,21 +583,18 @@ export function ChatWorkspace({ role, patients = [] }: ChatWorkspaceProps) {
                             </span>
                             {role === "caregiver" && msg.has_maternal_data && (
                               <span className="inline-flex items-center gap-1 rounded-full bg-teal-50 px-2.5 py-0.5 font-semibold text-teal-700 ring-1 ring-teal-200 dark:bg-teal-950/60 dark:text-teal-300 dark:ring-teal-800">
-                                <UserCheck className="h-3 w-3" />
-                                Connected Mother Data
-                              </span>
+                                <UserCheck className="h-3 w-3" />{tr("Connected Mother Data")}</span>
                             )}
                             {role === "doctor" && msg.patient_name && (
                               <span className="inline-flex items-center gap-1 rounded-full bg-indigo-50 px-2.5 py-0.5 font-semibold text-indigo-700 ring-1 ring-indigo-200 dark:bg-indigo-950/60 dark:text-indigo-300 dark:ring-indigo-800">
-                                <UserCheck className="h-3 w-3" />
-                                Scoped: {msg.patient_name}
-                              </span>
+                                <UserCheck className="h-3 w-3" />{tr("Scoped: {0}", msg.patient_name)}</span>
                             )}
                           </div>
 
-                          <div className="whitespace-pre-wrap text-sm leading-relaxed text-slate-800 dark:text-slate-100">
-                            {msg.response}
-                          </div>
+                          <MarkdownMessage
+                            content={msg.response}
+                            className="text-sm leading-relaxed text-slate-800 dark:text-slate-100"
+                          />
 
                           {/* Action Row: Listen + Sources Toggle */}
                           <div className="flex flex-wrap items-center gap-2 pt-1">
@@ -623,12 +606,12 @@ export function ChatWorkspace({ role, patients = [] }: ChatWorkspaceProps) {
                               {isSpeaking ? (
                                 <>
                                   <Square className="h-3 w-3 fill-current text-rose-500" />
-                                  <span>Stop</span>
+                                  <span>{tr("Stop")}</span>
                                 </>
                               ) : (
                                 <>
                                   <Volume2 className="h-3.5 w-3.5" />
-                                  <span>Listen</span>
+                                  <span>{tr("Listen")}</span>
                                 </>
                               )}
                             </button>
@@ -645,7 +628,7 @@ export function ChatWorkspace({ role, patients = [] }: ChatWorkspaceProps) {
                                 className="inline-flex items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-2.5 py-1 text-xs font-medium text-slate-600 transition hover:bg-slate-100 dark:border-white/10 dark:bg-slate-900 dark:text-slate-300 dark:hover:bg-slate-700"
                               >
                                 <BookOpen className="h-3.5 w-3.5 text-teal-600 dark:text-teal-400" />
-                                <span>Sources ({msg.sources.length})</span>
+                                <span>{tr("Sources ({0})", msg.sources.length)}</span>
                                 {isSourcesOpen ? (
                                   <ChevronUp className="h-3 w-3" />
                                 ) : (
@@ -665,7 +648,7 @@ export function ChatWorkspace({ role, patients = [] }: ChatWorkspaceProps) {
                                   <div className="flex flex-wrap items-center justify-between gap-2 font-semibold text-slate-800 dark:text-slate-100">
                                     <span>{src.title}</span>
                                     <span className="text-[10px] font-medium text-slate-400">
-                                      {src.publisher || "Clinical Guideline"}
+                                      {tr(src.publisher || tr("Clinical Guideline"))}
                                       {src.page ? ` • p.${src.page}` : ""}
                                     </span>
                                   </div>
@@ -689,13 +672,16 @@ export function ChatWorkspace({ role, patients = [] }: ChatWorkspaceProps) {
                     <div className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-rose-500/80 to-teal-500/80 text-white">
                       <Sparkles className="h-4 w-4 animate-pulse" />
                     </div>
-                    <span>Thinking & checking clinical guidance...</span>
+                    <span>{tr("Thinking & checking clinical guidance...")}</span>
                   </div>
                 )}
                 <div ref={feedEndRef} />
               </div>
             )}
           </div>
+
+          {/* The mother's care-team note appears here, above the composer. */}
+          {role === "mother" && <div ref={setMotherNoteSlot} className="shrink-0" />}
 
           {/* Bottom Composer */}
           <div className="border-t border-rose-100/80 bg-white/95 px-4 py-3.5 sm:px-8 dark:border-white/10 dark:bg-slate-900/95">
@@ -715,7 +701,7 @@ export function ChatWorkspace({ role, patients = [] }: ChatWorkspaceProps) {
                 type="button"
                 onClick={() => void toggleRecording()}
                 disabled={sending}
-                aria-label={recording ? "Stop recording" : "Record voice message"}
+                aria-label={recording ? tr("Stop recording") : tr("Record voice message")}
                 className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition ${
                   recording
                     ? "animate-pulse bg-rose-600 text-white shadow-md"
@@ -746,12 +732,10 @@ export function ChatWorkspace({ role, patients = [] }: ChatWorkspaceProps) {
                 className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-500 to-teal-600 px-4 text-xs font-bold text-white shadow-sm transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <Send className="h-3.5 w-3.5" />
-                <span>Send</span>
+                <span>{tr("Send")}</span>
               </button>
             </form>
-            <p className="mx-auto mt-1.5 max-w-3xl text-center text-[10px] text-slate-400">
-              Non-diagnostic supportive guidance. In an emergency in India, call 112 immediately.
-            </p>
+            <p className="mx-auto mt-1.5 max-w-3xl text-center text-[10px] text-slate-400">{tr("Non-diagnostic supportive guidance. In an emergency in India, call 112 immediately.")}</p>
           </div>
         </div>
       </div>

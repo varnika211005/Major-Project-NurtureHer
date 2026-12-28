@@ -1,3 +1,5 @@
+import { tr } from "@/i18n/tr";
+import type { CheckinTopic } from "@/i18n/types";
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? "http://localhost:8000/api/v1";
 
 export type UserRole = "mother" | "caregiver" | "doctor" | "admin";
@@ -43,16 +45,52 @@ export type RegisterPayload = {
   mother_id?: string;
 };
 
+export type ConversationKind = "care_team" | "mother_doctor" | "mother_caregiver";
+export type ConversationMember = { id: string; name: string; role: UserRole };
+export type Conversation = {
+  id: string;
+  kind: ConversationKind;
+  mother_id: string;
+  mother_name: string | null;
+  doctor_id: string | null;
+  doctor_name: string | null;
+  caregiver_id: string | null;
+  caregiver_name: string | null;
+  members: ConversationMember[];
+  unread_count: number;
+  last_message: { body: string; created_at: string; sender_id: string } | null;
+};
+export type DirectMessage = {
+  id: string;
+  conversation_id: string;
+  sender_id: string | null;
+  sender_name: string | null;
+  sender_role: UserRole | null;
+  body: string;
+  created_at: string;
+  is_mine: boolean;
+};
+
 export type TokenPair = { access_token: string; refresh_token: string; token_type: string };
 export type AdminUserUpdatePayload = Partial<
   Pick<User, "name" | "phone" | "preferred_language" | "role" | "is_active" | "is_verified">
 >;
 export type Mood = { id: string; mood: "happy" | "sad" | "anxious" | "tired" | "angry"; note: string | null; created_at: string };
 export type Symptom = { id: string; fatigue: boolean; headache: boolean; sleep_issue: boolean; anxiety: boolean; cramps: boolean; created_at: string };
+/** Entries fetched at a time. */
+export const JOURNAL_PAGE = 50;
 export type Journal = { id: string; title: string; content: string; created_at: string };
 export type Cycle = { id: string; last_period_date: string; cycle_length: number; next_period_prediction: string; created_at: string };
 export type CyclePrediction = Cycle & { ovulation_prediction: string; fertility_window_start: string; fertility_window_end: string };
-export type PCOSPrediction = { id: string; risk_level: string; probability: number; recommendations: string; created_at: string };
+export type PCOSPrediction = {
+  id: string;
+  risk_level: string;
+  probability: number;
+  recommendations: string;
+  /** Top SHAP contributions; null for screenings made before explanations were saved. */
+  top_factors?: Array<{ feature: string; value: number; shap_value: number }> | null;
+  created_at: string;
+};
 export type PCOSPredictPayload = {
   age: number;
   bmi: number;
@@ -287,8 +325,11 @@ export type DoctorNutritionData = {
     allergies: string[];
   };
   plans: NutritionCarePlan[];
+  can_assign: boolean;
   disclaimer: string;
 };
+
+export type NutritionGuidelineCategory = "pregnancy" | "postpartum" | "pcos";
 
 export type HealthMythItem = {
   id: string;
@@ -309,10 +350,80 @@ export type CareCircleRequestItem = {
   share_risk_category: boolean;
   share_wellness_summary: boolean;
   share_nutrition: boolean;
+  share_chat_history: boolean;
+  /** Not shown on the mother's page; sent back unchanged when she edits the other scopes. */
+  share_doctor_notes?: boolean;
   requested_at: string;
   responded_at: string | null;
   revoked_at: string | null;
 };
+
+/** Consent scopes stored on a CareCircle connection (all default to off on the backend). */
+export type CareCircleScopes = {
+  share_emergency?: boolean;
+  share_risk_category?: boolean;
+  share_wellness_summary?: boolean;
+  share_nutrition?: boolean;
+  share_chat_history?: boolean;
+  share_doctor_notes?: boolean;
+};
+
+export type CareAlertType = "urgent_medical" | "self_harm" | "high_depression";
+
+export type CareAlert = {
+  id: string;
+  alert_type: CareAlertType;
+  created_at: string;
+  last_triggered_at: string;
+  trigger_count: number;
+  mother_id: string;
+  mother_name: string;
+  recipient_role: "doctor" | "caregiver" | "mother" | "admin";
+  /** No doctor or consented caregiver could be notified, so admins follow up. */
+  unassigned: boolean;
+  delivered_at: string | null;
+  opened_at: string | null;
+  acknowledged_at: string | null;
+  events: CareAlertEvent[];
+};
+
+/** One emergency trigger. Never carries the message text. */
+export type CareAlertEvent = { id: string; source: "chat" | "epds" | "checkin" | "journal"; created_at: string };
+
+export type CheckinDay = { date: string; topic: CheckinTopic | null; score: number | null };
+
+export type CheckinToday = {
+  date: string;
+  topic: CheckinTopic;
+  status: "pending" | "answered" | "skipped";
+  score: number | null;
+  note: string | null;
+  week: CheckinDay[];
+  suggest_epds: boolean;
+  /** Source of the tip; the tip text itself is translated in the app. */
+  tip: { topic: CheckinTopic; title: string; publisher: string; page: number | null } | null;
+  /** The approved emergency template, when the safety gate found the answer urgent. */
+  emergency_message: string | null;
+};
+
+export type CheckinTrendNotice = {
+  id: string;
+  mother_id: string;
+  mother_name: string;
+  reason: "low_streak" | "low_average";
+  created_at: string;
+  opened_at: string | null;
+};
+
+export type PatientCheckins = {
+  days: Array<CheckinDay & { note: string | null }>;
+  days_missed: number;
+  answered: number;
+  low_trend: "low_streak" | "low_average" | null;
+  notes_shared: boolean;
+};
+
+export type CareAlertList = { alerts: CareAlert[]; unread_count: number; sound_enabled: boolean };
 
 export type CareCircleConnectionItem = {
   access_id: string;
@@ -320,6 +431,18 @@ export type CareCircleConnectionItem = {
   mother_name: string;
   relationship_label: string;
   permissions: Record<string, boolean> & { nutrition?: boolean };
+};
+
+/** An article in a requested language: a stored machine translation, or the English original as a fallback (E1). */
+export type ArticleTranslation = {
+  resource_id: string;
+  requested_language: string;
+  language: string;
+  title: string;
+  description: string;
+  article_content: string | null;
+  machine_translated: boolean;
+  source_language: string;
 };
 
 export interface EducationalResource {
@@ -488,7 +611,7 @@ async function request<T>(path: string, init: RequestInit = {}, retry = true): P
   }
   if (!response.ok) {
     const body = await response.json().catch(() => null);
-    const message = parseApiErrorMessage(body?.detail, response.statusText || "Request failed");
+    const message = parseApiErrorMessage(body?.detail, response.statusText || tr("Request failed"));
     throw new Error(message);
   }
   if (response.status === 204) return undefined as T;
@@ -539,12 +662,13 @@ export const api = {
   reports: () => request<{ count: number; reports: ReportItem[]; disclaimer: string }>("/wellness/reports"),
 
   // Moods & Symptoms & Journal
-  moods: () => request<Mood[]>("/wellness/mood"),
+  moods: (limit = 50) => request<Mood[]>(`/wellness/mood?limit=${limit}`),
   createMood: (mood: Mood["mood"], note: string | null) => request<Mood>("/wellness/mood", { method: "POST", body: JSON.stringify({ mood, note }) }),
   symptoms: () => request<Symptom[]>("/wellness/symptoms"),
   createSymptoms: (payload: Omit<Symptom, "id" | "created_at">) => request<Symptom>("/wellness/symptoms", { method: "POST", body: JSON.stringify(payload) }),
-  journals: () => request<Journal[]>("/wellness/journal"),
-  createJournal: (title: string, content: string) => request<Journal>("/wellness/journal", { method: "POST", body: JSON.stringify({ title, content }) }),
+  journals: (offset = 0) => request<Journal[]>(`/wellness/journal?limit=${JOURNAL_PAGE}&offset=${offset}`),
+  createJournal: (title: string, content: string, language: string) =>
+    request<Journal & { emergency_message: string | null }>("/wellness/journal", { method: "POST", body: JSON.stringify({ title, content, language }) }),
 
   // Cycles
   cycles: () => request<Cycle[]>("/cycle"),
@@ -567,7 +691,7 @@ export const api = {
   chatVoice: (file: File, language: string, session_id?: string | null) => {
     const sp = new URLSearchParams({ language });
     if (session_id) sp.set("session_id", session_id);
-    return uploadMultipart<ChatMessage>(`/chat/voice?${sp.toString()}`, file, "Voice message failed");
+    return uploadMultipart<ChatMessage>(`/chat/voice?${sp.toString()}`, file, tr("Voice message failed"));
   },
   chatSessions: () => request<ChatSessionSummary[]>("/chat/sessions"),
   chatSessionMessages: (sessionId: string) => request<ChatMessage[]>(`/chat/sessions/${sessionId}`),
@@ -585,7 +709,7 @@ export const api = {
   caregiverVoiceChat: (file: File, language: string, session_id?: string | null) => {
     const sp = new URLSearchParams({ language });
     if (session_id) sp.set("session_id", session_id);
-    return uploadMultipart<CaregiverChatResponse>(`/caregiver/chat/voice?${sp.toString()}`, file, "Voice message failed");
+    return uploadMultipart<CaregiverChatResponse>(`/caregiver/chat/voice?${sp.toString()}`, file, tr("Voice message failed"));
   },
   caregiverChatSessions: () => request<ChatSessionSummary[]>("/caregiver/chat/sessions"),
   caregiverChatSessionMessages: (sessionId: string) =>
@@ -613,7 +737,45 @@ export const api = {
     ),
   caregiverNutrition: (accessId: string) =>
     request<CaregiverNutritionData>(`/nutrition/caregiver/connections/${accessId}`),
-  doctorNutritionPatients: () => request<{ id: string; name: string }[]>("/nutrition/doctor/patients"),
+  checkinToday: () => request<CheckinToday>("/checkins/today"),
+  saveCheckin: (body: { topic: CheckinTopic; score: number; note: string | null; language: string }) =>
+    request<CheckinToday>("/checkins/today", { method: "PUT", body: JSON.stringify(body) }),
+  checkinVoice: (file: File, answer: { topic: CheckinTopic; score: number; language: string }) => {
+    const sp = new URLSearchParams({ topic: answer.topic, score: String(answer.score), language: answer.language });
+    return uploadMultipart<CheckinToday>(`/checkins/today/voice?${sp.toString()}`, file, tr("Voice note failed"));
+  },
+  skipCheckin: (topic: CheckinTopic) =>
+    request<CheckinToday>("/checkins/today/skip", { method: "POST", body: JSON.stringify({ topic }) }),
+  checkinNotices: () => request<CheckinTrendNotice[]>("/checkins/notices"),
+  openCheckinNotice: (id: string) => request<void>(`/checkins/notices/${id}/open`, { method: "POST" }),
+  checkinCaregiverHelp: (accessId: string) => request<{ topic: CheckinTopic }>(`/checkins/caregiver/${accessId}`),
+  patientCheckins: (patientId: string) => request<PatientCheckins>(`/doctor/patients/${patientId}/checkins`),
+  patientCheckinSummary: (patientId: string) =>
+    request<{ summary: string | null }>(`/doctor/patients/${patientId}/checkins/summary`, { method: "POST" }),
+  careAlerts: () => request<CareAlertList>("/care-alerts"),
+  /** Live alert stream (SSE over fetch so the Bearer token stays in a header). Resolves when the server closes it. */
+  careAlertStream: (onAlerts: (data: CareAlertList) => void, signal: AbortSignal) => streamCareAlerts(onAlerts, signal),
+  openCareAlert: (alertId: string) => request<void>(`/care-alerts/${alertId}/open`, { method: "POST" }),
+  acknowledgeCareAlert: (alertId: string) => request<void>(`/care-alerts/${alertId}/acknowledge`, { method: "POST" }),
+  careAlertPreferences: () => request<{ sound_enabled: boolean }>("/care-alerts/preferences"),
+  setCareAlertSound: (sound_enabled: boolean) =>
+    request<{ sound_enabled: boolean }>("/care-alerts/preferences", { method: "PUT", body: JSON.stringify({ sound_enabled }) }),
+  conversations: () => request<{ conversations: Conversation[]; total_unread: number }>("/messages/conversations"),
+  conversationMessages: (conversationId: string) =>
+    request<{ conversation_id: string; kind: ConversationKind; messages: DirectMessage[] }>(
+      `/messages/conversations/${conversationId}/messages`,
+    ),
+  sendDirectMessage: (conversationId: string, body: string) =>
+    request<DirectMessage>(`/messages/conversations/${conversationId}/messages`, {
+      method: "POST",
+      body: JSON.stringify({ body }),
+    }),
+  doctorNutritionPatients: () => request<{ id: string; name: string; assigned: boolean }[]>("/nutrition/doctor/patients"),
+  assignStandardNutrition: (patientId: string, category: NutritionGuidelineCategory, note: string | null) =>
+    request<NutritionCarePlan>(`/nutrition/doctor/patients/${patientId}/assign-standard`, {
+      method: "POST",
+      body: JSON.stringify({ category, note }),
+    }),
   doctorPatientNutrition: (patientId: string) =>
     request<DoctorNutritionData>(`/nutrition/doctor/patients/${patientId}`),
   createDoctorNutritionDraft: (patientId: string, payload: NutritionDraftPayload) =>
@@ -638,7 +800,7 @@ export const api = {
   requestCareCircleAccess: (token: string, relationship_label = "Caregiver") => request<{ id: string; status: string; message: string }>("/carecircle/request-access", { method: "POST", body: JSON.stringify({ token, relationship_label }) }),
   careCircleRequestStatus: (requestId: string) => request<{ id: string; status: string }>(`/carecircle/requests/${requestId}/status`),
   careCircleRequests: () => request<CareCircleRequestItem[]>("/carecircle/requests"),
-  respondCareCircleRequest: (requestId: string, action: "approve" | "reject", scopes?: { share_emergency?: boolean; share_risk_category?: boolean; share_wellness_summary?: boolean; share_nutrition?: boolean; share_chat_history?: boolean }) => request<{ id: string; status: string; message: string }>(`/carecircle/requests/${requestId}/respond`, { method: "POST", body: JSON.stringify({ action, ...(scopes || {}) }) }),
+  respondCareCircleRequest: (requestId: string, action: "approve" | "reject", scopes?: CareCircleScopes) => request<{ id: string; status: string; message: string }>(`/carecircle/requests/${requestId}/respond`, { method: "POST", body: JSON.stringify({ action, ...(scopes || {}) }) }),
   revokeCareCircleAccess: (requestId: string) => request<{ id: string; status: string; message: string }>(`/carecircle/requests/${requestId}/revoke`, { method: "POST" }),
   careCircleConnections: () => request<CareCircleConnectionItem[]>("/carecircle/connections"),
   careCircleSharedSummary: (accessId: string) => request<Record<string, unknown>>(`/carecircle/shared-summary/${accessId}`),
@@ -664,7 +826,7 @@ export const api = {
     const sp = new URLSearchParams({ language });
     if (patient_id) sp.set("patient_id", patient_id);
     if (session_id) sp.set("session_id", session_id);
-    return uploadMultipart<DoctorChatResponse>(`/doctor/chat/voice?${sp.toString()}`, file, "Voice message failed");
+    return uploadMultipart<DoctorChatResponse>(`/doctor/chat/voice?${sp.toString()}`, file, tr("Voice message failed"));
   },
   doctorChatSessions: () => request<ChatSessionSummary[]>("/doctor/chat/sessions"),
   doctorChatSessionMessages: (sessionId: string) =>
@@ -732,7 +894,46 @@ export const api = {
     return request<EducationalResource[]>(qs ? `/education/articles?${qs}` : "/education/articles");
   },
   educationResource: (id: string) => request<EducationalResource>(`/education/resources/${id}`),
+  articleTranslation: (id: string, language: string) =>
+    request<ArticleTranslation>(`/education/articles/${id}/translation?language=${encodeURIComponent(language)}`),
 };
+
+async function streamCareAlerts(onAlerts: (data: CareAlertList) => void, signal: AbortSignal, retry = true): Promise<void> {
+  const headers: Record<string, string> = { Accept: "text/event-stream" };
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  const response = await fetch(`${API_BASE}/care-alerts/stream`, { headers, signal, cache: "no-store" });
+  if (response.status === 401 && retry && refreshToken) {
+    try {
+      setTokens(await request<TokenPair>("/auth/refresh", { method: "POST", body: JSON.stringify({ refresh_token: refreshToken }) }, false));
+    } catch {
+      setTokens(null);
+      throw new Error("Session expired");
+    }
+    return streamCareAlerts(onAlerts, signal, false);
+  }
+  if (!response.ok || !response.body) throw new Error(`Alert stream failed (${response.status})`);
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  let buffer = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) return;
+    buffer += decoder.decode(value, { stream: true }).replace(/\r\n/g, "\n");
+    let end = buffer.indexOf("\n\n");
+    while (end >= 0) {
+      const frame = buffer.slice(0, end);
+      buffer = buffer.slice(end + 2);
+      end = buffer.indexOf("\n\n");
+      let event = "message";
+      const data: string[] = [];
+      for (const line of frame.split("\n")) {
+        if (line.startsWith("event:")) event = line.slice(6).trim();
+        else if (line.startsWith("data:")) data.push(line.slice(5).trimStart());
+      }
+      if (event === "alerts" && data.length) onAlerts(JSON.parse(data.join("\n")) as CareAlertList);
+    }
+  }
+}
 
 async function uploadMultipart<T>(path: string, file: File, fallbackErr: string, retry = true): Promise<T> {
   const form = new FormData();
@@ -760,14 +961,14 @@ async function uploadMultipart<T>(path: string, file: File, fallbackErr: string,
 }
 
 export async function uploadVoice(file: File, language: string) {
-  return uploadMultipart<ChatMessage>(`/chat/voice?language=${encodeURIComponent(language)}`, file, "Voice message failed");
+  return uploadMultipart<ChatMessage>(`/chat/voice?language=${encodeURIComponent(language)}`, file, tr("Voice message failed"));
 }
 
 export async function uploadCaregiverVoice(file: File, language: string) {
   return uploadMultipart<CaregiverChatResponse>(
     `/caregiver/chat/voice?language=${encodeURIComponent(language)}`,
     file,
-    "Caregiver voice message failed",
+    tr("Caregiver voice message failed"),
   );
 }
 
@@ -777,6 +978,6 @@ export async function uploadDoctorVoice(file: File, language: string, patientId?
   return uploadMultipart<DoctorChatResponse>(
     `/doctor/chat/voice?${params.toString()}`,
     file,
-    "Doctor voice message failed",
+    tr("Doctor voice message failed"),
   );
 }

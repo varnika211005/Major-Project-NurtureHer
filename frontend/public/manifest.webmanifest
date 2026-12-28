@@ -34,9 +34,9 @@
   ],
   "shortcuts": [
     {
-      "name": "Open demo",
-      "short_name": "Demo",
-      "url": "/demo",
+      "name": "Sign in",
+      "short_name": "Sign in",
+      "url": "/login",
       "icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png" }]
     }
   ]

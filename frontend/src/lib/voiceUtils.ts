@@ -1,3 +1,4 @@
+import { tr } from "@/i18n/tr";
 const LOCALE_BY_LANG: Record<string, string> = {
   en: "en-IN",
   hi: "hi-IN",
@@ -77,7 +78,7 @@ export async function startAudioRecorder(
       try {
         await onAudioReady(file);
       } catch (err) {
-        onError(err instanceof Error ? err.message : "Voice transcription failed.");
+        onError(err instanceof Error ? err.message : tr("Voice transcription failed."));
       }
     };
 
@@ -90,7 +91,79 @@ export async function startAudioRecorder(
       },
     };
   } catch {
-    onError("Microphone permission denied or unavailable.");
+    onError(tr("Microphone permission denied or unavailable."));
     return null;
   }
+}
+
+type SpeechResult = { isFinal: boolean; 0: { transcript: string } };
+type Recognition = {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((event: { resultIndex: number; results: ArrayLike<SpeechResult> }) => void) | null;
+  onerror: ((event: { error: string }) => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+  abort: () => void;
+};
+type RecognitionWindow = { SpeechRecognition?: new () => Recognition; webkitSpeechRecognition?: new () => Recognition };
+
+const recognitionClass = () => {
+  if (typeof window === "undefined") return undefined;
+  const scope = window as unknown as RecognitionWindow;
+  return scope.SpeechRecognition ?? scope.webkitSpeechRecognition;
+};
+
+export const dictationSupported = () => Boolean(recognitionClass());
+
+export interface DictationHandle {
+  /** Finish: words already spoken still arrive. */
+  stop: () => void;
+  /** Drop everything, with no more callbacks (for leaving the page). */
+  cancel: () => void;
+}
+
+/**
+ * Speech to editable text with the browser's own speech service. The server only transcribes audio as part
+ * of saving a check-in or sending a chat message, so it cannot return text to edit first.
+ */
+export function startDictation(
+  language: string,
+  on: { onText: (text: string) => void; onInterim: (text: string) => void; onError: (code: string) => void; onEnd: () => void },
+): DictationHandle | null {
+  const Recognizer = recognitionClass();
+  if (!Recognizer) return null;
+  const recognition = new Recognizer();
+  recognition.lang = toSpeechLocale(language);
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.onresult = (event) => {
+    let interim = "";
+    for (let i = event.resultIndex; i < event.results.length; i++) {
+      const result = event.results[i];
+      const text = result[0].transcript.trim();
+      if (!result.isFinal) interim += `${text} `;
+      else if (text) on.onText(text);
+    }
+    on.onInterim(interim.trim());
+  };
+  recognition.onerror = (event) => {
+    if (event.error !== "aborted") on.onError(event.error);
+  };
+  recognition.onend = on.onEnd;
+  try {
+    recognition.start();
+  } catch {
+    on.onError("start");
+    return null;
+  }
+  return {
+    stop: () => recognition.stop(),
+    cancel: () => {
+      recognition.onresult = recognition.onerror = recognition.onend = null;
+      recognition.abort();
+    },
+  };
 }

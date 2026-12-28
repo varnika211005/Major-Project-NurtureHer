@@ -1,4 +1,5 @@
 import { ReactNode, useState } from "react";
+import { FloatingMessenger } from "@/components/messages/FloatingMessenger";
 import { OfflineBanner } from "@/layout/OfflineBanner";
 import { Sidebar } from "@/layout/Sidebar";
 import { Topbar } from "@/layout/Topbar";
@@ -43,6 +44,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         <OfflineBanner />
         <main className="mx-auto w-full max-w-[1600px] px-4 py-5 sm:px-5 md:px-8 md:py-8">{children}</main>
       </div>
+      <FloatingMessenger />
     </div>
   );
 }

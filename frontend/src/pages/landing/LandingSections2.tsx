@@ -329,51 +329,29 @@ export function Guides({
   );
 }
 
-/* ================= NOTES / VOICES ================= */
+/* ================= WHO IT'S FOR ================= */
 
-export interface VoiceButton {
-  icon: IconName;
-  d: string;
-  aria: string;
-  on: boolean;
-  pick: () => void;
-  style: string;
-}
+const WHO_ICONS: IconName[] = ["heart", "users", "shield"];
 
-export function Voices({
-  headline,
-  eyebrow,
-  revealStyle,
-  voiceBtns,
-  voiceQuote,
-  voiceNote,
-}: {
-  headline: Headline;
-  eyebrow: string;
-  revealStyle: string;
-  voiceBtns: VoiceButton[];
-  voiceQuote: string;
-  voiceNote: string;
-}) {
+export function WhoFor({ headline, eyebrow, revealStyle, items }: { headline: Headline; eyebrow: string; revealStyle: string; items: { title: string; body: string }[] }) {
   return (
-    <section id="voices" className="sec" style={sx(revealStyle)}>
-      <div className="wrap" style={{ textAlign: "center" }}>
-        <SectionHeadCenter headline={headline} eyebrow={eyebrow} />
-        <div style={{ marginTop: 32, display: "flex", justifyContent: "center", flexWrap: "wrap", gap: 14 }}>
-          {voiceBtns.map((vb) => (
-            <button key={vb.aria} type="button" onClick={vb.pick} aria-label={vb.aria} aria-pressed={vb.on} style={sx(vb.style)}>
-              <Icon d={ICON_PATHS[vb.icon]} />
-            </button>
-          ))}
+    <section id="who" className="sec" style={sx(revealStyle)}>
+      <div className="wrap">
+        <div style={{ textAlign: "center" }}>
+          <SectionHeadCenter headline={headline} eyebrow={eyebrow} />
         </div>
-        <div className="card" style={{ maxWidth: 860, margin: "28px auto 0", padding: "48px 40px", background: "linear-gradient(135deg,var(--blush),var(--lav))" }}>
-          <div className="disp" aria-hidden="true" style={{ fontSize: 96, lineHeight: 0.6, color: "var(--roseDeep)" }}>
-            “
-          </div>
-          <p className="disp" aria-live="polite" style={{ margin: "8px 0 0", fontSize: "clamp(26px,3.6vw,40px)", lineHeight: 1.25, fontWeight: 600, letterSpacing: "-0.01em" }}>
-            {voiceQuote}
-          </p>
-          <div style={{ marginTop: 24, fontSize: 15, fontWeight: 700, color: "var(--roseDeep)" }}>{voiceNote}</div>
+        <div style={{ marginTop: 32, display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,260px),1fr))", gap: 20 }}>
+          {items.map((item, i) => (
+            <div key={item.title} className="card" style={{ padding: 28 }}>
+              <span style={{ width: 52, height: 52, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", background: "linear-gradient(135deg,var(--blush),var(--lav))", color: "var(--ink)" }}>
+                <Icon d={ICON_PATHS[WHO_ICONS[i]]} />
+              </span>
+              <h3 className="disp" style={{ margin: "18px 0 0", fontSize: 24, fontWeight: 700 }}>
+                {item.title}
+              </h3>
+              <p style={{ margin: "10px 0 0", fontSize: 16, lineHeight: 1.6, color: "var(--muted)" }}>{item.body}</p>
+            </div>
+          ))}
         </div>
       </div>
     </section>
@@ -514,6 +492,8 @@ export function SiteFooter({
   footTag,
   exploreLabel,
   accountLabel,
+  loginLabel,
+  registerLabel,
   contactLabel,
   navLinks,
   contactLines,
@@ -522,6 +502,8 @@ export function SiteFooter({
   footTag: string;
   exploreLabel: string;
   accountLabel: string;
+  loginLabel: string;
+  registerLabel: string;
   contactLabel: string;
   navLinks: { label: string; href: string }[];
   contactLines: string[];
@@ -559,8 +541,8 @@ export function SiteFooter({
               {accountLabel}
             </div>
             <div style={{ marginTop: 14, display: "flex", flexDirection: "column", gap: 10, fontSize: 15 }}>
-              <Link to="/login">Login</Link>
-              <Link to="/register">Register</Link>
+              <Link to="/login">{loginLabel}</Link>
+              <Link to="/register">{registerLabel}</Link>
             </div>
           </div>
           <div style={{ flex: "0 1 220px" }}>

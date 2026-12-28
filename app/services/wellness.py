@@ -8,11 +8,12 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from app.core.exceptions import AppError
 from app.core.redis import redis_client
 from app.models.user import User
-from app.models.wellness import Cycle
+from app.models.wellness import Cycle, Journal
 from app.repositories.health import PCOSRepository, PPDRepository
 from app.repositories.wellness import CycleRepository, JournalRepository, MoodRepository, SymptomRepository
 from app.schemas.wellness import CycleCreate, CycleUpdate, DashboardStats, JournalCreate, JournalUpdate, MoodCreate, MoodUpdate, SymptomCreate, SymptomUpdate
-from app.schemas.wellness import WellnessInsight, WellnessInsightsRead
+from app.schemas.wellness import JournalSaved, WellnessInsight, WellnessInsightsRead
+from app.services.journal_safety import alert_care_team, check_entry, emergency_text
 
 
 class WellnessService:
@@ -30,13 +31,13 @@ class WellnessService:
 
     async def get_mood(self, user: User, mood_id: UUID):
         mood = await MoodRepository(self.db).get(mood_id)
-        self._ensure_owned(mood, user)
+        self._ensure_private(mood, user)
         return mood
 
     async def update_mood(self, user: User, mood_id: UUID, payload: MoodUpdate):
         repo = MoodRepository(self.db)
         mood = await repo.get(mood_id)
-        self._ensure_owned(mood, user)
+        self._ensure_private(mood, user)
         mood = await repo.update(mood, **payload.model_dump(exclude_unset=True))
         await self.db.commit()
         await redis_client.delete(f"dashboard:{user.id}")
@@ -45,7 +46,7 @@ class WellnessService:
     async def delete_mood(self, user: User, mood_id: UUID) -> None:
         repo = MoodRepository(self.db)
         mood = await repo.get(mood_id)
-        self._ensure_owned(mood, user)
+        self._ensure_private(mood, user)
         await repo.delete(mood)
         await self.db.commit()
         await redis_client.delete(f"dashboard:{user.id}")
@@ -81,31 +82,42 @@ class WellnessService:
         await self.db.commit()
         await redis_client.delete(f"dashboard:{user.id}")
 
-    async def create_journal(self, user: User, payload: JournalCreate):
-        journal = await JournalRepository(self.db).create(user_id=user.id, **payload.model_dump())
+    async def create_journal(self, user: User, payload: JournalCreate) -> JournalSaved:
+        kind, language = await check_entry(self.db, payload.title, payload.content, payload.language)
+        journal = await JournalRepository(self.db).create(user_id=user.id, title=payload.title, content=payload.content)
+        return await self._save_journal(user, journal, kind, language)
+
+    async def _save_journal(self, user: User, journal: Journal, kind: str | None, language: str) -> JournalSaved:
+        """Commit her entry first, then alert, so a failed alert can never lose it."""
+        saved = JournalSaved.model_validate(journal)
+        saved.emergency_message = emergency_text(kind, language)
         await self.db.commit()
-        return journal
+        if kind:
+            await alert_care_team(self.db, user, kind)
+        return saved
 
     async def journals(self, user: User, limit: int = 50, offset: int = 0):
         return await JournalRepository(self.db).for_user(user.id, limit, offset)
 
     async def get_journal(self, user: User, journal_id: UUID):
         journal = await JournalRepository(self.db).get(journal_id)
-        self._ensure_owned(journal, user)
+        self._ensure_private(journal, user)
         return journal
 
-    async def update_journal(self, user: User, journal_id: UUID, payload: JournalUpdate):
+    async def update_journal(self, user: User, journal_id: UUID, payload: JournalUpdate) -> JournalSaved:
         repo = JournalRepository(self.db)
         journal = await repo.get(journal_id)
-        self._ensure_owned(journal, user)
-        journal = await repo.update(journal, **payload.model_dump(exclude_unset=True))
-        await self.db.commit()
-        return journal
+        self._ensure_private(journal, user)
+        changes = payload.model_dump(exclude_unset=True, exclude={"language"})
+        title, content = changes.get("title") or journal.title, changes.get("content") or journal.content
+        kind, language = await check_entry(self.db, title, content, payload.language)
+        journal = await repo.update(journal, **changes)
+        return await self._save_journal(user, journal, kind, language)
 
     async def delete_journal(self, user: User, journal_id: UUID) -> None:
         repo = JournalRepository(self.db)
         journal = await repo.get(journal_id)
-        self._ensure_owned(journal, user)
+        self._ensure_private(journal, user)
         await repo.delete(journal)
         await self.db.commit()
 
@@ -190,6 +202,13 @@ class WellnessService:
                 )
             )
         return WellnessInsightsRead(insights=insights)
+
+    def _ensure_private(self, obj, user: User) -> None:
+        """Her own words (journal entries, and mood notes, which may hold a copy of one): hers only, admins included."""
+        if not obj:
+            raise AppError("Resource not found", status.HTTP_404_NOT_FOUND)
+        if obj.user_id != user.id:
+            raise AppError("Insufficient permissions", status.HTTP_403_FORBIDDEN)
 
     def _ensure_owned(self, obj, user: User) -> None:
         if not obj:

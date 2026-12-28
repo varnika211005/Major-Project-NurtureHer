@@ -1,0 +1,7 @@
+group,n,langdetect,lingua,nurtureher_production,nurtureher_rules
+English,48,0.9375,1.0,1.0,1.0
+English (short),5,0.6,0.6,1.0,1.0
+Native-script Indic,150,1.0,0.5933,1.0,1.0
+Native-script Indic (short),10,0.9,0.4,1.0,1.0
+Romanized Indic,50,0.0,0.0,0.88,0.3
+Romanized Indic (short),15,0.0,0.0,0.7333,0.0667

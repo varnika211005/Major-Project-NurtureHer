@@ -3,6 +3,7 @@ import pytest
 from collections.abc import AsyncIterator
 from fastapi import HTTPException
 from httpx import ASGITransport, AsyncClient
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 import app.models  # noqa: F401
@@ -10,7 +11,9 @@ from app.api.deps import get_current_user
 from app.core.database import Base, get_db
 from app.core.security import UserRole, hash_password
 from app.main import app
+from app.models.education import EducationalResource
 from app.models.user import User
+from app.services.education_service import WRONG_PUBLISHERS, EducationService
 
 PASSWORD = "Password123!"
 
@@ -262,3 +265,16 @@ async def test_education_language_filtering(education_test_client):
     assert res_all.status_code == 200
     assert any(item["language"] == "hi" for item in res_all.json())
     assert any(item["language"] == "en" for item in res_all.json())
+
+
+async def test_invented_article_authors_are_replaced_in_existing_rows(education_test_client):
+    _, session_factory, _ = education_test_client
+    async with session_factory() as session:
+        service = EducationService(session)
+        await service.ensure_defaults()
+        articles = EducationalResource.content_type == "article"
+        await session.execute(update(EducationalResource).where(articles).values(author_publisher=WRONG_PUBLISHERS[0]))
+        await session.commit()
+
+        await service.ensure_defaults()
+        assert set((await session.scalars(select(EducationalResource.author_publisher).where(articles))).all()) == {"NurtureHer"}

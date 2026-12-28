@@ -1,7 +1,7 @@
 PYTHON ?= python
 COMPOSE ?= docker compose
 
-.PHONY: help install lint test test-unit test-e2e compile openapi migrate seed run docker-up docker-down prod-up prod-down logs worker backup restore clean
+.PHONY: help install lint test eval test-unit test-e2e compile openapi migrate seed run docker-up docker-down prod-up prod-down logs worker backup restore clean
 
 help:
 	@echo "NurtureHer backend commands:"
@@ -10,6 +10,7 @@ help:
 	@echo "  make test         Run all tests"
 	@echo "  make compile      Compile Python files"
 	@echo "  make openapi      Generate docs/openapi.json"
+	@echo "  make eval         Re-run the paper evaluation (no API key needed)"
 	@echo "  make migrate      Run Alembic migrations"
 	@echo "  make seed         Seed local database"
 	@echo "  make run          Run local dev server"
@@ -36,6 +37,9 @@ test-e2e:
 
 compile:
 	$(PYTHON) -m compileall app scripts tests
+
+eval:
+	$(PYTHON) -m eval.run_all
 
 openapi:
 	$(PYTHON) scripts/ops/generate_openapi.py

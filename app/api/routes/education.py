@@ -8,11 +8,13 @@ from app.core.database import get_db
 from app.core.security import UserRole
 from app.schemas.common import MessageResponse
 from app.schemas.education import (
+    ArticleTranslationRead,
     EducationCategoriesRead,
     EducationalResourceCreate,
     EducationalResourceRead,
     EducationalResourceUpdate,
 )
+from app.services.article_translation_service import ArticleTranslationService
 from app.services.education_service import EducationService
 
 router = APIRouter(prefix="/education", tags=["Educational Library"])
@@ -87,6 +89,17 @@ async def get_resource(
     db: AsyncSession = Depends(get_db),
 ):
     return await EducationService(db).get_resource(resource_id)
+
+
+@router.get("/articles/{resource_id}/translation", response_model=ArticleTranslationRead)
+async def get_article_translation(
+    resource_id: UUID,
+    language: str = Query(default="en", description="Language code: 'en', 'hi', 'kn', 'ta', 'te' or 'ml'"),
+    db: AsyncSession = Depends(get_db),
+):
+    """The article in the requested language. Translated once with Gemini and stored; English if unavailable."""
+    resource = await EducationService(db).get_resource(resource_id)
+    return await ArticleTranslationService(db).get(resource, language)
 
 
 @router.post("/resources", response_model=EducationalResourceRead, status_code=status.HTTP_201_CREATED)

@@ -166,15 +166,29 @@ async def test_dispatch_never_logs_query_or_tokens(monkeypatch):
     assert "limit" not in (row.metadata_json or "")
 
 
-async def test_share_chat_history_defaults_false(db_session):
+SHARE_SCOPES = {
+    "share_emergency",
+    "share_risk_category",
+    "share_wellness_summary",
+    "share_doctor_notes",
+    "share_nutrition",
+    "share_chat_history",
+}
+
+
+def test_every_share_scope_column_defaults_off():
+    """Any share_* column (including ones added later) must be opt-in at the model level."""
+    columns = {c.name: c for c in CareCircleAccess.__table__.columns if c.name.startswith("share_")}
+    assert set(columns) == SHARE_SCOPES
+    for name, column in columns.items():
+        assert column.default is not None and column.default.arg is False, f"{name} must default to False"
+
+
+async def test_all_share_scopes_default_off_when_row_created(db_session):
     mother = await make_chat_user(db_session, email="scope-mother@example.com")
     requester = await make_chat_user(db_session, email="scope-req@example.com")
     access = CareCircleAccess(user_id=mother.id, requester_id=requester.id)
     db_session.add(access)
     await db_session.commit()
     await db_session.refresh(access)
-    assert access.share_chat_history is False
-    assert access.share_emergency is True
-    assert access.share_risk_category is True
-    assert access.share_wellness_summary is True
-    assert access.share_doctor_notes is False
+    assert {scope: getattr(access, scope) for scope in SHARE_SCOPES} == dict.fromkeys(SHARE_SCOPES, False)

@@ -64,6 +64,11 @@ def ensure_sqlite_schema(sync_conn) -> None:
             if "archived_at" not in cols:
                 sync_conn.execute(text("ALTER TABLE nutrition_care_plans ADD COLUMN archived_at DATETIME NULL"))
 
+        if "pcos_predictions" in tables:
+            cols = [c[1] for c in sync_conn.execute(text("PRAGMA table_info(pcos_predictions)")).fetchall()]
+            if "top_factors" not in cols:
+                sync_conn.execute(text("ALTER TABLE pcos_predictions ADD COLUMN top_factors TEXT NULL"))
+
         if "users" in tables:
             user_cols = [c[1] for c in sync_conn.execute(text("PRAGMA table_info(users)")).fetchall()]
             if "custom_id" not in user_cols:
@@ -169,6 +174,127 @@ def ensure_sqlite_schema(sync_conn) -> None:
             )
             sync_conn.execute(text("CREATE INDEX IF NOT EXISTS ix_chat_sessions_user_id ON chat_sessions (user_id)"))
             sync_conn.execute(text("CREATE INDEX IF NOT EXISTS ix_chat_sessions_role ON chat_sessions (role)"))
+
+        # Live care-team alerts (migration 0018). create_all normally builds these; this keeps an
+        # older SQLite fallback file working if it was created before the tables existed.
+        if "care_alerts" not in tables:
+            sync_conn.execute(
+                text(
+                    """
+                    CREATE TABLE IF NOT EXISTS care_alerts (
+                        id CHAR(36) PRIMARY KEY,
+                        mother_id CHAR(36) NOT NULL,
+                        alert_type VARCHAR(32) NOT NULL,
+                        source VARCHAR(32) NOT NULL,
+                        trigger_count INTEGER NOT NULL DEFAULT 1,
+                        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        last_triggered_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        deleted_at DATETIME NULL,
+                        FOREIGN KEY (mother_id) REFERENCES users(id) ON DELETE CASCADE
+                    )
+                    """
+                )
+            )
+            sync_conn.execute(text("CREATE INDEX IF NOT EXISTS ix_care_alerts_mother_id ON care_alerts (mother_id)"))
+        if "care_alert_recipients" not in tables:
+            sync_conn.execute(
+                text(
+                    """
+                    CREATE TABLE IF NOT EXISTS care_alert_recipients (
+                        id CHAR(36) PRIMARY KEY,
+                        alert_id CHAR(36) NOT NULL,
+                        recipient_id CHAR(36) NOT NULL,
+                        recipient_role VARCHAR(32) NOT NULL,
+                        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        delivered_at DATETIME NULL,
+                        acknowledged_at DATETIME NULL,
+                        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        deleted_at DATETIME NULL,
+                        CONSTRAINT uq_care_alert_recipient UNIQUE (alert_id, recipient_id),
+                        FOREIGN KEY (alert_id) REFERENCES care_alerts(id) ON DELETE CASCADE,
+                        FOREIGN KEY (recipient_id) REFERENCES users(id) ON DELETE CASCADE
+                    )
+                    """
+                )
+            )
+            sync_conn.execute(text("CREATE INDEX IF NOT EXISTS ix_care_alert_recipients_alert_id ON care_alert_recipients (alert_id)"))
+            sync_conn.execute(
+                text("CREATE INDEX IF NOT EXISTS ix_care_alert_recipients_recipient_id ON care_alert_recipients (recipient_id)")
+            )
+        if "care_alert_preferences" not in tables:
+            sync_conn.execute(
+                text(
+                    """
+                    CREATE TABLE IF NOT EXISTS care_alert_preferences (
+                        id CHAR(36) PRIMARY KEY,
+                        user_id CHAR(36) NOT NULL UNIQUE,
+                        sound_enabled BOOLEAN NOT NULL DEFAULT 1,
+                        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        deleted_at DATETIME NULL,
+                        FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
+                    )
+                    """
+                )
+            )
+            sync_conn.execute(
+                text("CREATE UNIQUE INDEX IF NOT EXISTS ix_care_alert_preferences_user_id ON care_alert_preferences (user_id)")
+            )
+
+        # Notification center (migration 0020). create_all builds care_alert_events; it cannot add columns.
+        alert_cols = [c[1] for c in sync_conn.execute(text("PRAGMA table_info(care_alerts)")).fetchall()]
+        if "unassigned" not in alert_cols:
+            sync_conn.execute(text("ALTER TABLE care_alerts ADD COLUMN unassigned BOOLEAN NOT NULL DEFAULT 0"))
+        recipient_cols = [c[1] for c in sync_conn.execute(text("PRAGMA table_info(care_alert_recipients)")).fetchall()]
+        if "opened_at" not in recipient_cols:
+            sync_conn.execute(text("ALTER TABLE care_alert_recipients ADD COLUMN opened_at DATETIME NULL"))
+
+        # Daily check-ins (migration 0021).
+        if "daily_checkins" not in tables:
+            sync_conn.execute(
+                text(
+                    """
+                    CREATE TABLE IF NOT EXISTS daily_checkins (
+                        id CHAR(36) PRIMARY KEY,
+                        mother_id CHAR(36) NOT NULL,
+                        checkin_date DATE NOT NULL,
+                        topic VARCHAR(32) NOT NULL,
+                        score INTEGER NULL,
+                        note TEXT NULL,
+                        note_source VARCHAR(16) NULL,
+                        language VARCHAR(16) NOT NULL DEFAULT 'en',
+                        safety_kind VARCHAR(32) NULL,
+                        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        deleted_at DATETIME NULL,
+                        CONSTRAINT uq_daily_checkin_mother_day UNIQUE (mother_id, checkin_date),
+                        FOREIGN KEY (mother_id) REFERENCES users(id) ON DELETE CASCADE
+                    )
+                    """
+                )
+            )
+            sync_conn.execute(text("CREATE INDEX IF NOT EXISTS ix_daily_checkins_mother_id ON daily_checkins (mother_id)"))
+        if "checkin_trend_notices" not in tables:
+            sync_conn.execute(
+                text(
+                    """
+                    CREATE TABLE IF NOT EXISTS checkin_trend_notices (
+                        id CHAR(36) PRIMARY KEY,
+                        mother_id CHAR(36) NOT NULL,
+                        doctor_id CHAR(36) NOT NULL,
+                        reason VARCHAR(32) NOT NULL,
+                        opened_at DATETIME NULL,
+                        created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        updated_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+                        deleted_at DATETIME NULL,
+                        FOREIGN KEY (mother_id) REFERENCES users(id) ON DELETE CASCADE,
+                        FOREIGN KEY (doctor_id) REFERENCES users(id) ON DELETE CASCADE
+                    )
+                    """
+                )
+            )
+            sync_conn.execute(text("CREATE INDEX IF NOT EXISTS ix_checkin_trend_notices_mother_id ON checkin_trend_notices (mother_id)"))
+            sync_conn.execute(text("CREATE INDEX IF NOT EXISTS ix_checkin_trend_notices_doctor_id ON checkin_trend_notices (doctor_id)"))
 
         for tbl_name in ("chat_messages", "caregiver_chat_messages", "doctor_chat_messages"):
             if tbl_name in tables:

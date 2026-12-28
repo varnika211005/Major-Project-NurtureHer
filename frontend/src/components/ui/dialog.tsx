@@ -1,3 +1,5 @@
+import { tr } from "@/i18n/tr";
+import { useTr } from "@/i18n/useTr";
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import { ReactNode } from "react";
 import { X } from "lucide-react";
@@ -14,6 +16,7 @@ export function Modal({
   description?: string;
   children: ReactNode;
 }) {
+  useTr();
   return (
     <DialogPrimitive.Root>
       <DialogPrimitive.Trigger asChild>{trigger}</DialogPrimitive.Trigger>
@@ -26,7 +29,7 @@ export function Modal({
               {description ? <DialogPrimitive.Description className="mt-2 text-sm leading-6 text-muted">{description}</DialogPrimitive.Description> : null}
             </div>
             <DialogPrimitive.Close asChild>
-              <Button variant="ghost" className="h-10 w-10 shrink-0 px-0" aria-label="Close dialog">
+              <Button variant="ghost" className="h-10 w-10 shrink-0 px-0" aria-label={tr("Close dialog")}>
                 <X className="h-5 w-5" />
               </Button>
             </DialogPrimitive.Close>

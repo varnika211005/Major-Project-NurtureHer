@@ -1,3 +1,4 @@
+import { tr } from "@/i18n/tr";
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { Baby, LogIn, Sparkles, Stethoscope } from "lucide-react";
@@ -89,7 +90,7 @@ export function DemoPage() {
       await signIn(creds.email, creds.password, creds.portal, creds.identifiers);
       navigate("/", { replace: true });
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : t.demo.authFailed);
+      setError(reason instanceof Error ? tr(reason.message) : t.demo.authFailed);
       setPending(null);
     }
   }
