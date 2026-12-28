@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Activity, ChevronDown, LockKeyhole, Mic, PhoneCall, Square } from "lucide-react";
+import { EmergencySupport } from "@/components/alerts/EmergencySupport";
 import { IconNote } from "@/components/common/InfoBlocks";
 import { Page } from "@/components/common/Page";
 import { EmptyState, LoadingSkeleton } from "@/components/common/States";
@@ -45,6 +46,8 @@ export function JournalPage() {
   const [saving, setSaving] = useState(false);
   const [saved, setSaved] = useState(false);
   const [error, setError] = useState("");
+  const [emergency, setEmergency] = useState<string | null>(null);
+  const emergencyRef = useRef<HTMLDivElement>(null);
   const dictationRef = useRef<DictationHandle | null>(null);
   const boxRef = useRef<HTMLTextAreaElement>(null);
 
@@ -82,6 +85,10 @@ export function JournalPage() {
     }
   }
 
+  useEffect(() => {
+    if (emergency) emergencyRef.current?.scrollIntoView?.({ block: "center" });
+  }, [emergency]);
+
   const byDay = latestMoodByDay(moods);
   const todayMood = byDay.get(localDayKey(new Date()));
   const moodName = (mood: MoodKey) => t.journal.moods[mood];
@@ -115,7 +122,8 @@ export function JournalPage() {
     setError("");
     setSaved(false);
     try {
-      const item = await api.createJournal(ENTRY_TITLE, content);
+      const { emergency_message, ...item } = await api.createJournal(ENTRY_TITLE, content, language);
+      setEmergency(emergency_message);
       setEntries((items) => [item, ...items.filter((entry) => entry.id !== item.id)]);
       setText("");
       setSaved(true);
@@ -129,6 +137,11 @@ export function JournalPage() {
   return (
     <Page title={t.journal.title} subtitle={t.journal.subtitle}>
       <div className="mx-auto max-w-3xl space-y-6">
+        {emergency && (
+          <div ref={emergencyRef}>
+            <EmergencySupport message={emergency} />
+          </div>
+        )}
         <Card className="p-5 md:p-7">
           <div className="flex flex-wrap items-center justify-between gap-2 text-xs font-bold text-muted">
             <span className="flex items-center gap-1.5">
@@ -209,7 +222,7 @@ export function JournalPage() {
 
           <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-lavender-200/70 pt-4 text-xs leading-5 text-muted dark:border-white/10">
             <span className="min-w-0 flex-[1_1_16rem]">
-              {tr("No one checks this journal for emergencies. If you feel unsafe or think about harming yourself or your baby, please call now.")}
+              {tr("Only you can read your journal. If something you write suggests you may be in danger, your doctor is alerted (they won't see what you wrote).")}
             </span>
             <a href="tel:112" className="inline-flex min-h-[44px] items-center gap-1.5 font-black text-danger hover:underline">
               <PhoneCall className="h-4 w-4" /> {t.checkin.callEmergency}

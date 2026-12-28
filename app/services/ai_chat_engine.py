@@ -451,6 +451,7 @@ class AIChatEngine:
         person: User,
         *,
         include_mood_symptom: bool = True,
+        include_mood_note: bool = False,
         include_screenings: bool = True,
         include_cycle: bool = True,
         include_profile: bool = True,
@@ -477,14 +478,23 @@ class AIChatEngine:
             if ppd:
                 lines.append(f"Latest PPD (EPDS) screening: score={ppd.epds_score}/30, risk={ppd.risk_level.value}, sentiment={ppd.sentiment}")
         if include_mood_symptom:
-            mood = await self.db.scalar(
-                select(Mood).where(Mood.user_id == person.id).order_by(desc(Mood.created_at)).limit(1)
+            mood = (
+                await self.db.execute(
+                    select(Mood.mood).where(Mood.user_id == person.id).order_by(desc(Mood.created_at)).limit(1)
+                )
+            ).first()
+            # Older mood notes hold copied journal text, even if that entry was edited or deleted since.
+            # The note is only read for the mother herself, never for a doctor or caregiver.
+            note = (
+                await self.db.scalar(select(Mood.note).where(Mood.user_id == person.id).order_by(desc(Mood.created_at)).limit(1))
+                if include_mood_note
+                else None
             )
             symptom = await self.db.scalar(
                 select(Symptom).where(Symptom.user_id == person.id).order_by(desc(Symptom.created_at)).limit(1)
             )
             if mood:
-                note_part = f" (note: {mood.note})" if mood.note else ""
+                note_part = f" (note: {note})" if note else ""
                 lines.append(f"Latest mood check-in: {mood.mood.value}{note_part}")
             if symptom:
                 active = [
@@ -700,7 +710,7 @@ class AIChatEngine:
 
         # 3. Retrieve corpus + mother's personal wellness logs + current session memory
         chunks = self.retriever.retrieve(english_query, audience="all", top_k=4)
-        personal_snapshot = await self._build_person_health_snapshot(user)
+        personal_snapshot = await self._build_person_health_snapshot(user, include_mood_note=True)
         history_turns = await self._recent_session_turns(role="mother", user_id=user.id, session_id=sess.id)
 
         reply_text = await self._generate_grounded_reply(

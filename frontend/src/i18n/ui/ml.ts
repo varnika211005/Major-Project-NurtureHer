@@ -1620,9 +1620,10 @@ const dictionary: Record<string, string> = {
   "Your entry is saved.": "നിങ്ങളുടെ കുറിപ്പ് സേവ് ചെയ്തു.",
   "Your browser's speech service turns your voice into text. You can edit it before saving.": "നിങ്ങളുടെ ബ്രൗസറിന്റെ സ്പീച്ച് സേവനം നിങ്ങളുടെ ശബ്ദം എഴുത്താക്കി മാറ്റുന്നു. സേവ് ചെയ്യുന്നതിന് മുമ്പ് തിരുത്താം.",
   "Speaking is not available in this browser, but you can type.": "ഈ ബ്രൗസറിൽ പറഞ്ഞെഴുതാനുള്ള സൗകര്യമില്ല, പക്ഷേ നിങ്ങൾക്ക് ടൈപ്പ് ചെയ്യാം.",
-  "No one checks this journal for emergencies. If you feel unsafe or think about harming yourself or your baby, please call now.": "അടിയന്തര സാഹചര്യങ്ങൾക്കായി ഈ ഡയറി ആരും പരിശോധിക്കുന്നില്ല. സുരക്ഷിതമല്ലെന്ന് തോന്നുകയോ നിങ്ങളെയോ കുഞ്ഞിനെയോ ഉപദ്രവിക്കാൻ തോന്നുകയോ ചെയ്താൽ, ദയവായി ഇപ്പോൾ തന്നെ വിളിക്കൂ.",
   "Your past entries": "നിങ്ങളുടെ മുൻ കുറിപ്പുകൾ",
   "Show older entries": "പഴയ കുറിപ്പുകൾ കാണിക്കുക",
+  "A journal entry raised a safety concern": "ഒരു ഡയറിക്കുറിപ്പ് സുരക്ഷയെക്കുറിച്ച് ആശങ്ക ഉയർത്തിയിരിക്കുന്നു",
+  "Only you can read your journal. If something you write suggests you may be in danger, your doctor is alerted (they won't see what you wrote).": "നിങ്ങളുടെ ഡയറി നിങ്ങൾക്ക് മാത്രമേ വായിക്കാനാകൂ. നിങ്ങൾ എഴുതിയത് നിങ്ങൾ അപകടത്തിലായിരിക്കാമെന്ന് സൂചിപ്പിച്ചാൽ, നിങ്ങളുടെ ഡോക്ടർക്ക് മുന്നറിയിപ്പ് ലഭിക്കും (നിങ്ങൾ എഴുതിയത് അവർ കാണില്ല).",
 };
 
 export default dictionary;

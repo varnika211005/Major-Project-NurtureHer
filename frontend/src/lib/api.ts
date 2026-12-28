@@ -388,7 +388,7 @@ export type CareAlert = {
 };
 
 /** One emergency trigger. Never carries the message text. */
-export type CareAlertEvent = { id: string; source: "chat" | "epds" | "checkin"; created_at: string };
+export type CareAlertEvent = { id: string; source: "chat" | "epds" | "checkin" | "journal"; created_at: string };
 
 export type CheckinDay = { date: string; topic: CheckinTopic | null; score: number | null };
 
@@ -667,7 +667,8 @@ export const api = {
   symptoms: () => request<Symptom[]>("/wellness/symptoms"),
   createSymptoms: (payload: Omit<Symptom, "id" | "created_at">) => request<Symptom>("/wellness/symptoms", { method: "POST", body: JSON.stringify(payload) }),
   journals: (offset = 0) => request<Journal[]>(`/wellness/journal?limit=${JOURNAL_PAGE}&offset=${offset}`),
-  createJournal: (title: string, content: string) => request<Journal>("/wellness/journal", { method: "POST", body: JSON.stringify({ title, content }) }),
+  createJournal: (title: string, content: string, language: string) =>
+    request<Journal & { emergency_message: string | null }>("/wellness/journal", { method: "POST", body: JSON.stringify({ title, content, language }) }),
 
   // Cycles
   cycles: () => request<Cycle[]>("/cycle"),

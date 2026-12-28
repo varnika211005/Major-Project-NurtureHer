@@ -27,6 +27,7 @@ SENSITIVE_READ_PATHS = (
     "/doctor/escalations",
     "/admin/users",
     "/notifications",
+    "/wellness/journal",
 )
 
 # Deliberately NOT audited: /admin/audit-logs (self-logging loop),

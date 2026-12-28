@@ -42,7 +42,7 @@ describe("mood journal", () => {
   });
 
   it("changes the prompt, and saves only the entry once there is text", async () => {
-    const createJournal = vi.spyOn(api, "createJournal").mockImplementation(async (title, content) => ({ id: "j3", title, content, created_at: now }));
+    const createJournal = vi.spyOn(api, "createJournal").mockImplementation(async (title, content) => ({ id: "j3", title, content, created_at: now, emergency_message: null }));
     const createMood = vi.spyOn(api, "createMood");
     show();
     await screen.findByText("Slept badly");
@@ -54,11 +54,22 @@ describe("mood journal", () => {
     expect(save).toBeDisabled();
     await userEvent.type(screen.getByRole("textbox"), "A good walk");
     await userEvent.click(save);
-    await waitFor(() => expect(createJournal).toHaveBeenCalledWith("Journal entry", "A good walk"));
+    await waitFor(() => expect(createJournal).toHaveBeenCalledWith("Journal entry", "A good walk", "en"));
     expect(createMood).not.toHaveBeenCalled();
     expect(await screen.findByText("Your entry is saved.")).toBeInTheDocument();
     expect(screen.getAllByRole("listitem")).toHaveLength(3);
     expect(screen.getByRole("textbox")).toHaveValue("");
+  });
+
+  it("shows the crisis support text when the safety gate flags an entry", async () => {
+    vi.spyOn(api, "createJournal").mockResolvedValue({ id: "j4", title: "Journal entry", content: "x", created_at: now, emergency_message: "Please call **112** now" });
+    show();
+    expect(screen.getByText(/your doctor is alerted \(they won't see what you wrote\)/)).toBeInTheDocument();
+    await userEvent.type(screen.getByRole("textbox"), "x");
+    await userEvent.click(screen.getByRole("button", { name: "Save entry" }));
+    const alert = await screen.findByRole("alert");
+    expect(alert).toHaveTextContent("Please call 112 now");
+    expect(within(alert).getByRole("link", { name: "Call 112" })).toHaveAttribute("href", "tel:112");
   });
 
   it("keeps her text when saving fails", async () => {

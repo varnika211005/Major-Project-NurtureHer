@@ -911,7 +911,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/JournalRead"
+                  "$ref": "#/components/schemas/JournalSaved"
                 }
               }
             }
@@ -1078,7 +1078,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/JournalRead"
+                  "$ref": "#/components/schemas/JournalSaved"
                 }
               }
             }
@@ -9258,8 +9258,16 @@
           },
           "content": {
             "type": "string",
+            "maxLength": 10000,
             "minLength": 1,
             "title": "Content"
+          },
+          "language": {
+            "type": "string",
+            "maxLength": 16,
+            "minLength": 2,
+            "title": "Language",
+            "default": "en"
           }
         },
         "type": "object",
@@ -9299,6 +9307,47 @@
         ],
         "title": "JournalRead"
       },
+      "JournalSaved": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "title": "Id"
+          },
+          "title": {
+            "type": "string",
+            "title": "Title"
+          },
+          "content": {
+            "type": "string",
+            "title": "Content"
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Created At"
+          },
+          "emergency_message": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Emergency Message"
+          }
+        },
+        "type": "object",
+        "required": [
+          "id",
+          "title",
+          "content",
+          "created_at"
+        ],
+        "title": "JournalSaved"
+      },
       "JournalUpdate": {
         "properties": {
           "title": {
@@ -9318,6 +9367,7 @@
             "anyOf": [
               {
                 "type": "string",
+                "maxLength": 10000,
                 "minLength": 1
               },
               {
@@ -9325,6 +9375,13 @@
               }
             ],
             "title": "Content"
+          },
+          "language": {
+            "type": "string",
+            "maxLength": 16,
+            "minLength": 2,
+            "title": "Language",
+            "default": "en"
           }
         },
         "type": "object",

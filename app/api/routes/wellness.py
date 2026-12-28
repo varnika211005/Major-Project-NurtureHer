@@ -13,6 +13,7 @@ from app.schemas.wellness import (
     DashboardStats,
     JournalCreate,
     JournalRead,
+    JournalSaved,
     JournalUpdate,
     MoodCreate,
     MoodRead,
@@ -27,6 +28,8 @@ from app.services.wellness import WellnessService
 
 router = APIRouter(prefix="/wellness", tags=["Mother Wellness"])
 mother_user = Depends(require_roles(UserRole.MOTHER, UserRole.ADMIN))
+# Journal entries are private: no other role, admins included, may use these routes.
+mother_only = Depends(require_roles(UserRole.MOTHER))
 
 
 @router.post("/mood", response_model=MoodRead)
@@ -89,32 +92,32 @@ async def delete_symptom(symptom_id: UUID, user: User = mother_user, db: AsyncSe
     return MessageResponse(message="Symptom entry deleted")
 
 
-@router.post("/journal", response_model=JournalRead)
-async def create_journal(payload: JournalCreate, user: User = mother_user, db: AsyncSession = Depends(get_db)):
+@router.post("/journal", response_model=JournalSaved)
+async def create_journal(payload: JournalCreate, user: User = mother_only, db: AsyncSession = Depends(get_db)):
     return await WellnessService(db).create_journal(user, payload)
 
 
 @router.get("/journal", response_model=list[JournalRead])
 async def list_journals(
     pagination: PaginationParams = Depends(pagination_params),
-    user: User = Depends(get_current_user),
+    user: User = mother_only,
     db: AsyncSession = Depends(get_db),
 ):
     return await WellnessService(db).journals(user, pagination.limit, pagination.offset)
 
 
 @router.get("/journal/{journal_id}", response_model=JournalRead)
-async def get_journal(journal_id: UUID, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
+async def get_journal(journal_id: UUID, user: User = mother_only, db: AsyncSession = Depends(get_db)):
     return await WellnessService(db).get_journal(user, journal_id)
 
 
-@router.patch("/journal/{journal_id}", response_model=JournalRead)
-async def update_journal(journal_id: UUID, payload: JournalUpdate, user: User = mother_user, db: AsyncSession = Depends(get_db)):
+@router.patch("/journal/{journal_id}", response_model=JournalSaved)
+async def update_journal(journal_id: UUID, payload: JournalUpdate, user: User = mother_only, db: AsyncSession = Depends(get_db)):
     return await WellnessService(db).update_journal(user, journal_id, payload)
 
 
 @router.delete("/journal/{journal_id}", response_model=MessageResponse, status_code=status.HTTP_200_OK)
-async def delete_journal(journal_id: UUID, user: User = mother_user, db: AsyncSession = Depends(get_db)):
+async def delete_journal(journal_id: UUID, user: User = mother_only, db: AsyncSession = Depends(get_db)):
     await WellnessService(db).delete_journal(user, journal_id)
     return MessageResponse(message="Journal entry deleted")
 

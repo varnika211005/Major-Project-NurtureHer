@@ -1620,9 +1620,10 @@ const dictionary: Record<string, string> = {
   "Your entry is saved.": "आपकी प्रविष्टि सेव हो गई है।",
   "Your browser's speech service turns your voice into text. You can edit it before saving.": "आपके ब्राउज़र की स्पीच सेवा आपकी आवाज़ को लिखित रूप में बदलती है। सेव करने से पहले आप उसे बदल सकती हैं।",
   "Speaking is not available in this browser, but you can type.": "इस ब्राउज़र में बोलकर लिखने की सुविधा नहीं है, पर आप टाइप कर सकती हैं।",
-  "No one checks this journal for emergencies. If you feel unsafe or think about harming yourself or your baby, please call now.": "आपातकाल के लिए इस डायरी को कोई नहीं देखता। अगर आप असुरक्षित महसूस करें या खुद को या अपने शिशु को नुकसान पहुँचाने का विचार आए, तो कृपया अभी कॉल करें।",
   "Your past entries": "आपकी पिछली प्रविष्टियाँ",
   "Show older entries": "पुरानी प्रविष्टियाँ दिखाएँ",
+  "A journal entry raised a safety concern": "डायरी की एक प्रविष्टि से सुरक्षा संबंधी चिंता सामने आई है",
+  "Only you can read your journal. If something you write suggests you may be in danger, your doctor is alerted (they won't see what you wrote).": "आपकी डायरी केवल आप पढ़ सकती हैं। अगर आपकी लिखी किसी बात से लगे कि आप खतरे में हो सकती हैं, तो आपके डॉक्टर को सूचना दी जाती है (आपने क्या लिखा, यह उन्हें नहीं दिखेगा)।",
 };
 
 export default dictionary;

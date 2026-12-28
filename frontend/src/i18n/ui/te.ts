@@ -1620,9 +1620,10 @@ const dictionary: Record<string, string> = {
   "Your entry is saved.": "మీ నమోదు సేవ్ అయింది.",
   "Your browser's speech service turns your voice into text. You can edit it before saving.": "మీ బ్రౌజర్ స్పీచ్ సేవ మీ మాటలను టెక్స్ట్‌గా మారుస్తుంది. సేవ్ చేసే ముందు మీరు దాన్ని సవరించవచ్చు.",
   "Speaking is not available in this browser, but you can type.": "ఈ బ్రౌజర్‌లో మాట్లాడి రాసే సౌకర్యం లేదు, కానీ మీరు టైప్ చేయవచ్చు.",
-  "No one checks this journal for emergencies. If you feel unsafe or think about harming yourself or your baby, please call now.": "అత్యవసర పరిస్థితుల కోసం ఈ డైరీని ఎవరూ పరిశీలించరు. మీకు సురక్షితంగా లేదనిపిస్తే, లేదా మీకు గానీ మీ బిడ్డకు గానీ హాని చేయాలనే ఆలోచన వస్తే, దయచేసి ఇప్పుడే కాల్ చేయండి.",
   "Your past entries": "మీ గత నమోదులు",
   "Show older entries": "పాత నమోదులను చూపించు",
+  "A journal entry raised a safety concern": "ఒక డైరీ నమోదు భద్రతకు సంబంధించిన ఆందోళనను సూచించింది",
+  "Only you can read your journal. If something you write suggests you may be in danger, your doctor is alerted (they won't see what you wrote).": "మీ డైరీని మీరు మాత్రమే చదవగలరు. మీరు రాసినది మీరు ప్రమాదంలో ఉండవచ్చని సూచిస్తే, మీ డాక్టర్‌కు హెచ్చరిక వెళుతుంది (మీరు రాసినది వారికి కనిపించదు).",
 };
 
 export default dictionary;

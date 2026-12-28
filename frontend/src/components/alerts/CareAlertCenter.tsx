@@ -1,3 +1,4 @@
+import { tr } from "@/i18n/tr";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { BellRing, HeartHandshake, PhoneCall, ShieldAlert } from "lucide-react";
 import { createPortal } from "react-dom";
@@ -231,6 +232,9 @@ export function CareAlertCenter() {
                   {alertTypeLabel(popup.alert_type, t)}
                 </h2>
                 <p className="mt-1 text-sm text-ink">{fill(popup.unassigned ? t.careAlerts.unassignedBody : t.careAlerts.popupBody, { name: popup.mother_name })}</p>
+                {popup.events[0]?.source === "journal" && (
+                  <p className="mt-1 text-sm font-bold text-ink">{tr("A journal entry raised a safety concern")}</p>
+                )}
                 <p className="mt-1 text-xs text-muted">{fill(t.careAlerts.raisedAt, { time: formatDateTime(popup.last_triggered_at) })}</p>
                 {popup.trigger_count > 1 && (
                   <p className="text-xs font-bold text-danger">

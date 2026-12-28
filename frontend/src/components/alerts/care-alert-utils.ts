@@ -32,9 +32,9 @@ export const CARE_ALERTS_CHANGED_EVENT = "nurtureher:care-alerts-changed";
 export function alertLink(alert: CareAlert): string {
   if (alert.recipient_role === "admin") return `/admin?alert=${encodeURIComponent(alert.id)}`;
   if (alert.recipient_role === "doctor") {
-    // Chat and check-in emergencies open an Escalation Queue case (EPDS ones do not), so only those highlight one.
+    // Chat, check-in and journal emergencies open an Escalation Queue case (EPDS ones do not), so only those highlight one.
     const source = alert.events[0]?.source;
-    const chatCase = source === "chat" || source === "checkin" ? "&case=latest" : "";
+    const chatCase = source === "chat" || source === "checkin" || source === "journal" ? "&case=latest" : "";
     return `/doctor?patient=${encodeURIComponent(alert.mother_id)}&alert=${encodeURIComponent(alert.id)}${chatCase}`;
   }
   return `/caregiver?tab=shared-status&mother=${encodeURIComponent(alert.mother_id)}`;

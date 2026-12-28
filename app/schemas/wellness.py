@@ -102,14 +102,20 @@ class SymptomRead(ORMModel):
     created_at: datetime
 
 
+# Every part of an entry goes through the safety gate, so its length is bounded.
+JOURNAL_MAX_CHARS = 10_000
+
+
 class JournalCreate(BaseModel):
     title: str = Field(min_length=1, max_length=255)
-    content: str = Field(min_length=1)
+    content: str = Field(min_length=1, max_length=JOURNAL_MAX_CHARS)
+    language: str = Field(default="en", min_length=2, max_length=16)  # for the emergency text; not stored
 
 
 class JournalUpdate(BaseModel):
     title: str | None = Field(default=None, min_length=1, max_length=255)
-    content: str | None = Field(default=None, min_length=1)
+    content: str | None = Field(default=None, min_length=1, max_length=JOURNAL_MAX_CHARS)
+    language: str = Field(default="en", min_length=2, max_length=16)
 
 
 class JournalRead(ORMModel):
@@ -117,6 +123,11 @@ class JournalRead(ORMModel):
     title: str
     content: str
     created_at: datetime
+
+
+class JournalSaved(JournalRead):
+    # The approved emergency template, when the safety gate found the entry urgent.
+    emergency_message: str | None = None
 
 
 class CycleCreate(BaseModel):
