@@ -28,6 +28,7 @@ from app.services.triage import TriageLevel
 logger = logging.getLogger(__name__)
 
 ALERT_SOURCE = "journal"
+ENTRY_TITLE = "Journal entry"  # what the app sends for every new entry
 ALERT_MESSAGE = "A journal entry raised a safety concern"
 PIECE_CHARS = 700
 MAX_PARALLEL_CHECKS = 4
@@ -46,11 +47,16 @@ def split_text(text: str, size: int = PIECE_CHARS) -> list[str]:
     return [p for p in [*pieces, rest] if p]
 
 
-async def check_entry(db: AsyncSession, text: str, language: str) -> tuple[str | None, str]:
+async def check_entry(db: AsyncSession, title: str, content: str, language: str) -> tuple[str | None, str]:
     """(urgent kind or None, her language)."""
     engine = AIChatEngine(db)
+    # The app's fixed English title is not her writing and would blur language detection.
+    text = content if title == ENTRY_TITLE else f"{title}\n{content}"
     try:
-        lang = await engine.detect_reply_language(text, ui_language=language)
+        lang = await engine.detect_reply_language(content, ui_language=language)
+        if lang == "en":
+            # Romanized text can pass for English; the language she uses the app in is the safer reading.
+            lang = engine.translator.normalize_language(language)
         # Keywords on the whole entry first: a phrase cannot be lost between two pieces, and no model is needed.
         kind, _ = keyword_verdict(text, "")
         if kind:

@@ -131,7 +131,7 @@ export interface DictationHandle {
  */
 export function startDictation(
   language: string,
-  on: { onText: (text: string) => void; onInterim: (text: string) => void; onError: () => void; onEnd: () => void },
+  on: { onText: (text: string) => void; onInterim: (text: string) => void; onError: (code: string) => void; onEnd: () => void },
 ): DictationHandle | null {
   const Recognizer = recognitionClass();
   if (!Recognizer) return null;
@@ -150,13 +150,13 @@ export function startDictation(
     on.onInterim(interim.trim());
   };
   recognition.onerror = (event) => {
-    if (event.error !== "aborted") on.onError();
+    if (event.error !== "aborted") on.onError(event.error);
   };
   recognition.onend = on.onEnd;
   try {
     recognition.start();
   } catch {
-    on.onError();
+    on.onError("start");
     return null;
   }
   return {

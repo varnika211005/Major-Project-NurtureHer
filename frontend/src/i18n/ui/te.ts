@@ -1623,7 +1623,9 @@ const dictionary: Record<string, string> = {
   "Your past entries": "మీ గత నమోదులు",
   "Show older entries": "పాత నమోదులను చూపించు",
   "A journal entry raised a safety concern": "ఒక డైరీ నమోదు భద్రతకు సంబంధించిన ఆందోళనను సూచించింది",
-  "Only you can read your journal. If something you write suggests you may be in danger, your doctor is alerted (they won't see what you wrote).": "మీ డైరీని మీరు మాత్రమే చదవగలరు. మీరు రాసినది మీరు ప్రమాదంలో ఉండవచ్చని సూచిస్తే, మీ డాక్టర్‌కు హెచ్చరిక వెళుతుంది (మీరు రాసినది వారికి కనిపించదు).",
+  "This browser cannot listen in {0}. Choose another language, or type instead.": "ఈ బ్రౌజర్ {0} భాషలో వినలేదు. వేరే భాషను ఎంచుకోండి, లేదా టైప్ చేయండి.",
+  "Language you speak in": "మీరు మాట్లాడే భాష",
+  "Only you can read your journal. If something you write suggests you may be in danger, your care team is alerted (they won't see what you wrote).": "మీ డైరీని మీరు మాత్రమే చదవగలరు. మీరు రాసినది మీరు ప్రమాదంలో ఉండవచ్చని సూచిస్తే, మీ సంరక్షణ బృందానికి హెచ్చరిక వెళుతుంది (మీరు రాసినది వారికి కనిపించదు).",
 };
 
 export default dictionary;

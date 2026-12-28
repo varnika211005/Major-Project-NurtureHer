@@ -64,7 +64,7 @@ describe("mood journal", () => {
   it("shows the crisis support text when the safety gate flags an entry", async () => {
     vi.spyOn(api, "createJournal").mockResolvedValue({ id: "j4", title: "Journal entry", content: "x", created_at: now, emergency_message: "Please call **112** now" });
     show();
-    expect(screen.getByText(/your doctor is alerted \(they won't see what you wrote\)/)).toBeInTheDocument();
+    expect(screen.getByText(/your care team is alerted \(they won't see what you wrote\)/)).toBeInTheDocument();
     await userEvent.type(screen.getByRole("textbox"), "x");
     await userEvent.click(screen.getByRole("button", { name: "Save entry" }));
     const alert = await screen.findByRole("alert");
@@ -92,6 +92,56 @@ describe("mood journal", () => {
     // An old "Mood: tired" title becomes a face, not text.
     expect(within(second).getByRole("img", { name: "Tired" })).toBeInTheDocument();
     expect(within(second).queryByText("Mood: tired")).toBeNull();
+  });
+
+  it.each([
+    ["en", "en-IN"], ["hi", "hi-IN"], ["kn", "kn-IN"], ["ta", "ta-IN"], ["te", "te-IN"], ["ml", "ml-IN"],
+  ])("listens in the app language %s as %s, and the chip switches only the journal", async (code, locale) => {
+    localStorage.setItem("nurtureher_language", code);
+    const heard: string[] = [];
+    vi.stubGlobal(
+      "webkitSpeechRecognition",
+      class {
+        lang = "";
+        onend = () => undefined;
+        start = () => void heard.push(this.lang);
+        stop = () => this.onend();
+        abort = () => undefined;
+      },
+    );
+    show();
+    await screen.findAllByRole("listitem");
+    const chip = screen.getByRole("combobox");
+    const speak = document.querySelector("button[aria-pressed]") as HTMLElement;
+    expect(chip).toHaveValue(code);
+    await userEvent.click(speak);
+    expect(chip).toBeDisabled();
+    await userEvent.click(speak);
+    const other = code === "ta" ? "ml" : "ta";
+    await userEvent.selectOptions(chip, other);
+    await userEvent.click(speak);
+    expect(heard).toEqual([locale, `${other}-IN`]);
+    expect(localStorage.getItem("nurtureher_language")).toBe(code);
+  });
+
+  it("hides Speak and the chip when the browser has no speech service", async () => {
+    show();
+    await screen.findByText("Slept badly");
+    expect(screen.queryByRole("button", { name: "Speak" })).toBeNull();
+    expect(screen.queryByRole("combobox")).toBeNull();
+    expect(screen.getByText("Speaking is not available in this browser, but you can type.")).toBeInTheDocument();
+  });
+
+  it.each([
+    "आज हम धीरे-धीरे टहलने गए।", "ಇಂದು ನಾವು ನಿಧಾನವಾಗಿ ನಡೆದೆವು.", "இன்று நாங்கள் மெதுவாக நடந்தோம்.", "ఈ రోజు మేము నెమ్మదిగా నడిచాము.",
+    "ഇന്ന് ഞങ്ങൾ പതുക്കെ നടന്നു.", "ivattu naavu swalpa nadedu bandevu",
+  ])("saves and shows an entry exactly as typed: %s", async (entry) => {
+    const createJournal = vi.spyOn(api, "createJournal").mockImplementation(async (title, content) => ({ id: "j9", title, content, created_at: now, emergency_message: null }));
+    show([]);
+    await userEvent.type(screen.getByRole("textbox"), entry);
+    await userEvent.click(screen.getByRole("button", { name: "Save entry" }));
+    await waitFor(() => expect(createJournal).toHaveBeenCalledWith("Journal entry", entry, "en"));
+    expect(await screen.findByText(entry)).toBeInTheDocument();
   });
 
   it("puts dictated words in the box to edit before saving", async () => {

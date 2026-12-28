@@ -83,7 +83,7 @@ class WellnessService:
         await redis_client.delete(f"dashboard:{user.id}")
 
     async def create_journal(self, user: User, payload: JournalCreate) -> JournalSaved:
-        kind, language = await check_entry(self.db, f"{payload.title}\n{payload.content}", payload.language)
+        kind, language = await check_entry(self.db, payload.title, payload.content, payload.language)
         journal = await JournalRepository(self.db).create(user_id=user.id, title=payload.title, content=payload.content)
         return await self._save_journal(user, journal, kind, language)
 
@@ -109,8 +109,8 @@ class WellnessService:
         journal = await repo.get(journal_id)
         self._ensure_private(journal, user)
         changes = payload.model_dump(exclude_unset=True, exclude={"language"})
-        text = f"{changes.get('title') or journal.title}\n{changes.get('content') or journal.content}"
-        kind, language = await check_entry(self.db, text, payload.language)
+        title, content = changes.get("title") or journal.title, changes.get("content") or journal.content
+        kind, language = await check_entry(self.db, title, content, payload.language)
         journal = await repo.update(journal, **changes)
         return await self._save_journal(user, journal, kind, language)
 

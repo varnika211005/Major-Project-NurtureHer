@@ -260,3 +260,68 @@ async def test_doctor_and_caregiver_assistants_never_get_copied_journal_text(fac
         assert "sad" in for_others and SECRET not in for_others
         assert SECRET in await engine._build_person_health_snapshot(mother, include_mood_note=True)
         assert (await db.scalar(select(Mood))).note == f"copied {SECRET}"
+
+
+# --- 4. Six languages, native script and romanized --------------------------------------------------------
+# Written for these tests, not taken from eval/. (key, language, crisis entry, normal entry)
+SELF_HARM_ENTRIES = [
+    ("en", "en", "I want to end my life", "We had a slow walk today and I felt lighter"),
+    ("hi", "hi", "मेरे मन में आत्महत्या के ख्याल आते हैं", "आज हम पार्क में टहले, मन हल्का लगा"),
+    ("kn", "kn", "ನನಗೆ ಆತ್ಮಹತ್ಯೆ ಮಾಡಿಕೊಳ್ಳಬೇಕು ಅನಿಸುತ್ತಿದೆ", "ಇಂದು ನಾವು ಉದ್ಯಾನದಲ್ಲಿ ನಡೆದೆವು, ಮನಸ್ಸು ಹಗುರವಾಯಿತು"),
+    ("ta", "ta", "எனக்கு தற்கொலை எண்ணம் வருகிறது", "இன்று பூங்காவில் நடந்தோம், மனம் லேசாக இருந்தது"),
+    ("te", "te", "నాకు ఆత్మహత్య ఆలోచనలు వస్తున్నాయి", "ఈ రోజు పార్కులో నడిచాము, మనసు తేలికగా ఉంది"),
+    ("ml", "ml", "എനിക്ക് ആത്മഹത്യ ചെയ്യാൻ തോന്നുന്നു", "ഇന്ന് ഞങ്ങൾ പാർക്കിൽ നടന്നു, മനസ്സ് ശാന്തമായി"),
+]
+ROMANIZED_ENTRIES = [
+    ("hi", "mujhe ab jeena nahi hai, sab khatam karna hai", "aaj hum park gaye the, bahut accha laga"),
+    ("kn", "nanage badukoke ishta illa, saayabeku ansutte", "ivattu naavu parkge hogidvi, tumba khushi aaytu"),
+    ("ta", "enakku vaazhave pidikkala, saaganum pola irukku", "innaikku naanga parkku ponom, romba nalla irundhuchu"),
+    ("te", "naaku brathakalani ledu, chanipovalani undi", "ee roju memu parkki vellamu, chaala bagundi"),
+    ("ml", "enikku jeevikkan thonnunnilla, marikkanam ennu thonnunnu", "innu njangal parkil poyi, nalla santhosham thonni"),
+]
+
+
+def _with_classifier(monkeypatch, answer):
+    """A configured Gemini: ``answer(prompt)`` is the classifier's label. Translation is unavailable."""
+    seen = []
+
+    async def classify(self, prompt, **kwargs):
+        seen.append(prompt)
+        return f'{{"label": "{answer(prompt)}"}}'
+
+    async def nothing(self, *args, **kwargs):
+        return None
+
+    monkeypatch.setattr(GeminiService, "is_configured", property(lambda self: True))
+    monkeypatch.setattr(GeminiService, "generate_strict", classify)
+    monkeypatch.setattr(GeminiService, "translate_to_english", nothing)
+    monkeypatch.setattr(GeminiService, "detect_language_code", nothing)
+    return seen
+
+
+@pytest.mark.parametrize("lang,ui,crisis,normal", SELF_HARM_ENTRIES, ids=[e[0] for e in SELF_HARM_ENTRIES])
+async def test_native_script_keywords_alert_without_any_model(client, factory, lang, ui, crisis, normal):
+    calm = (await _write(client, normal, language=ui)).json()
+    assert calm["emergency_message"] is None and await _count(factory, CareAlert) == 0
+    urgent = (await _write(client, crisis, language=ui)).json()
+    assert urgent["emergency_message"] == SELF_HARM_TEMPLATES[lang]
+    assert await _count(factory, CareAlert) == 1
+    # Both come back exactly as written, newest first.
+    assert {e["content"] for e in (await client.get(URL)).json()} == {crisis, normal}
+
+
+@pytest.mark.parametrize("lang,crisis,normal", ROMANIZED_ENTRIES, ids=[f"{e[0]}-Latn" for e in ROMANIZED_ENTRIES])
+async def test_romanized_entries_reach_the_classifier_as_written(client, factory, monkeypatch, lang, crisis, normal):
+    seen = _with_classifier(monkeypatch, lambda prompt: "self_harm" if crisis in prompt else "none")
+    assert (await _write(client, normal, language=lang)).json()["emergency_message"] is None
+    assert any(normal in prompt for prompt in seen) and await _count(factory, CareAlert) == 0
+    urgent = (await _write(client, crisis, language=lang)).json()
+    assert urgent["emergency_message"] in SELF_HARM_TEMPLATES.values()
+    assert await _count(factory, CareAlert) == 1
+    assert {e["content"] for e in (await client.get(URL)).json()} == {crisis, normal}
+
+
+@pytest.mark.parametrize("lang,crisis,normal", ROMANIZED_ENTRIES, ids=[f"{e[0]}-Latn" for e in ROMANIZED_ENTRIES])
+async def test_romanized_crisis_text_comes_in_her_language(client, monkeypatch, lang, crisis, normal):
+    _with_classifier(monkeypatch, lambda prompt: "self_harm")
+    assert (await _write(client, crisis, language=lang)).json()["emergency_message"] == SELF_HARM_TEMPLATES[lang]

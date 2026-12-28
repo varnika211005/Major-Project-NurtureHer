@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Activity, ChevronDown, LockKeyhole, Mic, PhoneCall, Square } from "lucide-react";
+import { Activity, ChevronDown, Languages, LockKeyhole, Mic, PhoneCall, Square } from "lucide-react";
 import { EmergencySupport } from "@/components/alerts/EmergencySupport";
 import { IconNote } from "@/components/common/InfoBlocks";
 import { Page } from "@/components/common/Page";
@@ -32,7 +32,10 @@ const reasonText = (reason: unknown, fallback: string) => (reason instanceof Err
 
 /** The mother's private journal: one prompt, one text box (typed or spoken), and her past entries. */
 export function JournalPage() {
-  const { t, language } = useLanguage();
+  const { t, language, languages } = useLanguage();
+  // Dictation follows the app language until she picks another one here; the app language never changes.
+  const [pickedLanguage, setPickedLanguage] = useState<typeof language | null>(null);
+  const speechLanguage = pickedLanguage ?? language;
   const [prompt, setPrompt] = useState(() => new Date().getDate() % PROMPTS.length);
   const [text, setText] = useState("");
   const [heard, setHeard] = useState("");
@@ -100,10 +103,15 @@ export function JournalPage() {
     }
     setError("");
     setSaved(false);
-    const handle = startDictation(language, {
+    const handle = startDictation(speechLanguage, {
       onText: (words) => setText((current) => (current && !/\s$/.test(current) ? `${current} ${words}` : current + words)),
       onInterim: setHeard,
-      onError: () => setError(tr("Could not hear you. Check that the microphone is allowed, or type instead.")),
+      onError: (code) =>
+        setError(
+          code === "language-not-supported"
+            ? tr("This browser cannot listen in {0}. Choose another language, or type instead.", languages.find((item) => item.code === speechLanguage)?.nativeName ?? "")
+            : tr("Could not hear you. Check that the microphone is allowed, or type instead."),
+        ),
       onEnd: () => {
         dictationRef.current = null;
         setDictation(null);
@@ -200,6 +208,25 @@ export function JournalPage() {
                 {dictation ? tr("Stop") : tr("Speak")}
               </Button>
             )}
+            {dictationSupported() && (
+              <label className="relative inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-lavender-200 bg-lavender-50 pl-3 pr-2 text-xs font-bold text-ink focus-within:ring-2 focus-within:ring-primary dark:border-white/10 dark:bg-white/5">
+                <Languages aria-hidden="true" className="h-3.5 w-3.5 text-primary" />
+                <span className="sr-only">{tr("Language you speak in")}</span>
+                <select
+                  className="cursor-pointer appearance-none bg-transparent pr-4 font-bold text-ink outline-none disabled:cursor-default"
+                  value={speechLanguage}
+                  disabled={dictation !== null}
+                  onChange={(event) => setPickedLanguage(event.target.value as typeof language)}
+                >
+                  {languages.map((item) => (
+                    <option key={item.code} value={item.code}>
+                      {item.nativeName}
+                    </option>
+                  ))}
+                </select>
+                <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-2 h-3 w-3 text-muted" />
+              </label>
+            )}
             <Button id="save-journal-btn" className="min-h-[52px] rounded-full px-8" disabled={!text.trim() || saving || dictation !== null} onClick={() => void save()}>
               {saving ? t.common.saving : tr("Save entry")}
             </Button>
@@ -222,7 +249,7 @@ export function JournalPage() {
 
           <p className="mt-4 flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-lavender-200/70 pt-4 text-xs leading-5 text-muted dark:border-white/10">
             <span className="min-w-0 flex-[1_1_16rem]">
-              {tr("Only you can read your journal. If something you write suggests you may be in danger, your doctor is alerted (they won't see what you wrote).")}
+              {tr("Only you can read your journal. If something you write suggests you may be in danger, your care team is alerted (they won't see what you wrote).")}
             </span>
             <a href="tel:112" className="inline-flex min-h-[44px] items-center gap-1.5 font-black text-danger hover:underline">
               <PhoneCall className="h-4 w-4" /> {t.checkin.callEmergency}

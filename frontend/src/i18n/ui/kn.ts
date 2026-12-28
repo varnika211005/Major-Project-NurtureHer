@@ -1623,7 +1623,9 @@ const dictionary: Record<string, string> = {
   "Your past entries": "ನಿಮ್ಮ ಹಿಂದಿನ ಬರಹಗಳು",
   "Show older entries": "ಹಳೆಯ ಬರಹಗಳನ್ನು ತೋರಿಸಿ",
   "A journal entry raised a safety concern": "ದಿನಚರಿಯ ಒಂದು ಬರಹವು ಸುರಕ್ಷತೆಯ ಬಗ್ಗೆ ಕಳವಳ ಮೂಡಿಸಿದೆ",
-  "Only you can read your journal. If something you write suggests you may be in danger, your doctor is alerted (they won't see what you wrote).": "ನಿಮ್ಮ ದಿನಚರಿಯನ್ನು ನೀವು ಮಾತ್ರ ಓದಬಹುದು. ನೀವು ಬರೆದದ್ದು ನೀವು ಅಪಾಯದಲ್ಲಿರಬಹುದು ಎಂದು ಸೂಚಿಸಿದರೆ, ನಿಮ್ಮ ವೈದ್ಯರಿಗೆ ಎಚ್ಚರಿಕೆ ಹೋಗುತ್ತದೆ (ನೀವು ಬರೆದದ್ದು ಅವರಿಗೆ ಕಾಣಿಸುವುದಿಲ್ಲ).",
+  "This browser cannot listen in {0}. Choose another language, or type instead.": "ಈ ಬ್ರೌಸರ್ {0} ಭಾಷೆಯಲ್ಲಿ ಕೇಳಲು ಆಗುವುದಿಲ್ಲ. ಬೇರೆ ಭಾಷೆ ಆಯ್ಕೆಮಾಡಿ, ಅಥವಾ ಟೈಪ್ ಮಾಡಿ.",
+  "Language you speak in": "ನೀವು ಮಾತನಾಡುವ ಭಾಷೆ",
+  "Only you can read your journal. If something you write suggests you may be in danger, your care team is alerted (they won't see what you wrote).": "ನಿಮ್ಮ ದಿನಚರಿಯನ್ನು ನೀವು ಮಾತ್ರ ಓದಬಹುದು. ನೀವು ಬರೆದದ್ದು ನೀವು ಅಪಾಯದಲ್ಲಿರಬಹುದು ಎಂದು ಸೂಚಿಸಿದರೆ, ನಿಮ್ಮ ಆರೈಕೆ ತಂಡಕ್ಕೆ ಎಚ್ಚರಿಕೆ ಹೋಗುತ್ತದೆ (ನೀವು ಬರೆದದ್ದು ಅವರಿಗೆ ಕಾಣಿಸುವುದಿಲ್ಲ).",
 };
 
 export default dictionary;
