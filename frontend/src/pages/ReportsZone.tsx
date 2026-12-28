@@ -106,7 +106,7 @@ export function ReportsZone() {
   return (
     <Page
       title={tr("Clinical Reports Zone")}
-      subtitle={tr("Access, inspect, and download validated screening reports and clinical summaries")}
+      subtitle={tr("View and download your screening reports and health summaries")}
     >
       {/* Overview Banner */}
       <div className="mb-6 rounded-[24px] border border-lavender-200/80 bg-gradient-to-br from-lavender-100/90 via-white to-lavender-50/70 p-6 shadow-soft dark:border-white/10 dark:from-white/10 dark:to-white/5">
@@ -185,7 +185,7 @@ export function ReportsZone() {
       ) : filteredReports.length === 0 ? (
         <EmptyState
           title={tr("No Reports Found")}
-          text={tr("Complete a PCOS or Postpartum Depression screening in the Clinical Tools section to generate your first verified clinical report.")}
+          text={tr("Complete a PCOS or Postpartum Depression screening in the Clinical Tools section to create your first report.")}
         />
       ) : (
         <div className="grid gap-4 md:grid-cols-2">

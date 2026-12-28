@@ -92,9 +92,9 @@ function RecommendationBadge({ kind }: { kind: "doctor" | "ai" }) {
   return (
     <span
       className="inline-flex shrink-0 items-center gap-1 rounded-full border border-primary/25 bg-primary/10 px-2.5 py-1 text-[11px] font-bold text-primary dark:border-primary/40 dark:bg-primary/20 dark:text-lavender-100"
-      title={tr("Personalized AI & context-tailored food idea")}
+      title={tr("Chosen from our food list to match what you have recorded")}
     >
-      <Sparkles className="h-3.5 w-3.5" />{tr("AI Recommended")}</span>
+      <Sparkles className="h-3.5 w-3.5" />{tr("Suggested for you")}</span>
   );
 }
 
@@ -332,7 +332,7 @@ function MotherNutritionPage() {
                         <div className="min-w-0 flex-1">
                           <div className="flex flex-wrap items-start justify-between gap-2">
                             <div className="flex flex-wrap items-center gap-1.5">
-                              <Badge>{tr(suggestion.meal_type)}</Badge>
+                              <Badge className="capitalize">{tr(suggestion.meal_type)}</Badge>
                               {suggestion.contexts.slice(0, 2).map((ctx) => (
                                 <Badge key={ctx} variant="outline">{formatContextTag(ctx)}</Badge>
                               ))}
@@ -488,7 +488,7 @@ function MealCard({
   return (
     <Card className="border-lavender-200/70 dark:border-white/10">
       <div className="flex flex-wrap items-start justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-2"><Badge>{tr(meal.meal_type)}</Badge><h3 className="font-black text-ink dark:text-white">{tr(meal.name)}</h3></div>
+        <div className="flex flex-wrap items-center gap-2"><Badge className="capitalize">{tr(meal.meal_type)}</Badge><h3 className="font-black text-ink dark:text-white">{tr(meal.name)}</h3></div>
         {recommendationBadge ? <RecommendationBadge kind={recommendationBadge} /> : null}
       </div>
       {meal.serving_size && <p className="mt-2 text-xs font-semibold text-primary">{tr("Serving: {0}", meal.serving_size)}</p>}
@@ -574,7 +574,7 @@ function CaregiverNutritionPage() {
               {data.active_plan.clinician_note && <Card><h3 className="font-black text-ink dark:text-white">{tr("Clinician note")}</h3><p className="mt-2 text-sm leading-6 text-muted">{data.active_plan.clinician_note}</p></Card>}
             </section>
           ) : (
-            <Card><div className="flex items-center gap-2"><ClipboardList className="h-5 w-5 text-primary" /><h2 className="font-black text-ink dark:text-white">{tr("General meal ideas")}</h2></div><p className="mt-2 text-sm text-muted">{tr("No active patient-specific plan is available. These are general suggestions only; do not treat them as a clinician-reviewed plan.")}</p><div className="mt-4 grid gap-4 lg:grid-cols-2">{data.general_suggestions.map((suggestion) => <Card key={suggestion.key}><Badge>{tr(suggestion.meal_type)}</Badge><h3 className="mt-2 font-black text-ink dark:text-white">{tr(suggestion.name)}</h3><p className="mt-2 text-sm text-muted">{tr("Ingredients: {0}", suggestion.ingredients.map((item) => tr(item)).join(", "))}</p><ol className="mt-2 list-inside list-decimal text-sm text-muted">{suggestion.preparation_instructions.map((step) => <li key={step}>{tr(step)}</li>)}</ol><p className="mt-2 text-xs text-muted">{tr(suggestion.portion)}</p></Card>)}</div></Card>
+            <Card><div className="flex items-center gap-2"><ClipboardList className="h-5 w-5 text-primary" /><h2 className="font-black text-ink dark:text-white">{tr("General meal ideas")}</h2></div><p className="mt-2 text-sm text-muted">{tr("No active patient-specific plan is available. These are general suggestions only; do not treat them as a clinician-reviewed plan.")}</p><div className="mt-4 grid gap-4 lg:grid-cols-2">{data.general_suggestions.map((suggestion) => <Card key={suggestion.key}><Badge className="capitalize">{tr(suggestion.meal_type)}</Badge><h3 className="mt-2 font-black text-ink dark:text-white">{tr(suggestion.name)}</h3><p className="mt-2 text-sm text-muted">{tr("Ingredients: {0}", suggestion.ingredients.map((item) => tr(item)).join(", "))}</p><ol className="mt-2 list-inside list-decimal text-sm text-muted">{suggestion.preparation_instructions.map((step) => <li key={step}>{tr(step)}</li>)}</ol><p className="mt-2 text-xs text-muted">{tr(suggestion.portion)}</p></Card>)}</div></Card>
           )}
           <p className="rounded-xl border border-amber-200 bg-amber-50 p-3 text-xs leading-5 text-amber-900 dark:border-amber-500/20 dark:bg-amber-500/10 dark:text-amber-100">{tr("{0} No verified nutrient values are available unless a source is explicitly shown.", data.disclaimer)}</p>
         </div>

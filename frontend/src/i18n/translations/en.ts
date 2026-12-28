@@ -253,7 +253,7 @@ export const en: TranslationSchema = {
   },
   pcos: {
     title: "PCOS Prediction",
-    subtitle: "Submit your indicators to receive a stored screening result and recommendations.",
+    subtitle: "Enter your details to get a screening estimate and suggestions.",
     formTitle: "Prediction Form",
     formSubtitle: "Structured symptoms and clinical indicators",
     age: "Age",
@@ -279,9 +279,9 @@ export const en: TranslationSchema = {
   },
   ppd: {
     title: "PPD Detection",
-    subtitle: "Complete the ten-item EPDS assessment to receive a stored result and follow-up guidance.",
+    subtitle: "Complete the ten-item EPDS assessment to get your result and follow-up guidance.",
     formTitle: "EPDS Questionnaire",
-    formSubtitle: "Ten questions required by the assessment API",
+    formSubtitle: "Ten short questions about the past seven days",
     epdsQuestions: [
       "I have felt able to laugh and see the funny side of things.",
       "I have looked forward with enjoyment to things.",
@@ -302,14 +302,14 @@ export const en: TranslationSchema = {
     score: "Score",
     sentiment: "sentiment",
     noAssessmentYet: "No assessment yet",
-    noAssessmentDesc: "Complete all ten questions and submit to receive the backend result.",
+    noAssessmentDesc: "Complete all ten questions and submit to see your result.",
     historyDate: "Date",
     historyScore: "Score",
     historyRisk: "Risk",
   },
   cycle: {
     title: "Cycle Tracker",
-    subtitle: "Save a period start date and view the backend prediction.",
+    subtitle: "Save a period start date to see your estimated next period.",
     formTitle: "Log a cycle",
     formSubtitle: "Your entries are saved to your wellness record.",
     lastPeriodDate: "Last period date",
@@ -405,8 +405,8 @@ export const en: TranslationSchema = {
   },
   profile: {
     title: "Profile",
-    subtitle: "Current account details from authentication.",
-    authenticated: "Authenticated",
+    subtitle: "Your account details.",
+    authenticated: "Signed in",
     accountDetails: "Account details",
     readFromApi: "Read from /auth/me",
     email: "Email",
@@ -427,7 +427,7 @@ export const en: TranslationSchema = {
   },
   chatHistory: {
     title: "Chat History",
-    subtitle: "Previous AI coach conversations from the backend.",
+    subtitle: "Your previous conversations with the AI coach.",
     emptyTitle: "No conversations yet",
   },
   logout: {

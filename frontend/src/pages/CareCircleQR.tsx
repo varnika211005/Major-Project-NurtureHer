@@ -248,7 +248,7 @@ export function CareCircleQRPage() {
   return (
     <Page
       title={tr("CareCircle QR TrustVault")}
-      subtitle={tr("Zero-knowledge, consent-governed healthcare access sharing for family and health workers")}
+      subtitle={tr("Share your health information only with the people you approve")}
     >
       {/* Navigation Tabs */}
       <div className="mb-6 flex flex-wrap gap-2 border-b border-lavender-200 pb-3 dark:border-white/10">

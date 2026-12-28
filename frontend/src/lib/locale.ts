@@ -21,7 +21,7 @@ export function formatTime(
 }
 
 export function formatDateTime(value: string | number | Date): string {
-  return new Date(value).toLocaleString(activeLocale());
+  return new Date(value).toLocaleString(activeLocale(), { day: "numeric", month: "short", year: "numeric", hour: "numeric", minute: "2-digit" });
 }
 
 export function formatNumber(value: number): string {

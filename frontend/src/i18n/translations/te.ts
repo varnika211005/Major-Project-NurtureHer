@@ -381,8 +381,8 @@ export const te: TranslationSchema = {
   },
   profile: {
     title: "ప్రొఫైల్",
-    subtitle: "ప్రామాణీకరణ నుండి ప్రస్తుత ఖాతా వివరాలు.",
-    authenticated: "ధృవీకరించబడింది",
+    subtitle: "మీ ఖాతా వివరాలు.",
+    authenticated: "సైన్ ఇన్ అయ్యారు",
     accountDetails: "ఖాతా వివరాలు",
     readFromApi: "/auth/me నుండి చదవబడింది",
     email: "ఈమెయిల్",
@@ -403,7 +403,7 @@ export const te: TranslationSchema = {
   },
   chatHistory: {
     title: "చాట్ చరిత్ర",
-    subtitle: "బ్యాకెండ్ నుండి మునుపటి AI కోచ్ సంభాషణలు.",
+    subtitle: "AI కోచ్‌తో మీ మునుపటి సంభాషణలు.",
     emptyTitle: "ఇంకా ఎలాంటి సంభాషణలు లేవు",
   },
   logout: {

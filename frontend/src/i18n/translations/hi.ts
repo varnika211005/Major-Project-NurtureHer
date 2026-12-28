@@ -381,8 +381,8 @@ export const hi: TranslationSchema = {
   },
   profile: {
     title: "प्रोफ़ाइल",
-    subtitle: "प्रमाणीकरण से वर्तमान खाता विवरण।",
-    authenticated: "प्रमाणित",
+    subtitle: "आपके खाते का विवरण।",
+    authenticated: "साइन इन है",
     accountDetails: "खाता विवरण",
     readFromApi: "/auth/me से पढ़ा गया",
     email: "ईमेल",
@@ -403,7 +403,7 @@ export const hi: TranslationSchema = {
   },
   chatHistory: {
     title: "चैट इतिहास",
-    subtitle: "बैकएंड से पिछले एआई कोच वार्तालाप।",
+    subtitle: "एआई कोच के साथ आपकी पिछली बातचीत।",
     emptyTitle: "अभी तक कोई बातचीत नहीं हुई",
   },
   logout: {

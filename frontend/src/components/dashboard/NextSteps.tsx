@@ -71,7 +71,7 @@ export function NextSteps({ recommendations, onLocalAction }: { recommendations:
           <p className="text-[11px] font-bold text-muted" aria-live="polite">
             {t.today.gentleStep.replace("{n}", String(position + 1)).replace("{total}", String(count))} · {current.badge}
           </p>
-          <h3 className="text-sm font-black text-ink md:text-base">{current.title}</h3>
+          <h3 className="break-words text-sm font-black text-ink md:text-base">{current.title}</h3>
           <p className="text-xs leading-relaxed text-muted md:text-sm">{current.explanation}</p>
         </div>
       </div>

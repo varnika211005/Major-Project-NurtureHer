@@ -381,8 +381,8 @@ export const kn: TranslationSchema = {
   },
   profile: {
     title: "ಪ್ರೊಫೈಲ್",
-    subtitle: "ದೃಢೀಕರಣದಿಂದ ಪ್ರಸ್ತುತ ಖಾತೆ ವಿವರಗಳು.",
-    authenticated: "ದೃಢೀಕರಿಸಲಾಗಿದೆ",
+    subtitle: "ನಿಮ್ಮ ಖಾತೆಯ ವಿವರಗಳು.",
+    authenticated: "ಸೈನ್ ಇನ್ ಆಗಿದೆ",
     accountDetails: "ಖಾತೆ ವಿವರಗಳು",
     readFromApi: "/auth/me ನಿಂದ ಓದಲಾಗಿದೆ",
     email: "ಇಮೇಲ್",
@@ -403,7 +403,7 @@ export const kn: TranslationSchema = {
   },
   chatHistory: {
     title: "ಚಾಟ್ ಇತಿಹಾಸ",
-    subtitle: "ಬ್ಯಾಕೆಂಡ್‌ನಿಂದ ಹಿಂದಿನ ಎಐ ಕೋಚ್ ಸಂಭಾಷಣೆಗಳು.",
+    subtitle: "ಎಐ ಕೋಚ್ ಜೊತೆಗಿನ ನಿಮ್ಮ ಹಿಂದಿನ ಸಂಭಾಷಣೆಗಳು.",
     emptyTitle: "ಇನ್ನೂ ಯಾವುದೇ ಸಂಭಾಷಣೆಗಳಿಲ್ಲ",
   },
   logout: {

@@ -381,8 +381,8 @@ export const ml: TranslationSchema = {
   },
   profile: {
     title: "പ്രൊഫൈൽ",
-    subtitle: "പ്രാമാണീകരണത്തിൽ നിന്നുള്ള നിലവിലെ അക്കൗണ്ട് വിവരങ്ങൾ.",
-    authenticated: "പ്രാമാണീകരിച്ചു",
+    subtitle: "നിങ്ങളുടെ അക്കൗണ്ട് വിവരങ്ങൾ.",
+    authenticated: "സൈൻ ഇൻ ചെയ്തു",
     accountDetails: "അക്കൗണ്ട് വിവരങ്ങൾ",
     readFromApi: "/auth/me-ൽ നിന്ന് വായിച്ചു",
     email: "ഇമെയിൽ",
@@ -403,7 +403,7 @@ export const ml: TranslationSchema = {
   },
   chatHistory: {
     title: "ചാറ്റ് ചരിത്രം",
-    subtitle: "ബാക്കെൻഡിൽ നിന്നുള്ള മുൻകാല AI കോച്ച് സംഭാഷണങ്ങൾ.",
+    subtitle: "AI കോച്ചുമായുള്ള നിങ്ങളുടെ മുൻകാല സംഭാഷണങ്ങൾ.",
     emptyTitle: "ഇതുവരെ സംഭാഷണങ്ങളൊന്നുമില്ല",
   },
   logout: {

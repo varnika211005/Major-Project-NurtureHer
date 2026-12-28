@@ -381,8 +381,8 @@ export const ta: TranslationSchema = {
   },
   profile: {
     title: "சுயவிவரம்",
-    subtitle: "அங்கீகாரத்திலிருந்து தற்போதைய கணக்கு விவரங்கள்.",
-    authenticated: "அங்கீகரிக்கப்பட்டது",
+    subtitle: "உங்கள் கணக்கு விவரங்கள்.",
+    authenticated: "உள்நுழைந்துள்ளீர்கள்",
     accountDetails: "கணக்கு விவரங்கள்",
     readFromApi: "/auth/me இலிருந்து படிக்கப்பட்டது",
     email: "மின்னஞ்சல்",
@@ -403,7 +403,7 @@ export const ta: TranslationSchema = {
   },
   chatHistory: {
     title: "உரையாடல் வரலாறு",
-    subtitle: "பின்தளத்தில் இருந்து முந்தைய AI பயிற்சியாளர் உரையாடல்கள்.",
+    subtitle: "AI பயிற்சியாளருடனான உங்கள் முந்தைய உரையாடல்கள்.",
     emptyTitle: "இன்னும் உரையாடல்கள் இல்லை",
   },
   logout: {

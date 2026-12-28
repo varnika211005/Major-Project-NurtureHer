@@ -3,7 +3,7 @@ import logging
 from uuid import UUID
 
 from fastapi import HTTPException, status
-from sqlalchemy import desc, or_, select, delete
+from sqlalchemy import delete, desc, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.models.education import EducationalResource
@@ -33,6 +33,18 @@ ARTICLE_CATEGORIES = [
     "Common maternal health concerns",
     "Emergency warning signs and first-aid guidance",
 ]
+
+# Author names used before 28 Dec 2026: invented, or real bodies that did not write these articles.
+WRONG_PUBLISHERS = (
+    "Dr. Sunita Deshmukh, MD (OB/GYN) & FOGSI Perinatal Committee",
+    "Clinical Nutrition Board, National Maternity Institute",
+    "Maternal Rehabilitation & Recovery Institute",
+    "International Board of Lactation Consultant Examiners (IBLCE)",
+    "Pediatric Health & Neonatal Care Foundation",
+    "Perinatal Mental Health Advisory Board",
+    "Emergency Obstetric Care & Critical Response Council",
+    "Maternal Primary Care Collaborative",
+)
 
 DEFAULT_RESOURCES = [
     # --- SIX MULTILINGUAL SERIES VIDEOS ---
@@ -166,7 +178,7 @@ Regular antenatal checkups ensure the health and vitality of both mother and dev
 - **Group B Streptococcus (GBS) Screening (Weeks 36–37):** Vaginal-rectal swab to guide intrapartum antibiotic prophylaxis if required.
 
 > **Clinical Advice:** Never skip a scheduled prenatal visit even if you feel completely healthy. Early detection of asymptomatic changes protects maternal well-being.""",
-        "author_publisher": "Dr. Sunita Deshmukh, MD (OB/GYN) & FOGSI Perinatal Committee",
+        "author_publisher": "NurtureHer",
         "review_date": "October 2026",
         "sources_json": json.dumps([
             "ACOG Practice Bulletin No. 229: Antepartum Fetal Surveillance",
@@ -207,7 +219,7 @@ During pregnancy, nutritional needs increase not simply in volume, but in micron
 - Aim for 2.5 to 3 liters of fluids daily.
 - Include coconut water for natural potassium, warm cumin water, fresh soups, and clean filtered water.
 - Proper hydration reduces the risk of maternal urinary tract infections (UTIs), constipation, and false Braxton-Hicks contractions.""",
-        "author_publisher": "Clinical Nutrition Board, National Maternity Institute",
+        "author_publisher": "NurtureHer",
         "review_date": "September 2026",
         "sources_json": json.dumps([
             "ICMR-NIN Dietary Guidelines for Indians (2024)",
@@ -239,7 +251,7 @@ Delivery is an intense physiological transformation. The postpartum phase demand
 ## Gradual Activity & Pelvic Floor Rest
 - Prioritize horizontal rest during the first two weeks.
 - Avoid abdominal crunches or heavy lifting until cleared by your obstetrician at the 6-week postnatal assessment.""",
-        "author_publisher": "Maternal Rehabilitation & Recovery Institute",
+        "author_publisher": "NurtureHer",
         "review_date": "October 2026",
         "sources_json": json.dumps([
             "ACOG Committee Opinion No. 736: Optimizing Postpartum Care",
@@ -274,7 +286,7 @@ Breastfeeding is a learned skill for both mother and infant. With timely guidanc
 - **Engorgement:** Apply warm compresses or shower immediately prior to feeding to encourage flow; apply cold gel packs between feedings to decrease swelling.
 - **Blocked Ducts:** Gentle massage toward the nipple during feeds, varying nursing positions, and continued drainage.
 - **Mastitis Warning:** Sudden fever, chills, body aches, and a localized hot, wedge-shaped red streak on the breast require prompt clinical evaluation and antibiotics.""",
-        "author_publisher": "International Board of Lactation Consultant Examiners (IBLCE)",
+        "author_publisher": "NurtureHer",
         "review_date": "October 2026",
         "sources_json": json.dumps([
             "WHO/UNICEF Ten Steps to Successful Breastfeeding",
@@ -310,7 +322,7 @@ Bringing a newborn home brings profound joy alongside practical questions. This 
 - Persistent projectile vomiting (green or yellow bile).
 - Lethargy or extreme difficulty waking the baby for regular feedings.
 - Cyanosis (bluish tint around the lips or tongue).""",
-        "author_publisher": "Pediatric Health & Neonatal Care Foundation",
+        "author_publisher": "NurtureHer",
         "review_date": "October 2026",
         "sources_json": json.dumps([
             "American Academy of Pediatrics (AAP) Neonatal Care Standards",
@@ -344,7 +356,7 @@ Becoming a mother is an emotional earthquake. Experiencing vulnerability, fear, 
 - PPD is a treatable medical condition caused by neurochemical shifts and extreme sleep deprivation, not a personal flaw.
 - Evidence-based treatments include cognitive behavioral therapy (CBT), peer support groups, and lactation-safe medications prescribed by a psychiatrist.
 - Speak openly with your partner, family, or doctor. NurtureHer's screening tools can assist in early identification.""",
-        "author_publisher": "Perinatal Mental Health Advisory Board",
+        "author_publisher": "NurtureHer",
         "review_date": "September 2026",
         "sources_json": json.dumps([
             "Postpartum Support International Clinical Guidelines",
@@ -378,7 +390,7 @@ Maternal emergencies can progress rapidly. Knowing the danger signs and immediat
 - **Immediate Action:** Life-threatening emergency. Have mother assume a knee-to-chest position (buttocks elevated above chest) to relieve pressure on the cord. Do not push the cord back. Transport immediately to an obstetric surgical unit.
 
 > **Important Reminder:** Educational articles never replace emergency clinical services. In any acute situation, proceed directly to the nearest hospital emergency department.""",
-        "author_publisher": "Emergency Obstetric Care & Critical Response Council",
+        "author_publisher": "NurtureHer",
         "review_date": "October 2026",
         "sources_json": json.dumps([
             "WHO Emergency Triage Assessment and Treatment (ETAT) Protocols",
@@ -409,7 +421,7 @@ Pregnancy causes vast biomechanical and vascular adaptations. Understanding what
 ## 3. Gastroesophageal Reflux (Heartburn)
 - **Cause:** Progesterone relaxes the lower esophageal sphincter, coupled with upward mechanical pressure on the stomach.
 - **Relief:** Eat smaller, frequent meals. Avoid lying down for 2 hours after eating. Elevate the head of your bed 6 inches. Consult your clinician for safe antacid options.""",
-        "author_publisher": "Maternal Primary Care Collaborative",
+        "author_publisher": "NurtureHer",
         "review_date": "October 2026",
         "sources_json": json.dumps([
             "ACOG Patient Education: Managing Common Discomforts of Pregnancy",
@@ -437,6 +449,12 @@ class EducationService:
             delete(EducationalResource).where(
                 EducationalResource.video_url.in_(obsolete_urls)
             )
+        )
+
+        await self.db.execute(
+            update(EducationalResource)
+            .where(EducationalResource.author_publisher.in_(WRONG_PUBLISHERS))
+            .values(author_publisher="NurtureHer")
         )
 
         existing_titles = set(

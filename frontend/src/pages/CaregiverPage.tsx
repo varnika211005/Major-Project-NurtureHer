@@ -6,7 +6,7 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { CareCircleConnect } from "@/components/CareCircleConnect";
 import { ChatWorkspace } from "@/components/chat/ChatWorkspace";
 import { MarkdownMessage } from "@/components/chat/MarkdownMessage";
-import { api, ChatMessage, EducationalResource, FacilityItem, OfficialHelpline } from "@/lib/api";
+import { api, type CareCircleConnectionItem, ChatMessage, EducationalResource, FacilityItem, OfficialHelpline } from "@/lib/api";
 import {
   OfflineResourceRecord,
   downloadVideoForOffline,
@@ -275,7 +275,7 @@ export function CaregiverPage() {
           setSelectedConnection(wanted.access_id);
           const summary = await api.careCircleSharedSummary(wanted.access_id).catch(() => null);
           setSharedSummary(summary);
-          await loadSharedChatHistory(wanted.access_id);
+          await loadSharedChatHistory(wanted);
         }
       } finally {
         setLoading(false);
@@ -465,11 +465,13 @@ export function CaregiverPage() {
     setReadingArticle(null);
   };
 
-  async function loadSharedChatHistory(accessId: string) {
+  async function loadSharedChatHistory(connection: CareCircleConnectionItem | undefined) {
     setChatHistory(null);
-    setChatHistoryDenied(false);
+    // Not shared: say so without asking the server for something it will refuse.
+    setChatHistoryDenied(!connection?.permissions.chat_history);
+    if (!connection?.permissions.chat_history) return;
     try {
-      const history = await api.careCircleChatHistory(accessId);
+      const history = await api.careCircleChatHistory(connection.access_id);
       setChatHistory(history);
     } catch {
       // Missing consent yields 403: show the consent notice instead of history.
@@ -495,7 +497,7 @@ export function CaregiverPage() {
     } catch {
       setSharedSummary(null);
     }
-    await loadSharedChatHistory(accessId);
+    await loadSharedChatHistory(connections.find((item) => item.access_id === accessId));
   }
 
   async function handleConnectionApproved(accessId: string) {
@@ -505,7 +507,7 @@ export function CaregiverPage() {
     if (!connection) return;
     setSelectedConnection(accessId);
     setSharedSummary(await api.careCircleSharedSummary(accessId));
-    await loadSharedChatHistory(accessId);
+    await loadSharedChatHistory(connection);
   }
 
   const activeConnection = connections.find((connection) => connection.access_id === selectedConnection);
@@ -526,7 +528,7 @@ export function CaregiverPage() {
 
   const WARNING_SIGNS = [
     {
-      level: "EMERGENCY — IMMEDIATE CARE (CALL 112)",
+      level: tr("EMERGENCY — IMMEDIATE CARE (CALL 112)"),
       color: "border-rose-300 bg-rose-50 dark:bg-rose-950/20 text-rose-800 dark:text-rose-200",
       signs: [
         tr("Heavy vaginal bleeding soaking more than 1 sanitary pad per hour"),
@@ -537,7 +539,7 @@ export function CaregiverPage() {
       ],
     },
     {
-      level: "CLINICAL FOLLOW-UP WITHIN 24 HOURS",
+      level: tr("CLINICAL FOLLOW-UP WITHIN 24 HOURS"),
       color: "border-amber-300 bg-amber-50 dark:bg-amber-950/20 text-amber-800 dark:text-amber-200",
       signs: [
         tr("High fever (above 100.4°F / 38°C) or foul-smelling lochia discharge"),
@@ -656,7 +658,7 @@ export function CaregiverPage() {
                   <Heart className="h-5 w-5 text-primary" />
                   <h3 className="font-black text-ink dark:text-white">{tr("The Partner & Family Caregiver Role")}</h3>
                 </div>
-                <p className="mt-1 text-xs text-muted">{tr("Maternal recovery requires an active care team. Studies confirm that proactive caregiver support dramatically reduces postpartum depression severity and promotes maternal healing.")}</p>
+                <p className="mt-1 text-xs text-muted">{tr("Recovery is easier with support. Sharing the daily work, listening and noticing changes early can help her rest and feel less alone.")}</p>
               </div>
 
               {/* Communication Do's and Don'ts */}
@@ -752,7 +754,7 @@ export function CaregiverPage() {
                         {/* Metadata row: duration, file size, publisher */}
                         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-lavender-100 pt-3 text-[11px] text-muted dark:border-white/10">
                           <span className="flex items-center gap-1 truncate max-w-[180px]">
-                            {tr(educationalVideo.author_publisher || tr("Clinical Advisory"))}
+                            {educationalVideo.author_publisher ? tr(educationalVideo.author_publisher) : "NurtureHer"}
                           </span>
                           <div className="flex items-center gap-3">
                             {educationalVideo.duration_seconds && (
@@ -919,7 +921,7 @@ export function CaregiverPage() {
                         {/* Metadata row: publisher, review date */}
                         <div className="mt-4 flex items-center justify-between border-t border-lavender-100 pt-3 text-[11px] text-muted dark:border-white/10">
                           <span className="truncate max-w-[180px]">
-                            {tr(educationalArticle.author_publisher || tr("Medical Advisory"))}
+                            {educationalArticle.author_publisher ? tr(educationalArticle.author_publisher) : "NurtureHer"}
                           </span>
                           <span>{tr(educationalArticle.review_date || tr("Current Guidance"))}</span>
                         </div>
@@ -1031,7 +1033,7 @@ export function CaregiverPage() {
               <div className="grid gap-6 md:grid-cols-2">
                 {WARNING_SIGNS.map((group, idx) => (
                   <div key={idx} className={`rounded-3xl border p-6 ${group.color}`}>
-                    <h3 className="text-xs font-black tracking-wider uppercase">{tr(group.level)}</h3>
+                    <h3 className="text-xs font-black tracking-wider uppercase">{group.level}</h3>
                     <ul className="mt-4 space-y-3">
                       {group.signs.map((sign, i) => (
                         <li key={i} className="flex items-start gap-3 text-xs font-bold leading-5">

@@ -161,7 +161,8 @@ export function DoctorDashboard() {
       const data = await api.doctorPatientTimeline(patientId);
       if (!isCurrent()) return;
       setTimelineData(data as unknown as PatientTimelineData);
-      const chats = await api.doctorPatientChatHistory(patientId).catch(() => []);
+      // Ask only when she shares it; the server refuses otherwise.
+      const chats = data.chat_history_shared ? await api.doctorPatientChatHistory(patientId).catch(() => []) : [];
       if (isCurrent()) setPatientChat(chats);
     } catch (err) {
       console.error(err);

@@ -718,7 +718,7 @@ export function EducationLibraryPage() {
                       </p>
 
                       <div className="mt-3 flex items-center justify-between border-t border-border/40 pt-3 text-[11px] text-muted dark:border-slate-800">
-                        <span>{tr(video.author_publisher || tr("Clinical Advisory"))}</span>
+                        <span>{video.author_publisher ? tr(video.author_publisher) : "NurtureHer"}</span>
                         <span>{tr(video.review_date)}</span>
                       </div>
 

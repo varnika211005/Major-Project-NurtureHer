@@ -256,6 +256,7 @@ async def get_patient_timeline(
         ],
         "ppd_screenings": [{"id": str(d.id), "risk_level": d.risk_level, "created_at": d.created_at.isoformat()} for d in ppd_list],
         "cycles": [],
+        "chat_history_shared": doctor.role == UserRole.ADMIN or bool(access and access.share_chat_history),
         "doctor_notes": [{"id": str(n.id), "clinical_observations": n.clinical_observations, "follow_up_recommendation": n.follow_up_recommendation, "prescribed_advice": n.prescribed_advice, "created_at": n.created_at.isoformat()} for n in notes],
     }
 

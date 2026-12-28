@@ -23,6 +23,7 @@ import { Card } from "@/components/ui/card";
 import { LanguageSelector } from "@/components/common/LanguageSelector";
 import { useAuth } from "@/context/useAuth";
 import { useLanguage } from "@/context/useLanguage";
+import { SUPPORTED_LANGUAGES } from "@/i18n";
 
 import { CaregiverProfile } from "@/components/caregiver/CaregiverProfile";
 import { AlertSoundSetting } from "@/components/alerts/AlertSoundSetting";
@@ -630,7 +631,7 @@ export function ChatHistoryPage() {
               <div className="flex items-center justify-between gap-2">
                 <h2 className="text-sm font-black text-ink dark:text-white">{item.message}</h2>
                 <span className="rounded-full bg-rose-50 px-2 py-0.5 text-[10px] font-bold uppercase text-rose-700 dark:bg-rose-900/40 dark:text-rose-200">
-                  {item.language}
+                  {SUPPORTED_LANGUAGES.find((lang) => lang.code === item.language)?.nativeName ?? item.language}
                 </span>
               </div>
               <MarkdownMessage content={item.response} className="mt-2 text-xs leading-relaxed text-muted dark:text-white/70" />
