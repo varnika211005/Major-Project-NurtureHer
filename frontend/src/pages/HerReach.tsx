@@ -1,6 +1,6 @@
 import { tr } from "@/i18n/tr";
 import { useTr } from "@/i18n/useTr";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useState, useRef } from "react";
 import {
   Building2,
   CalendarHeart,
@@ -100,9 +100,11 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
     void loadMotherRecommendations();
   }, [loadMotherRecommendations]);
 
-  // Execute Facility Search
+  // Execute Facility Search. Only the newest search may update the page: an older one can finish later.
+  const latestSearch = useRef(0);
   const performSearch = useCallback(
     async (overrideCategory?: string) => {
+      const search = ++latestSearch.current;
       setLoading(true);
       setSearchError("");
       const cat = overrideCategory || selectedCategory;
@@ -116,6 +118,7 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
           area: manualArea.trim() || undefined,
         });
 
+        if (search !== latestSearch.current) return;
         setFacilities(res.facilities || []);
         setHelplines(res.official_helplines || []);
         setIsLiveProvider(res.is_live_provider);
@@ -123,17 +126,19 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
         setExternalSearchUrl(res.external_search_url);
         setHasSearched(true);
       } catch (err) {
+        if (search !== latestSearch.current) return;
         setSearchError(err instanceof Error ? tr(err.message) : tr("Healthcare facility search failed"));
       } finally {
-        setLoading(false);
+        if (search === latestSearch.current) setLoading(false);
       }
     },
     [searchQuery, selectedCategory, userCoords, manualArea]
   );
 
-  // Trigger initial search
+  // Search on opening and when the words, place or category change, once she pauses typing
   useEffect(() => {
-    void performSearch();
+    const timer = window.setTimeout(() => void performSearch(), 400);
+    return () => window.clearTimeout(timer);
   }, [performSearch]);
 
   // Request browser geolocation
@@ -459,7 +464,7 @@ export function HerReachPage({ defaultRoleOverride }: { defaultRoleOverride?: "m
             </h2>
             <p className="text-xs text-muted dark:text-white/60">
               {isLiveProvider
-                ? tr("Live healthcare facilities verified via Google Maps Places")
+                ? tr(providerStatus)
                 : tr("External direction links & verified public health helplines")}
             </p>
           </div>

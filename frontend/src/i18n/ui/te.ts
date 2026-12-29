@@ -1236,7 +1236,6 @@ const dictionary: Record<string, string> = {
   "Open Direct Google Maps Search for this Query": "ఈ శోధనను నేరుగా Google Mapsలో తెరవండి",
   "Discovered Facilities ({0})": "దొరికిన కేంద్రాలు ({0})",
   "Verified Healthcare Resources & Direction Links": "ధృవీకరించిన ఆరోగ్య వనరులు మరియు దారి లింకులు",
-  "Live healthcare facilities verified via Google Maps Places": "Google Maps Places ద్వారా ధృవీకరించిన ఆరోగ్య కేంద్రాలు",
   "External direction links & verified public health helplines": "బాహ్య దారి లింకులు మరియు ధృవీకరించిన ప్రజారోగ్య హెల్ప్‌లైన్‌లు",
   "Try widening your search area or selecting a broader healthcare category.": "శోధనను విస్తరించండి లేదా వేరే ఆరోగ్య వర్గం ఎంచుకోండి.",
   "Official 24x7 Public Emergency & Healthcare Helplines": "అధికారిక 24x7 అత్యవసర మరియు ఆరోగ్య హెల్ప్‌లైన్‌లు",

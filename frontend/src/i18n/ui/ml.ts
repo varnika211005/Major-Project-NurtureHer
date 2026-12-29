@@ -1236,7 +1236,6 @@ const dictionary: Record<string, string> = {
   "Open Direct Google Maps Search for this Query": "ഈ തിരയൽ നേരിട്ട് Google Maps-ൽ തുറക്കുക",
   "Discovered Facilities ({0})": "കണ്ടെത്തിയ കേന്ദ്രങ്ങൾ ({0})",
   "Verified Healthcare Resources & Direction Links": "പരിശോധിച്ച ആരോഗ്യ വിഭവങ്ങളും വഴി ലിങ്കുകളും",
-  "Live healthcare facilities verified via Google Maps Places": "Google Maps Places വഴി പരിശോധിച്ച ആരോഗ്യ കേന്ദ്രങ്ങൾ",
   "External direction links & verified public health helplines": "പുറത്തേക്കുള്ള വഴി ലിങ്കുകളും പരിശോധിച്ച പൊതുജനാരോഗ്യ ഹെൽപ്‌ലൈനുകളും",
   "Try widening your search area or selecting a broader healthcare category.": "തിരയൽ വിപുലീകരിക്കുക അല്ലെങ്കിൽ മറ്റൊരു ആരോഗ്യ വിഭാഗം തിരഞ്ഞെടുക്കുക.",
   "Official 24x7 Public Emergency & Healthcare Helplines": "ഔദ്യോഗിക 24x7 അടിയന്തര, ആരോഗ്യ ഹെൽപ്‌ലൈനുകൾ",

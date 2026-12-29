@@ -161,7 +161,7 @@ function renderHerReach(role: "mother" | "caregiver" | "doctor" = "mother") {
 
 describe("HerReach Healthcare Discovery Module", () => {
   beforeEach(() => {
-    vi.clearAllMocks();
+    vi.resetAllMocks();
   });
 
   afterEach(() => {
@@ -275,5 +275,25 @@ describe("HerReach Healthcare Discovery Module", () => {
         })
       );
     });
+  });
+
+  it("keeps the newest results when an older search finishes later, and names their real source", async () => {
+    const user = userEvent.setup();
+    const status = "Found 2 verified facilities via OpenStreetMap (Nominatim) directory.";
+    let finishFirst: (value: FacilitySearchResponse) => void = () => undefined;
+    mockedFacilities
+      .mockReturnValueOnce(new Promise((resolve) => (finishFirst = resolve)))
+      .mockResolvedValue({ ...mockFacilityResponse, provider_status: status });
+
+    renderHerReach("caregiver");
+    await waitFor(() => expect(mockedFacilities).toHaveBeenCalledTimes(1));
+    await user.type(screen.getAllByRole("textbox")[0], "gynecology");
+    expect(await screen.findByText("Apollo Cradle & Children's Hospital")).toBeInTheDocument();
+    expect(mockedFacilities).toHaveBeenCalledTimes(2); // one search for the whole word, not one per letter
+
+    finishFirst(mockFallbackResponse);
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    expect(screen.getByText("Apollo Cradle & Children's Hospital")).toBeInTheDocument();
+    expect(screen.getByText(status)).toBeInTheDocument();
   });
 });
