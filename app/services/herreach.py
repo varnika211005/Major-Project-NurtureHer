@@ -99,19 +99,41 @@ GOOGLE_KEYWORD_MAP: dict[str, str] = {
     "emergency": "emergency hospital casualty trauma center",
 }
 
+# OpenStreetMap needs every word of a search to match the place, so these stay short.
 OSM_KEYWORD_MAP: dict[str, str] = {
-    "gynaecology": "gynaecologist hospital clinic",
-    "obstetrics": "maternity hospital obstetrician",
-    "mental_health": "mental health clinic hospital",
+    "gynaecology": "maternity hospital",
+    "obstetrics": "maternity hospital",
+    "mental_health": "psychiatric",
     "maternity": "maternity hospital",
     "hospital": "hospital",
     "pharmacy": "pharmacy",
     "clinic": "clinic",
-    "diagnostic_lab": "diagnostic laboratory clinic",
-    "general": "hospital clinic",
-    "emergency": "emergency hospital",
+    "diagnostic_lab": "diagnostic",
+    "general": "clinic",
+    "emergency": "hospital",
 }
 
+# Places are rarely named after a specialty ("gynecology"), so a specialty typed as the search picks a category instead.
+OSM_SPECIALTIES: dict[str, str] = {
+    "gyn": "gynaecology",
+    "obstet": "obstetrics",
+    "matern": "maternity",
+    "pregnan": "maternity",
+    "psych": "mental_health",
+}
+# Results can also be streets or neighbourhoods named after a hospital.
+OSM_HEALTH_CLASSES = {"amenity", "healthcare"}
+
+
+def osm_searches(query: str, category: str) -> list[str]:
+    """What to look for in OpenStreetMap, best match first."""
+    words = query.lower().split()
+    if len(words) == 1:
+        specialty = next((cat for start, cat in OSM_SPECIALTIES.items() if words[0].startswith(start)), None)
+        if specialty:
+            return [OSM_KEYWORD_MAP[specialty]]
+    term = OSM_KEYWORD_MAP.get(category, "hospital")
+    return [f"{query} {term}", query] if query else [term]
 
 
 def haversine_distance_km(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
@@ -125,6 +147,12 @@ def haversine_distance_km(lat1: float, lon1: float, lat2: float, lon2: float) ->
     )
     c = 2 * math.atan2(math.sqrt(a), math.sqrt(1 - a))
     return round(radius_earth_km * c, 2)
+
+
+def _health_places(data: Any) -> list[dict[str, Any]]:
+    if not isinstance(data, list):
+        return []
+    return [item for item in data if item.get("class", "amenity") in OSM_HEALTH_CLASSES]
 
 
 class HerReachService:
@@ -283,7 +311,7 @@ class HerReachService:
     ) -> FacilitySearchResponse:
         """
         Search healthcare facilities.
-        Uses Google Places API when settings.google_maps_api_key is present.
+        Uses Google Places API when settings.google_maps_api_key is present, and OpenStreetMap when it is not or Google refuses.
         Gracefully falls back to valid Google Maps deep-links and verified official helplines
         when unconfigured, with zero fabricated places.
         """
@@ -452,19 +480,7 @@ class HerReachService:
             )
 
             if places_resp.status_code != 200:
-                error_detail = safe_error_message or "Google Places API returned an error."
-                return FacilitySearchResponse(
-                    is_live_provider=False,
-                    provider_status=f"Google Places API error (HTTP {places_resp.status_code}): "
-                    f"{error_detail} Direct Google Maps navigation is available below.",
-                    total_found=0,
-                    query=query,
-                    category=category,
-                    location_searched=location_label or None,
-                    external_search_url=external_search_url,
-                    facilities=[],
-                    official_helplines=OFFICIAL_HELPLINES,
-                )
+                raise RuntimeError(f"Google Places refused the search (HTTP {places_resp.status_code})")
 
             # Map raw Google results to structured FacilityItem models
             facilities: list[FacilityItem] = []
@@ -543,8 +559,8 @@ class HerReachService:
         Query healthcare facilities using OpenStreetMap (Nominatim).
         Requires zero API keys. Returns verified genuine healthcare facilities.
         """
-        osm_term = OSM_KEYWORD_MAP.get(category, "hospital")
         clean_query = query.strip() if query and query.strip() else ""
+        searches = osm_searches(clean_query, category)
         clean_area = area.strip() if area and area.strip() else ""
 
         headers = {
@@ -582,32 +598,26 @@ class HerReachService:
             if resolved_lat is not None and resolved_lng is not None:
                 delta_deg = max(0.045, min(radius_meters / 111000.0, 0.15))
                 viewbox = f"{resolved_lng - delta_deg:.5f},{resolved_lat + delta_deg:.5f},{resolved_lng + delta_deg:.5f},{resolved_lat - delta_deg:.5f}"
-                search_q = f"{clean_query} {osm_term}".strip() if clean_query else osm_term
-                search_params = {
-                    "q": search_q,
-                    "format": "json",
-                    "viewbox": viewbox,
-                    "bounded": 1,
-                    "addressdetails": 1,
-                    "extratags": 1,
-                    "countrycodes": "in",
-                    "limit": 20,
-                }
-                resp = await client.get("https://nominatim.openstreetmap.org/search", params=search_params)
-                if resp.status_code == 200:
-                    data = resp.json()
-                    if isinstance(data, list):
-                        items = data
+                for search_q in searches:
+                    search_params = {
+                        "q": search_q,
+                        "format": "json",
+                        "viewbox": viewbox,
+                        "bounded": 1,
+                        "addressdetails": 1,
+                        "extratags": 1,
+                        "countrycodes": "in",
+                        "limit": 20,
+                    }
+                    resp = await client.get("https://nominatim.openstreetmap.org/search", params=search_params)
+                    if resp.status_code == 200:
+                        items = _health_places(resp.json())
+                    if items:
+                        break
 
             # 3. Fallback text search if viewbox returned 0 results or coordinates were unavailable
             if not items and (clean_query or clean_area):
-                fallback_parts: list[str] = []
-                if clean_query:
-                    fallback_parts.append(clean_query)
-                fallback_parts.append(osm_term)
-                if clean_area:
-                    fallback_parts.append(f"in {clean_area}, India")
-                fallback_q = " ".join(fallback_parts)
+                fallback_q = f"{searches[0]} in {clean_area}, India" if clean_area else searches[0]
 
                 resp2 = await client.get(
                     "https://nominatim.openstreetmap.org/search",
@@ -621,9 +631,7 @@ class HerReachService:
                     },
                 )
                 if resp2.status_code == 200:
-                    data2 = resp2.json()
-                    if isinstance(data2, list):
-                        items = data2
+                    items = _health_places(resp2.json())
 
             # 4. Map results to FacilityItem
             facilities: list[FacilityItem] = []

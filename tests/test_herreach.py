@@ -1,3 +1,4 @@
+import httpx
 import pytest
 from unittest.mock import AsyncMock
 from uuid import uuid4
@@ -7,7 +8,7 @@ from app.models.enums import RiskLevel
 from app.models.pcos import PCOSPrediction
 from app.models.ppd import PPDAssessment
 from app.models.user import MotherProfile, User
-from app.services.herreach import HerReachService, haversine_distance_km
+from app.services.herreach import HerReachService, haversine_distance_km, osm_searches
 
 
 def test_haversine_distance_calculation():
@@ -297,3 +298,38 @@ async def test_herreach_pincode_560096_search_and_keyword_mapping(monkeypatch):
     assert facility.opening_hours == "Open now"
     # Accurately None because caller provided area PIN without device GPS coordinates (no invented distance)
     assert facility.distance_km is None
+
+
+async def test_gynecology_search_uses_openstreetmap_when_google_refuses(monkeypatch, caplog):
+    """Billing off or key restricted: Google answers 403. She still gets real places, and never sees Google's error or the key."""
+    monkeypatch.setattr("app.services.herreach.settings.google_maps_api_key", "secret-key-abcd")
+    searches = []
+
+    async def refused(self, url, **kwargs):
+        return httpx.Response(403, json={"error": {"status": "PERMISSION_DENIED", "message": "The caller does not have permission"}})
+
+    async def get(self, url, params=None, **kwargs):
+        if "googleapis" in url:
+            return httpx.Response(200, json={"status": "REQUEST_DENIED", "results": []})
+        if "postalcode" in params:
+            return httpx.Response(200, json=[{"lat": "13.01", "lon": "77.53"}])
+        searches.append(params["q"])
+        street = {"osm_id": 1, "class": "highway", "type": "residential", "name": "Maternity Hospital Road"}
+        hospital = {"osm_id": 2, "class": "amenity", "type": "hospital", "name": "BBMP Maternity Hospital", "lat": "13.0", "lon": "77.5"}
+        return httpx.Response(200, json=[street, hospital])
+
+    monkeypatch.setattr("httpx.AsyncClient.post", refused)
+    monkeypatch.setattr("httpx.AsyncClient.get", get)
+    res = await HerReachService(AsyncMock()).search_facilities(query="gynecology", category="hospital", area="560096")
+
+    assert searches == ["maternity hospital"]
+    assert res.is_live_provider and res.provider_name == "OpenStreetMap (Nominatim)"
+    assert [f.name for f in res.facilities] == ["BBMP Maternity Hospital"]
+    assert "Google" not in res.provider_status
+    assert "secret-key-abcd" not in caplog.text
+
+
+def test_openstreetmap_searches_keep_a_place_name_and_drop_a_specialty():
+    assert osm_searches("Chinmaya", "hospital") == ["Chinmaya hospital", "Chinmaya"]
+    assert osm_searches("Gynaecologist", "clinic") == ["maternity hospital"]
+    assert osm_searches("", "pharmacy") == ["pharmacy"]
