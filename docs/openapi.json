@@ -1870,6 +1870,67 @@
         ]
       }
     },
+    "/api/v1/chat/transcribe": {
+      "post": {
+        "tags": [
+          "AI Health Coach"
+        ],
+        "summary": "Transcribe",
+        "description": "The words in a recording, for the message box. Nothing is stored or sent to the assistant.",
+        "operationId": "transcribe_api_v1_chat_transcribe_post",
+        "security": [
+          {
+            "HTTPBearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "language",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "minLength": 2,
+              "maxLength": 16,
+              "default": "en",
+              "title": "Language"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/Body_transcribe_api_v1_chat_transcribe_post"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TranscriptionRead"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/api/v1/chat/voice": {
       "post": {
         "tags": [
@@ -6999,6 +7060,20 @@
         ],
         "title": "Body_send_doctor_voice_chat_api_v1_doctor_chat_voice_post"
       },
+      "Body_transcribe_api_v1_chat_transcribe_post": {
+        "properties": {
+          "file": {
+            "type": "string",
+            "format": "binary",
+            "title": "File"
+          }
+        },
+        "type": "object",
+        "required": [
+          "file"
+        ],
+        "title": "Body_transcribe_api_v1_chat_transcribe_post"
+      },
       "Body_voice_api_v1_chat_voice_post": {
         "properties": {
           "file": {
@@ -10634,6 +10709,24 @@
           "refresh_token"
         ],
         "title": "TokenPair"
+      },
+      "TranscriptionRead": {
+        "properties": {
+          "text": {
+            "type": "string",
+            "title": "Text"
+          },
+          "language": {
+            "type": "string",
+            "title": "Language"
+          }
+        },
+        "type": "object",
+        "required": [
+          "text",
+          "language"
+        ],
+        "title": "TranscriptionRead"
       },
       "TrendNoticeRead": {
         "properties": {

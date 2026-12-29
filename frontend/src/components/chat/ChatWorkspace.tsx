@@ -32,6 +32,8 @@ import {
   type DoctorPatientItem,
 } from "@/lib/api";
 import { LanguageContext } from "@/context/language-context";
+import { SpeechLanguageChip } from "@/components/ui/SpeechLanguageChip";
+import { SUPPORTED_LANGUAGES, type LanguageCode } from "@/i18n";
 import { MarkdownMessage } from "@/components/chat/MarkdownMessage";
 import {
   type AudioRecorderHandle,
@@ -141,6 +143,10 @@ export function ChatWorkspace({ role, patients = [] }: ChatWorkspaceProps) {
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [transcribing, setTranscribing] = useState(false);
+  // Follows the app language until another one is picked here; the app language never changes.
+  const [pickedLanguage, setPickedLanguage] = useState<LanguageCode | null>(null);
+  const speechLanguage = pickedLanguage ?? language;
   const [error, setError] = useState("");
   const [speakingId, setSpeakingId] = useState<string | null>(null);
   const [expandedSources, setExpandedSources] = useState<Record<string, boolean>>({});
@@ -314,32 +320,17 @@ export function ChatWorkspace({ role, patients = [] }: ChatWorkspaceProps) {
     }
   }
 
-  async function uploadVoiceFile(audioFile: File) {
-    if (!audioFile || audioFile.size === 0) {
-      setError(tr("No audio captured. Please speak clearly into the microphone."));
-      return;
-    }
-    setSending(true);
+  /** Puts the spoken words in the message box, to read and edit before sending. */
+  async function addSpokenWords(audioFile: File) {
+    setTranscribing(true);
     setError("");
     try {
-      let res: ChatMessage | CaregiverChatResponse | DoctorChatResponse;
-      if (role === "caregiver") {
-        res = await api.caregiverVoiceChat(audioFile, language, activeSessionId);
-      } else if (role === "doctor") {
-        res = await api.doctorVoiceChat(audioFile, language, selectedPatientId || null, activeSessionId);
-      } else {
-        res = await api.chatVoice(audioFile, language, activeSessionId);
-      }
-      const normalized = normalizeReply(res);
-      if (normalized.session_id) {
-        setActiveSessionId(normalized.session_id);
-      }
-      setMessages((prev) => [...prev, normalized]);
-      void fetchSessions();
+      const { text } = await api.transcribeVoice(audioFile, speechLanguage);
+      setInput((current) => (current.trim() ? `${current.trimEnd()} ${text}` : text));
     } catch (err) {
       setError(err instanceof Error ? tr(err.message) : tr("Voice message failed."));
     } finally {
-      setSending(false);
+      setTranscribing(false);
     }
   }
 
@@ -354,9 +345,7 @@ export function ChatWorkspace({ role, patients = [] }: ChatWorkspaceProps) {
 
     setError("");
     const handle = await startAudioRecorder(
-      async (audioFile) => {
-        await uploadVoiceFile(audioFile);
-      },
+      addSpokenWords,
       (msg) => {
         setRecording(false);
         setError(msg || tr("Voice recording failed."));
@@ -700,7 +689,7 @@ export function ChatWorkspace({ role, patients = [] }: ChatWorkspaceProps) {
               <button
                 type="button"
                 onClick={() => void toggleRecording()}
-                disabled={sending}
+                disabled={sending || transcribing}
                 aria-label={recording ? tr("Stop recording") : tr("Record voice message")}
                 className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl transition ${
                   recording
@@ -712,7 +701,7 @@ export function ChatWorkspace({ role, patients = [] }: ChatWorkspaceProps) {
               </button>
 
               <textarea
-                rows={1}
+                rows={Math.min(4, Math.max(1, Math.ceil(input.length / 40)))}
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
                 onKeyDown={(e) => {
@@ -722,19 +711,29 @@ export function ChatWorkspace({ role, patients = [] }: ChatWorkspaceProps) {
                   }
                 }}
                 placeholder={cfg.placeholder}
-                disabled={sending || recording}
+                disabled={sending || recording || transcribing}
                 className="max-h-32 min-h-[40px] flex-1 resize-none bg-transparent px-2 py-2 text-sm text-slate-900 outline-none placeholder:text-slate-400 dark:text-white"
               />
 
               <button
                 type="submit"
-                disabled={sending || recording || !input.trim()}
+                disabled={sending || recording || transcribing || !input.trim()}
                 className="inline-flex h-10 shrink-0 items-center gap-1.5 rounded-xl bg-gradient-to-r from-rose-500 to-teal-600 px-4 text-xs font-bold text-white shadow-sm transition hover:opacity-95 disabled:cursor-not-allowed disabled:opacity-45"
               >
                 <Send className="h-3.5 w-3.5" />
                 <span>{tr("Send")}</span>
               </button>
             </form>
+            <div className="mx-auto mt-2 flex max-w-3xl flex-wrap items-center gap-x-3 gap-y-1">
+              <SpeechLanguageChip value={speechLanguage} disabled={recording || transcribing} onChange={setPickedLanguage} />
+              <p role="status" className="min-w-0 flex-1 text-xs text-muted">
+                {recording
+                  ? tr("Listening in {0}…", SUPPORTED_LANGUAGES.find((item) => item.code === speechLanguage)?.nativeName ?? "")
+                  : transcribing
+                    ? tr("Turning your voice into text…")
+                    : null}
+              </p>
+            </div>
             <p className="mx-auto mt-1.5 max-w-3xl text-center text-[10px] text-slate-400">{tr("Non-diagnostic supportive guidance. In an emergency in India, call 112 immediately.")}</p>
           </div>
         </div>

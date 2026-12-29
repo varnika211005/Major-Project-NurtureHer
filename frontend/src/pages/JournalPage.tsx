@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { Activity, ChevronDown, Languages, LockKeyhole, Mic, PhoneCall, Square } from "lucide-react";
+import { Activity, ChevronDown, LockKeyhole, Mic, PhoneCall, Square } from "lucide-react";
 import { EmergencySupport } from "@/components/alerts/EmergencySupport";
 import { IconNote } from "@/components/common/InfoBlocks";
 import { Page } from "@/components/common/Page";
@@ -8,6 +8,7 @@ import { latestMoodByDay, localDayKey } from "@/components/checkin/checkin-utils
 import { MOOD_FACE, type MoodKey } from "@/components/dashboard/dashboard-data";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { SpeechLanguageChip } from "@/components/ui/SpeechLanguageChip";
 import { useLanguage } from "@/context/useLanguage";
 import { msg, tr } from "@/i18n/tr";
 import { JOURNAL_PAGE, api, type Journal, type Mood } from "@/lib/api";
@@ -209,23 +210,7 @@ export function JournalPage() {
               </Button>
             )}
             {dictationSupported() && (
-              <label className="relative inline-flex min-h-[44px] items-center gap-1.5 rounded-full border border-lavender-200 bg-lavender-50 pl-3 pr-2 text-xs font-bold text-ink focus-within:ring-2 focus-within:ring-primary dark:border-white/10 dark:bg-white/5">
-                <Languages aria-hidden="true" className="h-3.5 w-3.5 text-primary" />
-                <span className="sr-only">{tr("Language you speak in")}</span>
-                <select
-                  className="cursor-pointer appearance-none bg-transparent pr-4 font-bold text-ink outline-none disabled:cursor-default"
-                  value={speechLanguage}
-                  disabled={dictation !== null}
-                  onChange={(event) => setPickedLanguage(event.target.value as typeof language)}
-                >
-                  {languages.map((item) => (
-                    <option key={item.code} value={item.code}>
-                      {item.nativeName}
-                    </option>
-                  ))}
-                </select>
-                <ChevronDown aria-hidden="true" className="pointer-events-none absolute right-2 h-3 w-3 text-muted" />
-              </label>
+              <SpeechLanguageChip value={speechLanguage} disabled={dictation !== null} onChange={setPickedLanguage} />
             )}
             <Button id="save-journal-btn" className="min-h-[52px] rounded-full px-8" disabled={!text.trim() || saving || dictation !== null} onClick={() => void save()}>
               {saving ? t.common.saving : tr("Save entry")}

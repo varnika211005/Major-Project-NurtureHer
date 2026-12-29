@@ -16,13 +16,12 @@ from app.core.security import UserRole
 from app.models.carecircle import CareCircleAccess
 from app.models.user import User
 from app.services import checkins
-from app.services.voice_service import VoiceService
+from app.services.voice_service import MAX_VOICE_BYTES, VoiceService
 
 router = APIRouter(prefix="/checkins", tags=["Daily check-ins"])
 mother_only = Depends(require_roles(UserRole.MOTHER))
 doctor_only = Depends(require_roles(UserRole.DOCTOR))
 caregiver_only = Depends(require_roles(UserRole.CAREGIVER))
-MAX_VOICE_BYTES = 10 * 1024 * 1024
 
 Topic = Literal["sleep", "energy", "mood", "support", "bonding", "appetite", "worry"]
 

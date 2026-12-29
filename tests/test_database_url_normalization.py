@@ -23,7 +23,8 @@ def test_sqlite_untouched():
     assert to_async_database_url(url) == url and to_sync_database_url(url) == url
 
 
-def test_sync_url_derived_from_single_database_url():
+def test_sync_url_derived_from_single_database_url(monkeypatch):
+    monkeypatch.delenv("SYNC_DATABASE_URL", raising=False)  # CI sets it
     settings = Settings(_env_file=None, database_url="postgres://u:p@render-host/db")
     assert settings.database_url == "postgresql+asyncpg://u:p@render-host/db"
     assert settings.sync_database_url == "postgresql://u:p@render-host/db"

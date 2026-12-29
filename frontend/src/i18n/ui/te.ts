@@ -446,7 +446,6 @@ const dictionary: Record<string, string> = {
   "Failed to delete chat session.": "చాట్ తొలగించలేకపోయాం.",
   "Failed to clear chat history.": "చాట్ చరిత్ర తొలగించలేకపోయాం.",
   "Unable to reach assistant right now.": "ప్రస్తుతం సహాయకుడిని చేరుకోలేకపోతున్నాం.",
-  "No audio captured. Please speak clearly into the microphone.": "ఆడియో రికార్డ్ కాలేదు. దయచేసి మైక్రోఫోన్‌లో స్పష్టంగా మాట్లాడండి.",
   "Voice message failed.": "వాయిస్ సందేశం విఫలమైంది.",
   "Voice recording failed.": "వాయిస్ రికార్డింగ్ విఫలమైంది.",
   "Microphone recording is unavailable in this browser context.": "ఈ బ్రౌజర్‌లో మైక్రోఫోన్ రికార్డింగ్ అందుబాటులో లేదు.",
@@ -1626,6 +1625,12 @@ const dictionary: Record<string, string> = {
   "Suggested for you": "మీ కోసం సూచన",
   "View and download your screening reports and health summaries": "మీ స్క్రీనింగ్ నివేదికలు మరియు ఆరోగ్య సారాంశాలను చూడండి, డౌన్‌లోడ్ చేయండి",
   "Complete a PCOS or Postpartum Depression screening in the Clinical Tools section to create your first report.": "మీ మొదటి నివేదికను రూపొందించడానికి క్లినికల్ టూల్స్ విభాగంలో PCOS లేదా ప్రసవానంతర డిప్రెషన్ స్క్రీనింగ్ పూర్తి చేయండి.",
+  "Listening in {0}…": "{0}లో వింటోంది…",
+  "Turning your voice into text…": "మీ మాటలను అక్షరాలుగా మారుస్తోంది…",
+  "Could not clearly hear speech in the audio clip. Please try again.": "రికార్డింగ్‌లో మాటలు స్పష్టంగా వినిపించలేదు. దయచేసి మళ్లీ ప్రయత్నించండి.",
+  "Audio recording was empty. Please speak clearly and try again.": "రికార్డింగ్ ఖాళీగా ఉంది. దయచేసి స్పష్టంగా మాట్లాడి మళ్లీ ప్రయత్నించండి.",
+  "Voice input is not available right now. Please type instead.": "ప్రస్తుతం వాయిస్ ఇన్‌పుట్ అందుబాటులో లేదు. దయచేసి టైప్ చేయండి.",
+  "Voice note is too long": "వాయిస్ నోట్ చాలా పొడవుగా ఉంది",
 };
 
 export default dictionary;

@@ -8,7 +8,24 @@ from app.core.config import settings
 
 logger = logging.getLogger(__name__)
 
-_SUPPORTED_CODES = {"en", "kn", "hi", "ta", "te", "ml"}
+_LANGUAGE_NAMES = {"en": "English", "kn": "Kannada", "hi": "Hindi", "ta": "Tamil", "te": "Telugu", "ml": "Malayalam"}
+_SUPPORTED_CODES = set(_LANGUAGE_NAMES)
+
+
+def parse_transcription(raw: str) -> tuple[str, str | None]:
+    """The spoken words and language code from a transcription reply. Never returns JSON: unreadable replies give ""."""
+    cleaned = re.sub(r"^```\w*|```$", "", raw.strip(), flags=re.MULTILINE).strip()
+    start = re.search(r"[{\[]", cleaned)
+    if start is None:
+        return cleaned.strip('" '), None
+    try:
+        parsed, _ = json.JSONDecoder(strict=False).raw_decode(cleaned[start.start() :])
+    except ValueError:
+        return "", None
+    items = [item for item in (parsed if isinstance(parsed, list) else [parsed]) if isinstance(item, dict)]
+    words = [item["transcript"].strip() for item in items if isinstance(item.get("transcript"), str)]
+    code = str(items[0].get("language", "")).strip().lower()[:2] if items else ""
+    return " ".join(word for word in words if word), (code if code in _SUPPORTED_CODES else None)
 
 
 class GeminiService:
@@ -48,6 +65,7 @@ class GeminiService:
         max_output_tokens: int,
         timeout: float,
         log_label: str,
+        json_reply: bool = False,
     ) -> str | None:
         ordered: list[str] = []
         if GeminiService._cached_working_model:
@@ -60,6 +78,8 @@ class GeminiService:
             "contents": [{"parts": parts}],
             "generationConfig": {"temperature": temperature, "maxOutputTokens": max_output_tokens},
         }
+        if json_reply:
+            payload["generationConfig"]["responseMimeType"] = "application/json"
         async with httpx.AsyncClient(timeout=timeout) as client:
             for model_name in ordered:
                 if model_name in seen:
@@ -73,11 +93,11 @@ class GeminiService:
                     candidates = data.get("candidates", [])
                     if candidates and "content" in candidates[0]:
                         resp_parts = candidates[0]["content"].get("parts", [])
-                        if resp_parts and "text" in resp_parts[0]:
-                            text = resp_parts[0]["text"].strip()
-                            if text:
-                                GeminiService._cached_working_model = model_name
-                                return text
+                        # One reply can arrive split over several parts; reading only the first cuts it short.
+                        text = "".join(part.get("text", "") for part in resp_parts if not part.get("thought")).strip()
+                        if text:
+                            GeminiService._cached_working_model = model_name
+                            return text
                 except httpx.HTTPStatusError as exc:
                     if GeminiService._cached_working_model == model_name:
                         GeminiService._cached_working_model = None
@@ -128,8 +148,13 @@ class GeminiService:
         code = raw.strip().lower()[:2]
         return code if code in _SUPPORTED_CODES else None
 
-    async def transcribe_audio(self, content: bytes, mime_type: str = "audio/webm") -> tuple[str, str | None]:
-        """Transcribe audio using Gemini multimodal input and detect spoken language (en/kn/hi/ta/te/ml)."""
+    async def transcribe_audio(
+        self, content: bytes, mime_type: str = "audio/webm", language: str | None = None
+    ) -> tuple[str, str | None]:
+        """Transcribe audio using Gemini multimodal input and detect spoken language (en/kn/hi/ta/te/ml).
+
+        ``language`` is the one the speaker chose; another clearly spoken language still wins.
+        """
         if not self.is_configured or not content:
             return "", None
         # Gemini inlineData.mimeType rejects codec parameters such as ';codecs=opus'
@@ -137,10 +162,13 @@ class GeminiService:
         if not clean_mime.startswith("audio/"):
             clean_mime = "audio/webm"
         b64 = base64.b64encode(content).decode("ascii")
+        chosen = _LANGUAGE_NAMES.get(language or "")
+        hint = f"The speaker chose {chosen}, so expect {chosen} unless another language is clearly spoken. " if chosen else ""
         instruction = (
             "Listen carefully to this spoken maternal/medical health audio clip. "
             "1. Detect which language is being spoken among: en (English), kn (Kannada), hi (Hindi), ta (Tamil), te (Telugu), ml (Malayalam). "
-            "2. Transcribe the exact spoken question accurately in that spoken language (native script preferred for Indian languages). "
+            "2. Transcribe the exact spoken words in that language's own script (never Latin letters for an Indian language). Do not translate. "
+            f"{hint}"
             'Return ONLY valid JSON: {"language": "<code>", "transcript": "<exact transcript>"}'
         )
         raw = await self._post_parts(
@@ -152,17 +180,11 @@ class GeminiService:
             max_output_tokens=1024,
             timeout=30.0,
             log_label="Gemini audio transcription",
+            json_reply=True,
         )
         if not raw:
             return "", None
-        cleaned = re.sub(r"^```(?:json)?|```$", "", raw.strip(), flags=re.MULTILINE).strip()
-        try:
-            parsed = json.loads(cleaned)
-            lang = str(parsed.get("language", "")).strip().lower()[:2]
-            transcript = str(parsed.get("transcript", "")).strip()
-            return transcript, (lang if lang in _SUPPORTED_CODES else None)
-        except Exception:
-            return cleaned, None
+        return parse_transcription(raw)
 
     async def generate_response(self, prompt: str, language: str) -> str:
         if not self.is_configured:

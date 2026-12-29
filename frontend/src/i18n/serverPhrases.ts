@@ -26,6 +26,10 @@ export const SERVER_PATTERNS: [RegExp, string][] = [
 ];
 
 export const SERVER_PHRASES: string[] = [
+  msg("Could not clearly hear speech in the audio clip. Please try again."),
+  msg("Audio recording was empty. Please speak clearly and try again."),
+  msg("Voice input is not available right now. Please type instead."),
+  msg("Voice note is too long"),
   msg("User not found"),
   msg("If the email exists, password reset instructions will be sent."),
   msg("Password reset successfully."),

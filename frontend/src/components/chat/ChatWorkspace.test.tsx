@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 
 import { ChatWorkspace } from "./ChatWorkspace";
 import { api } from "@/lib/api";
+import * as voice from "@/lib/voiceUtils";
 
 vi.mock("@/context/useLanguage", () => ({
   useLanguage: () => ({
@@ -108,5 +109,53 @@ describe("ChatWorkspace (ChatGPT-style session UI)", () => {
     expect(screen.getByText("Daily Fatigue & Anemia Guidance")).toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: /Sources \(1\)/i }));
     expect(screen.queryByText("Daily Fatigue & Anemia Guidance")).not.toBeInTheDocument();
+  });
+
+  describe.each(["mother", "caregiver", "doctor"] as const)("voice input for the %s", (role) => {
+    it.each([
+      ["en", "English", "I feel tired today"],
+      ["hi", "हिन्दी", "मुझे थकान है"],
+      ["kn", "ಕನ್ನಡ", "ನನಗೆ ಸುಸ್ತಾಗಿದೆ"],
+      ["ta", "தமிழ்", "எனக்கு சோர்வாக இருக்கிறது"],
+      ["te", "తెలుగు", "నాకు అలసటగా ఉంది"],
+      ["ml", "മലയാളം", "എനിക്ക് ക്ഷീണമുണ്ട്"],
+      ["hi", "हिन्दी", "mujhe dard hai"],
+    ])("puts %s words in the box to edit, and sends only plain text", async (code, name, words) => {
+      const audio = new File(["x"], "voice.webm", { type: "audio/webm" });
+      vi.spyOn(voice, "startAudioRecorder").mockImplementation(async (ready) => ({ stop: () => void ready(audio) }));
+      const transcribe = vi.spyOn(api, "transcribeVoice").mockResolvedValue({ text: words, language: code });
+      const reply = { id: "m", session_id: "s", message: words, response: "ok", language: code, created_at: "2026-12-29T10:00:00Z", sources: [] };
+      const sends = {
+        mother: vi.spyOn(api, "sendChat").mockResolvedValue(reply as never),
+        caregiver: vi.spyOn(api, "caregiverChat").mockResolvedValue(reply as never),
+        doctor: vi.spyOn(api, "doctorChat").mockResolvedValue(reply as never),
+      };
+      render(<ChatWorkspace role={role} />);
+
+      fireEvent.change(screen.getByLabelText("Language you speak in"), { target: { value: code } });
+      fireEvent.click(screen.getByRole("button", { name: "Record voice message" }));
+      expect(await screen.findByText(`Listening in ${name}…`)).toBeInTheDocument();
+      fireEvent.click(screen.getByRole("button", { name: "Stop recording" }));
+
+      const box = await screen.findByDisplayValue(words);
+      expect(transcribe).toHaveBeenCalledWith(audio, code);
+      expect(sends[role]).not.toHaveBeenCalled();
+
+      fireEvent.change(box, { target: { value: `${words}!` } });
+      fireEvent.click(screen.getByRole("button", { name: "Send" }));
+      await waitFor(() => expect(sends[role]).toHaveBeenCalled());
+      expect(sends[role].mock.calls[0][0]).toBe(`${words}!`);
+    });
+  });
+
+  it("keeps what she typed and shows a message when her voice cannot be read", async () => {
+    vi.spyOn(voice, "startAudioRecorder").mockImplementation(async (ready) => ({ stop: () => void ready(new File(["x"], "v.webm")) }));
+    vi.spyOn(api, "transcribeVoice").mockRejectedValue(new Error("Voice input is not available right now. Please type instead."));
+    render(<ChatWorkspace role="mother" />);
+    fireEvent.change(screen.getByRole("textbox"), { target: { value: "Hello" } });
+    fireEvent.click(screen.getByRole("button", { name: "Record voice message" }));
+    fireEvent.click(await screen.findByRole("button", { name: "Stop recording" }));
+    expect(await screen.findByText("Voice input is not available right now. Please type instead.")).toBeInTheDocument();
+    expect(screen.getByRole("textbox")).toHaveValue("Hello");
   });
 });

@@ -446,7 +446,6 @@ const dictionary: Record<string, string> = {
   "Failed to delete chat session.": "அரட்டையை நீக்க முடியவில்லை.",
   "Failed to clear chat history.": "அரட்டை வரலாற்றை அழிக்க முடியவில்லை.",
   "Unable to reach assistant right now.": "இப்போது உதவியாளரை அணுக முடியவில்லை.",
-  "No audio captured. Please speak clearly into the microphone.": "குரல் பதிவாகவில்லை. மைக்ரோஃபோனில் தெளிவாகப் பேசுங்கள்.",
   "Voice message failed.": "குரல் செய்தி தோல்வி.",
   "Voice recording failed.": "குரல் பதிவு தோல்வி.",
   "Microphone recording is unavailable in this browser context.": "இந்த உலாவியில் மைக்ரோஃபோன் பதிவு இல்லை.",
@@ -1626,6 +1625,12 @@ const dictionary: Record<string, string> = {
   "Suggested for you": "உங்களுக்கான பரிந்துரை",
   "View and download your screening reports and health summaries": "உங்கள் பரிசோதனை அறிக்கைகளையும் உடல்நலச் சுருக்கங்களையும் பார்த்துப் பதிவிறக்குங்கள்",
   "Complete a PCOS or Postpartum Depression screening in the Clinical Tools section to create your first report.": "உங்கள் முதல் அறிக்கையை உருவாக்க, மருத்துவக் கருவிகள் பகுதியில் PCOS அல்லது பிரசவத்திற்குப் பிந்தைய மனச்சோர்வு பரிசோதனையை முடிக்கவும்.",
+  "Listening in {0}…": "{0} மொழியில் கேட்கிறது…",
+  "Turning your voice into text…": "உங்கள் குரல் உரையாக மாற்றப்படுகிறது…",
+  "Could not clearly hear speech in the audio clip. Please try again.": "பதிவில் பேச்சு தெளிவாகக் கேட்கவில்லை. மீண்டும் முயற்சிக்கவும்.",
+  "Audio recording was empty. Please speak clearly and try again.": "பதிவு காலியாக இருந்தது. தெளிவாகப் பேசி மீண்டும் முயற்சிக்கவும்.",
+  "Voice input is not available right now. Please type instead.": "இப்போது குரல் உள்ளீடு கிடைக்கவில்லை. தட்டச்சு செய்யவும்.",
+  "Voice note is too long": "குரல் குறிப்பு மிக நீளமாக உள்ளது",
 };
 
 export default dictionary;

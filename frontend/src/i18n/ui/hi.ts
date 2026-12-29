@@ -446,7 +446,6 @@ const dictionary: Record<string, string> = {
   "Failed to delete chat session.": "चैट हटाई नहीं जा सकी।",
   "Failed to clear chat history.": "चैट इतिहास मिटाया नहीं जा सका।",
   "Unable to reach assistant right now.": "अभी सहायक से संपर्क नहीं हो पा रहा।",
-  "No audio captured. Please speak clearly into the microphone.": "कोई आवाज़ रिकॉर्ड नहीं हुई। कृपया माइक्रोफ़ोन में साफ़ बोलें।",
   "Voice message failed.": "वॉइस संदेश विफल रहा।",
   "Voice recording failed.": "वॉइस रिकॉर्डिंग विफल रही।",
   "Microphone recording is unavailable in this browser context.": "इस ब्राउज़र में माइक्रोफ़ोन रिकॉर्डिंग उपलब्ध नहीं है।",
@@ -1626,6 +1625,12 @@ const dictionary: Record<string, string> = {
   "Suggested for you": "आपके लिए सुझाव",
   "View and download your screening reports and health summaries": "अपनी स्क्रीनिंग रिपोर्ट और स्वास्थ्य सारांश देखें और डाउनलोड करें",
   "Complete a PCOS or Postpartum Depression screening in the Clinical Tools section to create your first report.": "अपनी पहली रिपोर्ट बनाने के लिए क्लिनिकल टूल्स भाग में PCOS या प्रसवोत्तर अवसाद की स्क्रीनिंग पूरी करें।",
+  "Listening in {0}…": "{0} में सुन रहे हैं…",
+  "Turning your voice into text…": "आपकी आवाज़ को लिखा जा रहा है…",
+  "Could not clearly hear speech in the audio clip. Please try again.": "रिकॉर्डिंग में आवाज़ साफ़ सुनाई नहीं दी। कृपया फिर से कोशिश करें।",
+  "Audio recording was empty. Please speak clearly and try again.": "रिकॉर्डिंग खाली थी। कृपया साफ़ बोलकर फिर से कोशिश करें।",
+  "Voice input is not available right now. Please type instead.": "अभी बोलकर लिखना उपलब्ध नहीं है। कृपया टाइप करें।",
+  "Voice note is too long": "वॉइस नोट बहुत लंबा है",
 };
 
 export default dictionary;

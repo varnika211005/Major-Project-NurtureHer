@@ -10,7 +10,7 @@ from app.models.user import User
 from app.schemas.health import ChatRead, ChatRequest
 from app.services.ai_chat_engine import ChatSessionSummary
 from app.services.health import ChatService
-from app.services.voice_service import VoiceService
+from app.services.voice_service import MAX_VOICE_BYTES, VoiceService
 
 router = APIRouter(prefix="/chat", tags=["AI Health Coach"])
 
@@ -26,6 +26,11 @@ class TTSResponse(BaseModel):
     media_type: str = "audio/plain"
 
 
+class TranscriptionRead(BaseModel):
+    text: str
+    language: str
+
+
 class ClearChatResponse(BaseModel):
     message: str
     deleted_count: int
@@ -34,6 +39,23 @@ class ClearChatResponse(BaseModel):
 @router.post("/message", response_model=ChatRead)
 async def message(payload: ChatRequest, user: User = Depends(get_current_user), db: AsyncSession = Depends(get_db)):
     return await ChatService(db).message(user, payload)
+
+
+@router.post("/transcribe", response_model=TranscriptionRead)
+async def transcribe(
+    language: str = Query(default="en", min_length=2, max_length=16),
+    file: UploadFile = File(...),
+    _: User = Depends(get_current_user),
+):
+    """The words in a recording, for the message box. Nothing is stored or sent to the assistant."""
+    content = await file.read(MAX_VOICE_BYTES + 1)
+    if len(content) > MAX_VOICE_BYTES:
+        raise HTTPException(status_code=status.HTTP_413_REQUEST_ENTITY_TOO_LARGE, detail="Voice note is too long")
+    try:
+        text, spoken = await VoiceService().transcribe_with_language(content, language, mime_type=file.content_type or "audio/webm")
+    except ValueError as exc:
+        raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail=str(exc))
+    return TranscriptionRead(text=text, language=spoken)
 
 
 @router.post("/voice", response_model=ChatRead)

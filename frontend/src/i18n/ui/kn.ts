@@ -446,7 +446,6 @@ const dictionary: Record<string, string> = {
   "Failed to delete chat session.": "ಚಾಟ್ ಅಳಿಸಲು ಆಗಲಿಲ್ಲ.",
   "Failed to clear chat history.": "ಚಾಟ್ ಇತಿಹಾಸ ತೆರವುಗೊಳಿಸಲು ಆಗಲಿಲ್ಲ.",
   "Unable to reach assistant right now.": "ಈಗ ಸಹಾಯಕವನ್ನು ತಲುಪಲು ಆಗುತ್ತಿಲ್ಲ.",
-  "No audio captured. Please speak clearly into the microphone.": "ಧ್ವನಿ ದಾಖಲಾಗಿಲ್ಲ. ದಯವಿಟ್ಟು ಮೈಕ್ರೊಫೋನ್‌ನಲ್ಲಿ ಸ್ಪಷ್ಟವಾಗಿ ಮಾತನಾಡಿ.",
   "Voice message failed.": "ಧ್ವನಿ ಸಂದೇಶ ವಿಫಲವಾಗಿದೆ.",
   "Voice recording failed.": "ಧ್ವನಿ ರೆಕಾರ್ಡಿಂಗ್ ವಿಫಲವಾಗಿದೆ.",
   "Microphone recording is unavailable in this browser context.": "ಈ ಬ್ರೌಸರ್‌ನಲ್ಲಿ ಮೈಕ್ರೊಫೋನ್ ರೆಕಾರ್ಡಿಂಗ್ ಲಭ್ಯವಿಲ್ಲ.",
@@ -1626,6 +1625,12 @@ const dictionary: Record<string, string> = {
   "Suggested for you": "ನಿಮಗಾಗಿ ಸಲಹೆ",
   "View and download your screening reports and health summaries": "ನಿಮ್ಮ ಸ್ಕ್ರೀನಿಂಗ್ ವರದಿಗಳು ಮತ್ತು ಆರೋಗ್ಯ ಸಾರಾಂಶಗಳನ್ನು ನೋಡಿ ಮತ್ತು ಡೌನ್‌ಲೋಡ್ ಮಾಡಿ",
   "Complete a PCOS or Postpartum Depression screening in the Clinical Tools section to create your first report.": "ನಿಮ್ಮ ಮೊದಲ ವರದಿಯನ್ನು ರಚಿಸಲು ಕ್ಲಿನಿಕಲ್ ಪರಿಕರಗಳ ವಿಭಾಗದಲ್ಲಿ PCOS ಅಥವಾ ಪ್ರಸವಾನಂತರದ ಖಿನ್ನತೆಯ ಸ್ಕ್ರೀನಿಂಗ್ ಪೂರ್ಣಗೊಳಿಸಿ.",
+  "Listening in {0}…": "{0} ಭಾಷೆಯಲ್ಲಿ ಕೇಳುತ್ತಿದೆ…",
+  "Turning your voice into text…": "ನಿಮ್ಮ ಧ್ವನಿಯನ್ನು ಪಠ್ಯವಾಗಿಸಲಾಗುತ್ತಿದೆ…",
+  "Could not clearly hear speech in the audio clip. Please try again.": "ರೆಕಾರ್ಡಿಂಗ್‌ನಲ್ಲಿ ಮಾತು ಸ್ಪಷ್ಟವಾಗಿ ಕೇಳಿಸಲಿಲ್ಲ. ದಯವಿಟ್ಟು ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "Audio recording was empty. Please speak clearly and try again.": "ರೆಕಾರ್ಡಿಂಗ್ ಖಾಲಿಯಾಗಿತ್ತು. ದಯವಿಟ್ಟು ಸ್ಪಷ್ಟವಾಗಿ ಮಾತನಾಡಿ ಮತ್ತೆ ಪ್ರಯತ್ನಿಸಿ.",
+  "Voice input is not available right now. Please type instead.": "ಈಗ ಧ್ವನಿ ಮೂಲಕ ಬರೆಯಲು ಆಗುತ್ತಿಲ್ಲ. ದಯವಿಟ್ಟು ಟೈಪ್ ಮಾಡಿ.",
+  "Voice note is too long": "ಧ್ವನಿ ಟಿಪ್ಪಣಿ ತುಂಬಾ ಉದ್ದವಾಗಿದೆ",
 };
 
 export default dictionary;

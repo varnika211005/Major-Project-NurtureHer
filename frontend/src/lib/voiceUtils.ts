@@ -41,9 +41,8 @@ export interface AudioRecorderHandle {
 }
 
 /**
- * Record microphone audio and emit a File upon stop() so Gemini backend STT
- * can transcribe and auto-detect any spoken language (en/kn/hi/ta/te/ml)
- * regardless of the UI dropdown setting.
+ * Record microphone audio and emit a File upon stop(), for the server to transcribe
+ * with the chosen language as a hint.
  */
 export async function startAudioRecorder(
   onAudioReady: (file: File) => Promise<void>,
@@ -126,8 +125,7 @@ export interface DictationHandle {
 }
 
 /**
- * Speech to editable text with the browser's own speech service. The server only transcribes audio as part
- * of saving a check-in or sending a chat message, so it cannot return text to edit first.
+ * Speech to editable text with the browser's own speech service, so journal audio never reaches our server.
  */
 export function startDictation(
   language: string,

@@ -49,6 +49,22 @@ ROMANIZED_LANGUAGE_TOKENS: dict[str, set[str]] = {
 }
 
 
+# Romanized tokens that are also English words, so one of them alone proves nothing.
+_ENGLISH_LOOKALIKES = {"sir", "pet"}
+# Words that settle a Latin-script message as English on their own.
+_ENGLISH_FUNCTION_WORDS = {
+    "what", "how", "when", "where", "why", "who", "was", "were", "my", "her", "she", "can", "should",
+    "have", "had", "feel", "feeling", "and", "with", "this", "that", "you", "your", "am", "does", "about",
+}
+# English words that people also mix into Indian languages ("pcos unte emi tinali") or that double as
+# Romanized Hindi ("is", "the", "to"): they mean English only when nothing else is in the message.
+_MIXED_WORDS = {
+    "is", "are", "i", "a", "the", "to", "me", "do", "in", "for", "of", "patient", "mother", "baby", "pcos", "ppd",
+    "epds", "symptoms", "bleeding", "pain", "help", "doctor", "diet", "nutrition", "hello", "hi", "thanks",
+    "pregnant", "postpartum", "tired", "today", "sleep", "plan", "meals", "meal", "write", "code", "capital",
+}
+
+
 class TranslationService:
     def detect_language(self, text: str | None) -> str | None:
         """Detect regional language from native scripts (Unicode ranges) and native keywords.
@@ -95,6 +111,12 @@ class TranslationService:
             return best_lang
         return None
 
+    def _single_romanized_match(self, text: str | None) -> str | None:
+        """The one language whose Romanized tokens appear, when only one language's do."""
+        words = set(re.findall(r"[a-z]+", (text or "").lower())) - _ENGLISH_LOOKALIKES
+        matches = [lang for lang, tokens in ROMANIZED_LANGUAGE_TOKENS.items() if words & tokens]
+        return matches[0] if len(matches) == 1 else None
+
     async def detect_message_language(
         self,
         text: str | None,
@@ -115,17 +137,10 @@ class TranslationService:
             return romanized
 
         # Fast-path clear English sentences without spending an LLM roundtrip
-        if text and re.search(r"[a-zA-Z]{2,}", text):
-            common_en = {
-                "what", "how", "when", "where", "why", "who", "is", "are", "was", "were",
-                "my", "her", "she", "patient", "mother", "baby", "pcos", "ppd", "epds",
-                "feeling", "symptoms", "bleeding", "pain", "help", "can", "should", "doctor",
-                "diet", "nutrition", "hello", "hi", "thanks", "pregnant", "postpartum",
-                "tired", "today", "sleep", "plan", "meals", "meal", "write", "code", "capital",
-            }
-            tokens = set(re.findall(r"[a-z]+", text.lower()))
-            if len(tokens & common_en) >= 1:
-                return "en"
+        likely = self._single_romanized_match(text)
+        words = set(re.findall(r"[a-z]+", (text or "").lower()))
+        if not likely and words and (words & _ENGLISH_FUNCTION_WORDS or words <= _MIXED_WORDS):
+            return "en"
 
         # For ambiguous ASCII text when Gemini is configured, detect if the user actually
         # wrote transliterated regional language (e.g., "hegiddare", "nanna mood hege ide")
@@ -137,7 +152,7 @@ class TranslationService:
             except Exception:
                 pass
 
-        return self.normalize_language(fallback)
+        return likely or self.normalize_language(fallback)
 
     def normalize_language(self, language: str | None, fallback: str = "en") -> str:
         if language and language in SUPPORTED_LANGUAGES:

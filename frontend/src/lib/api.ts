@@ -688,11 +688,9 @@ export const api = {
       method: "POST",
       body: JSON.stringify(session_id ? { message, language, session_id } : { message, language }),
     }),
-  chatVoice: (file: File, language: string, session_id?: string | null) => {
-    const sp = new URLSearchParams({ language });
-    if (session_id) sp.set("session_id", session_id);
-    return uploadMultipart<ChatMessage>(`/chat/voice?${sp.toString()}`, file, tr("Voice message failed"));
-  },
+  /** The words in a recording, for the message box. Nothing is sent to the assistant. */
+  transcribeVoice: (file: File, language: string) =>
+    uploadMultipart<{ text: string; language: string }>(`/chat/transcribe?language=${encodeURIComponent(language)}`, file, tr("Voice message failed")),
   chatSessions: () => request<ChatSessionSummary[]>("/chat/sessions"),
   chatSessionMessages: (sessionId: string) => request<ChatMessage[]>(`/chat/sessions/${sessionId}`),
   deleteChatSession: (sessionId: string) =>
@@ -706,11 +704,6 @@ export const api = {
       method: "POST",
       body: JSON.stringify(session_id ? { message, language, session_id } : { message, language }),
     }),
-  caregiverVoiceChat: (file: File, language: string, session_id?: string | null) => {
-    const sp = new URLSearchParams({ language });
-    if (session_id) sp.set("session_id", session_id);
-    return uploadMultipart<CaregiverChatResponse>(`/caregiver/chat/voice?${sp.toString()}`, file, tr("Voice message failed"));
-  },
   caregiverChatSessions: () => request<ChatSessionSummary[]>("/caregiver/chat/sessions"),
   caregiverChatSessionMessages: (sessionId: string) =>
     request<CaregiverChatResponse[]>(`/caregiver/chat/sessions/${sessionId}`),
@@ -822,12 +815,6 @@ export const api = {
         ...(session_id ? { session_id } : {}),
       }),
     }),
-  doctorVoiceChat: (file: File, language: string, patient_id?: string | null, session_id?: string | null) => {
-    const sp = new URLSearchParams({ language });
-    if (patient_id) sp.set("patient_id", patient_id);
-    if (session_id) sp.set("session_id", session_id);
-    return uploadMultipart<DoctorChatResponse>(`/doctor/chat/voice?${sp.toString()}`, file, tr("Voice message failed"));
-  },
   doctorChatSessions: () => request<ChatSessionSummary[]>("/doctor/chat/sessions"),
   doctorChatSessionMessages: (sessionId: string) =>
     request<DoctorChatResponse[]>(`/doctor/chat/sessions/${sessionId}`),
